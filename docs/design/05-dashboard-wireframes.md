@@ -1,0 +1,209 @@
+# Dashboard wireframes
+
+Phase 1 (design), chunk 5. Drafted 21/12/2026. Serves the [stakeholder brief](02-stakeholder-brief.md) using metrics from the [KPI definitions](03-kpi-definitions.md) and marts from the [data model](04-data-model.md). Revised 21/12/2026 after the [Phase 1 review](../reviews/phase-1-design-review.md) ([ADR 0005](../decisions/0005-design-corrections-from-phase-1-review.md)): no P13 toggle, a cash coverage gate, budget pages limited to plan years, and late spend-up in place of late underspend. **Revised again 21/12/2026 for [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)**: the pay control and spike test on pages 2 and 6, all included groups selectable, COVID years marked, and marts by grain.
+
+These are **low-fidelity** layouts: what goes where, which chart form, which metric. **Every number in the sketches (1.4×, 2.1%, 214, etc.) is a made-up placeholder to show layout, not a finding.** Colours are picked and validated in the build phase (a validator script checks colour-blind safety). The layouts mean neither tool's look gets designed twice.
+
+## Design rules for every page
+
+- **One filter row at the top** scopes every chart on the page: Financial year (default: latest complete year), Department (default: the 10 named departments; any included group selectable, 39 in 2019-20), Control budget (RDEL / CDEL / Both). No filters inside chart cards.
+- **Emphasis over rainbow.** The selected department is drawn in the accent colour, and the other nine in grey for context. With "All" selected, the government total is the accent. Ten categorical colours would fail colour-blind checks and bury the point. Other included groups are grey too.
+- **COVID years marked.** Every chart across years shows 2020-21 and 2021-22 as a hatched band labelled "COVID regime", and headline averages say whether they include them.
+- **Every chart has a subtitle stating basis and units**, e.g. "Accruals · £m · DEL excl. non-cash · source: OSCAR".
+- **No dual axes.** Cash vs accruals goes on one axis by **indexing both to their own run rate (= 1.0)**.
+- **Every chart has a table view** (Evidence `DataTable` underneath, Power BI "show as table"), so no value is reachable only by hover or colour.
+- **Selective labels.** Label the selected series, the extreme value and the 1.0 baseline. Leave the rest to tooltips and the table.
+- **Each page opens with a one-sentence answer**, written from the data at build time. That's the storytelling layer, and why Evidence (Markdown + SQL) suits the public site.
+
+## Page 1. Overview
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ [FY 2025-26 ▾] [Department: All ▾] [Budget: Both ▾]                      │
+├──────────────────────────────────────────────────────────────────────────┤
+│ HERO   "In March 2026, departments spent 1.4× a normal month"            │
+│        £X.Xbn above run rate · accruals · 10 departments        (K03/K04)│
+├──────────────┬──────────────┬──────────────┬─────────────────────────────┤
+│ March index  │ Underspend   │ Forecast     │ March supplier              │
+│ 1.42 ▲0.05   │ 2.1% of plan │ error at 6m  │ concentration ΔHHI          │
+│              │ FY 2021-22 † │              │                             │
+│ ▁▂▃▂▄ (FYs)  │ ▁▂▂▃▂        │ −3.4% bias   │ +180 pts                    │
+│ (K03)        │ (K11 %)      │ (K16)        │ (K21)                       │
+├──────────────┴──────────────┴──────────┬───┴─────────────────────────────┤
+│ March index by year, 2016-17 → 2025-26  │ March index by department, FY  │
+│ line; baseline 1.0; selected = accent   │ ranked horizontal bars;        │
+│ others grey                             │ 1.0 reference line             │
+└─────────────────────────────────────────┴────────────────────────────────┘
+│ "What this means" — 3 sentences, plus a link to each question's page     │
+```
+
+| Element | Form (and why) | Data |
+|---|---|---|
+| Hero | **Hero figure**: one number leads the dashboard | `mart_phasing` K03, K04, all departments |
+| KPI row | **Stat tiles** with a sparkline across years. One headline per question. † The underspend tile shows the latest year with Plans (2021-22 unless seeded) and says so, because Plans aren't published after it | K03, K11 %, K16 (h = 6), K21 ΔHHI |
+| Trend | **Line + emphasis**: change over time, one series is the point | `mart_phasing` by FY |
+| By department | **Ranked horizontal bars**, one hue: compare magnitudes, long names | `mart_phasing` for the selected FY |
+
+## Page 2. Phasing: is March above the run rate?
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ [FY ▾] [Department ▾] [Budget ▾]   [☐ March as first reported]           │
+│ Answer: "<dept>'s March spend was 1.6× its Apr–Feb average…"             │
+├──────────────────────────────────────────────────────────────────────────┤
+│ Monthly controllable spend, FY · columns Apr … Mar (final return)        │
+│ run-rate reference line · March = accent; first-reported March as a tick │
+├─────────────────────────────────────┬────────────────────────────────────┤
+│ Cash vs accruals, indexed (=1.0)    │ March index heatmap                │
+│ x: Apr … Mar, then April (next FY)  │ rows: 10 named depts (default)     │
+│ two lines on ONE indexed axis:      │ cols: FY 2016-17 … 2025-26         │
+│  comparable accruals (K30), cash    │ diverging, neutral at 1.0          │
+│ coverage shown (K28); if < 50%:     │ tooltip: K03, K04, n months        │
+│ "not comparable: £25k covers X%"    │ n/a cells hatched + labelled       │
+├─────────────────────────────────────┴────────────────────────────────────┤
+│ Pay control (RDEL slice): pay vs non-pay March index by FY               │
+│ paired dots per FY on one axis: pay (K31), non-pay (K32), gap = K33;     │
+│ toggle on → first-reported K31b, K32b, K33b · COVID years hatched        │
+│ pay index null → "n/a: pay too small" · arrears years labelled           │
+├──────────────────────────────────────────────────────────────────────────┤
+│ Table: K03 · K03b · K04 · K05 · K06 · K07 · K08 · K28 · K30 · date basis │
+│        K31 · K32 · K33 (+ b) · K06 pay / non-pay · K37 · arrears flag    │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+| Element | Form (and why) | Data |
+|---|---|---|
+| Monthly profile | **Columns** with a reference line. First-reported March shown as a tick on the March column, so year-end revisions are visible (ADR 0005 rule 1) | `mart_phasing` month columns, K02, K06 |
+| Cash vs accruals | **Indexed lines on one axis**: two measures on different scales become comparable without a dual axis. Shown only when cash coverage ≥ 50%, otherwise a labelled empty state | `mart_cash_comparison` K30 path (comparable accruals), K07/K08 path (cash), K28 |
+| Heatmap | **Diverging heatmap**: above or below a 1.0 baseline is a polarity job. Grid of departments × years | `mart_phasing` K03 |
+| First-reported toggle | Checkbox. Switches K03 to K03b and the pay control to K31b–K33b (March before year-end revisions, from R12) | `mart_phasing` K03b, K31b–K33b |
+| Pay control | **Paired dots (dumbbell) on one axis**: two indices on the same scale, so the gap reads as a length without a dual axis. Pay can't be rushed, so a gap means non-pay rose beyond the year-end accounting that also hits pay ([ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)) | `mart_phasing` rows with `cost_type` pay and non-pay: K31, K32, K33 |
+
+## Page 3. Budget vs actual
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ [FY ▾ 2016-17 … 2021-22] [Department ▾] [Control total ▾]                │
+│ Note: "HM Treasury hasn't published Plans since 2021-22"                 │
+│ Answer: "Departments underspent £X.Xbn (2.1%) against final plans…"      │
+├──────────────────────────────────────────────────────────────────────────┤
+│ Variance bridge: Final plan → each department's under/overspend → Outturn│
+│ waterfall; underspends and overspends in the two diverging colours;      │
+│ single-department view: Plan → RDEL var. → CDEL var. → Outturn           │
+├─────────────────────────────────────┬────────────────────────────────────┤
+│ Carry-forward taken vs limit        │ Underspend % by year               │
+│ meter list: one row per department, │ line + emphasis, baseline 0%       │
+│ bar = carry-forward taken (BX),     │ (selected dept vs grey others)     │
+│ marker = limit; underspend before   │                                    │
+│ carry-forward as a figure (K13)     │                                    │
+├─────────────────────────────────────┴────────────────────────────────────┤
+│ Table: K09 · K10 · K11 £ · K11 % · K12 · BX · U_pre · BX/L · BX group    │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+| Element | Form (and why) | Data |
+|---|---|---|
+| Variance bridge | **Waterfall**: the classic FP&A plan-to-actual bridge, and what finance managers expect to see | `mart_budget_outturn` K09, K10, K11 |
+| vs limit | **Meter list**: several ratios, each against its own limit | K12, K13 (BX, U_pre, BX/L) |
+| Trend | **Line + emphasis** on a 0% baseline | K11 % by FY |
+
+## Page 4. Forecast accuracy: did forecasts see it coming?
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ [FY ▾] [Department ▾] [Budget ▾]     n = years with returns (shown)      │
+│ Answer: "Six months out, forecasts under-forecast spending by 3.4%…"     │
+├─────────────────────────────────────┬────────────────────────────────────┤
+│ Forecast funnel                     │ Forecast path, selected dept & FY  │
+│ x: months before year end (10 → 0)  │ x: forecast return (Jun → Mar)     │
+│ y: forecast error %, baseline 0     │ y: forecast full-year outturn £m   │
+│ bias line + MAPE line; selected     │ reference lines: final plan (plan  │
+│ dept accent, all-depts grey         │ years only), final return · Supps  │
+│ points labelled with n years        │ marked as a vertical rule          │
+├─────────────────────────────────────┴────────────────────────────────────┤
+│ Was the March spike foreseen at the December deadline?                   │
+│ scatter: x = late spend-up % (K18), y = March index (K03)                │
+│ one dot per dept × FY · selected dept accent · fitted line + r, n shown  │
+│ plan years: dots shaped by expected underspend above/below limit (K17)   │
+│ caption: "partly linked by construction; association, not cause"         │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+| Element | Form (and why) | Data |
+|---|---|---|
+| Funnel | **Lines on a 0 baseline**: bias and accuracy by horizon | `mart_forecast_funnel` K16 |
+| Forecast path | **Line with reference lines**: shows the expected underspend closing (or not) against plan, with the December deadline marked | `mart_forecast_accuracy` K14, K17; K09, K10 |
+| Linking scatter | **Scatter with emphasis**: links Q1 and Q3. Single colour plus highlight, because all-pairs forms cap at 3 categories. Shape (not colour) carries the above/below-limit split, so identity is never colour alone | `mart_phasing` K18 vs K03; `mart_budget_outturn` K17 at `r_SE` vs K12 |
+
+## Page 5. What gets bought in March
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ [FY ▾] [Department ▾] Cash basis · £25k payments · private & third sector│
+│ Answer: "IT and construction made up 60% of the March excess…"           │
+├─────────────────────────────────────┬────────────────────────────────────┤
+│ Contribution to March excess        │ Category share: Apr–Feb → March    │
+│ diverging horizontal bars, ranked   │ dumbbell per category              │
+│ (categories that fell in March      │ (before → after, 2 shades)         │
+│  go left of zero)                   │                                    │
+├──────────────┬──────────────┬───────┴────────────────────────────────────┤
+│ Payments ≥£1m│ Transfers by │ Supplier concentration: Apr–Feb → March    │
+│ March vs avg │ sector:      │ dumbbell per department (HHI), with the    │
+│ 214 vs 120   │ March index  │ classification coverage per row (K25)      │
+│ (K22)        │ (K19)        │                                            │
+├──────────────┴──────────────┴────────────────────────────────────────────┤
+│ Top 20 suppliers in March (organisations only): March £ · Apr–Feb avg ·  │
+│ ratio · category                                                         │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+| Element | Form (and why) | Data |
+|---|---|---|
+| Contribution | **Diverging ranked bars**: some categories fall in March, so polarity matters | `mart_march_detail` K20 |
+| Share shift | **Dumbbell**: before → after per item | `mart_march_detail` |
+| HHI | **Dumbbell** per department, with coverage alongside so a reader can judge it | `mart_concentration` K21, K25 |
+| Stat tiles | Single numbers with a comparison | K22; `mart_transfers` by recipient sector (K19) |
+| Top suppliers | **Table**: more than 7 items, and exact values matter | `mart_march_detail`, with sole traders excluded |
+
+## Page 6. Data and method
+
+```
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Coverage: £25k files by department × month (2016-17 → 2025-26)           │
+│ grid; status = parsed ✓ · missing ✕ · PDF gap ◐ (icon + label, not       │
+│ colour alone)                                                    (K23)   │
+├─────────────────────────────────────┬────────────────────────────────────┤
+│ Reconciliation to published outturn │ Data quality meters                │
+│ table: dept · FY · ours · published │ supplier matching coverage (K25)   │
+│ · diff % · ✓/⚠ (±1% or £50m)  (K24) │ top-50 review (K26) · rejects (K27)│
+│ latest release vs latest PESA       │ null returns · status fallbacks ·  │
+│                                     │ pay vs accounts (K35) · arrears    │
+├─────────────────────────────────────┴────────────────────────────────────┤
+│ Spike test: behaviour or bookkeeping?                       (K36, K34)   │
+│ outcome per variant: headline · without DHSC & DfE · final return ·      │
+│ pay excl. bought-in staff · icon + label, thresholds stated beside it    │
+│ strip per department: March excess vs its 11 placebo months, pass ✓/✕    │
+├──────────────────────────────────────────────────────────────────────────┤
+│ Method notes: cash vs accruals · scopes · coverage gate · year-end       │
+│ revisions · plan years · release vintage · date bases · pay control ·    │
+│ Period 0 era break · included groups · COVID regime · data release tag   │
+│ · known gaps · links to the KPI definitions · sources · OGL attribution  │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+Status colours appear **only** here, always with an icon and label. Elsewhere, colour means identity or polarity, never good or bad.
+
+## Evidence vs Power BI: who builds what
+
+| | Evidence (public site) | Power BI (in git, screenshots in README) |
+|---|---|---|
+| Pages | All 6 | Overview, Budget vs actual, Forecast accuracy: the FP&A core |
+| Purpose | The public story, with the written answers | Shows the Microsoft BI skills: a star-schema semantic model, DAX ratio-of-sums measures, and **row-level security** |
+| Row-level security | n/a (public data) | A "finance business partner" role that sees only their own department, matching the secondary user in the brief. It's a demonstration only, since the data is public |
+| Data | Metric marts + slim detail table | Gold star schema + marts via Parquet |
+
+## Accessibility checklist (checked in Phase 3)
+- Colour-blind validation of the accent, grey and diverging palettes (validator script), in light and dark mode.
+- Every chart has a table view. Values are never colour-only or hover-only.
+- Keyboard focus shows the same tooltip as hover.
+- Text contrast meets WCAG 2.1 AA.

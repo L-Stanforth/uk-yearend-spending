@@ -1,0 +1,160 @@
+# Data source assessment
+
+Phase 1 (design), chunk 1. Researched 21/12/2026. **Corrected 21/12/2026 after the [Phase 1 review](../reviews/phase-1-design-review.md)**: the OSCAR sections, scope and risks below reflect the review's measurements (see [ADR 0005](../decisions/0005-design-corrections-from-phase-1-review.md)).
+
+Labels used below: **measured** means I checked it against the live data or an official document. **Inferred** means I worked it out from indirect evidence. **To verify** means it's still open.
+
+## Summary
+
+The project is viable, and the data supports a stronger FP&A story than the £25k files alone would.
+
+There are three complementary official sources. All are Open Government Licence v3.0, free, and need no sign-in or API key.
+
+| # | Source | Grain | Basis | Gives us |
+|---|---|---|---|---|
+| 1 | **Departmental spending over £25,000** (each department, on GOV.UK) | One line per payment (or per invoice line) | **Cash**: dated by payment date | What was bought, from whom, and when it was paid |
+| 2 | **OSCAR annual release** (HM Treasury): Plans (OSCAR I extracts, to 2021-22 only) and Outturn | Organisation × sub-segment × account × year (OSCAR I also by month) | **Accruals** (resource accounting) | **Budget vs actual** for every department, 2016-17 – 2021-22 |
+| 3 | **OSCAR monthly forecast outturn** (HM Treasury), returns R01–R13 | Organisation × account × month, re-forecast monthly | Accruals | Monthly actuals **and departments' own in-year forecasts** |
+
+The single most important finding is that **cash and accruals time spending differently**. Budgets are scored on an accruals basis, so a department that orders and receives goods by 31 March has used its budget even if it pays in April. The £25k files are dated by *payment*. A year-end rush could therefore show up as an **April** spike in the £25k data. A student analysis of Home Office data found exactly that: spending peaked in April, not March. OSCAR's monthly data is on the accruals basis, so comparing the two sources is what makes the question answerable. It's also a real finance concept to explain in an interview.
+
+### Proposed headline question (for your decision)
+> **Do UK government departments rush to spend before 31 March, and do their own forecasts see it coming?**
+
+1. **Phasing:** is March spending above the run rate of the rest of the year? Answered on an accruals basis (OSCAR) and a cash basis (£25k), with the April lag checked.
+2. **Budget vs actual:** how did final outturn compare with plans, by department and control total (Resource DEL, Capital DEL)? Who underspends, and by how much?
+3. **Forecast accuracy:** how did each department's forecast of full-year outturn change month by month? Do forecast underspends disappear by year end (forecast bias)?
+4. **What gets bought in March:** expense type and supplier mix in March compared with other months, and supplier concentration (HHI).
+
+All four are core FP&A methods: phasing, variance analysis, forecast accuracy and spend analytics.
+
+## Source 1: Departmental spending over £25,000
+
+### The rules (measured, from HM Treasury's [guidance for publishing spend over £25,000](https://www.gov.uk/government/publications/guidance-for-publishing-spend-over-25000), last updated 24/11/2017)
+- **Scope:** all central government bodies, including departments, agencies and NDPBs. Intelligence agencies, public corporations, Parliament and devolved administrations are exempt.
+- **Included:** payments for goods and services, grants, **grant in aid**, expenses, rent, credit notes over £25k, and **transactions with other government bodies**.
+- **Excluded or redacted:** paybill (salaries), current military operations, secret services, personal data, commercially confidential settlements, and debt financing.
+- **Date:** "should ideally be the payment date". Invoice input date or invoice date are allowed fallbacks. So **the date basis can differ between departments.**
+- **Amount:** in sterling, recoverable VAT excluded where possible, credits negative. If an invoice is split across expense codes, each line is published **even if it is under £25k**.
+- **Mandatory columns:** Department family, Entity, Date (DD/MM/YYYY), Expense type, Expense area, Supplier, Transaction number, Amount, Description.
+- **Voluntary columns:** Supplier postcode, Supplier type (Large / SME / VCS / Public Sector), Contract number, Project code, Expenditure type (admin / programme / grant).
+- **Timing:** by the last working day of the following month, in monthly CSV files. Files may be amended later.
+
+### What's actually published (measured, 21/12/2026, via the GOV.UK Search and Content APIs)
+
+**Coverage.** Months of data found per calendar year, inferred from attachment titles:
+
+| Department | 2015–2025 | 2026 so far | Formats seen |
+|---|---|---|---|
+| Department for Transport | 12 every year | 8 | CSV, XLS, XLSX |
+| HM Revenue & Customs | 12 every year | 10 | CSV, XLS, **PDF** (33 files) |
+| Health and Social Care | 12 every year | 8 | CSV, XLS |
+| Home Office | 12 every year | 11 | CSV, XLS, ODS |
+| Education | 12 every year | 9 | CSV, XLS |
+| Cabinet Office | 12 every year | 10 | CSV |
+| Ministry of Justice | 12 every year | 8 | CSV, XLS, ZIP |
+| Ministry of Defence | 12 (11 in 2018) | 4 | CSV, XLS, ODS |
+| Work and Pensions | 12 from 2017 (11 in 2022) | 9 | CSV |
+| HM Treasury | 12 every year | 3 | CSV, XLS, XLSX |
+
+These counts come from a title-matching probe. They show what is listed, not that every file parses. Checking file by file is a build-phase task.
+
+**Publishing is inconsistent in ways the ingestion must handle:**
+- **Discovery:** some departments publish one GOV.UK page per month (DfT, HMRC, DHSC). Others publish one page per year with many attachments (Home Office, DfE, MoD), or one page holding every month since 2010 (Cabinet Office, 209 files). Titles vary too ("spending over £25,000", "spend over £25,000", "Transactions over £25000"), and so do organisation slugs (`department-for-work-pensions`). **The source list must be config per department, not one search.**
+- **Lags:** DHSC published June 2026 data in late November 2026, about 5 months late against a 1-month rule. MoD's latest file is March 2026.
+- **Headers differ:** `Amount`, ` Amount ` (padded) and ` £ ` (the pound sign as a column name). Also `Date` vs `Payment Date`, `Transaction No` vs `Transaction number`, `Item Text` vs `Description`, and an extra `Ref` column (Cabinet Office).
+- **Encoding:** `£` appears as an invalid UTF-8 byte (Windows-1252) in DfT and HMPPS files.
+- **Amounts:** `"£623,189,243.00"`, `"130,196.14"`, `25842.67`, `-38280`, and `"-55,725.00"`: currency symbols, thousands separators, and no fixed number of decimals.
+- **Dates:** `28/08/2026` and `01-Oct-26`.
+- **Nulls:** `#`, `Not Available` and blank. Trailing empty columns (HMPPS has about 20).
+- **Entities:** Home Office files mix the core department with arm's length bodies (e.g. the Independent Office for Police Conduct), and the Entity field varies (`Core`, `CAB`, `MoJ`).
+
+### Data quality issues that shape the model
+- **Transfers between public bodies dominate the totals.** DfT's largest August 2026 lines are £623m grant in aid to Network Rail and £510m to National Highways. Those bodies then spend the money and may publish their own £25k data. Unless we **flag transfers between public bodies** (using `Expense type`, the supplier name matched against the GOV.UK list of organisations, and `Supplier type` where present), we double count and the totals are meaningless.
+- **Supplier names aren't standardised.** The guidance says variants "will appear in the published record". Matching them is a known hard problem. Postcodes help where present. VAT numbers are collected but not published.
+- **Capital vs resource:** DfT HS2 lines are "Assets Under Construction". These need separating from day-to-day running costs.
+- **Revisions:** files can be re-published, so ingestion must detect changed files (e.g. by hash) and replace them, never append duplicates.
+- **Sole traders:** supplier names can be individuals. Outputs at supplier level should only show organisations.
+
+### Volume (inferred)
+Monthly files range from about 0.1 MB (Cabinet Office) to 6 MB (DfE). Ten departments over 11 years is roughly 1,300 files and **1–3 GB raw**. DuckDB handles that comfortably on a laptop.
+
+## Source 2: OSCAR annual release (Plans and Outturn)
+
+Measured, from HM Treasury's [OSCAR annual release November 2026](https://www.gov.uk/government/publications/oscar-annual-release-november-2026) and its "Understanding the OSCAR Data Release 2026" document.
+
+- **Contents, two eras (corrected by the review, V1, V11):**
+  - **OSCAR II annual files** (releases from November 2023; one XLSX per year, 11–16 MB): **Outturn only**, `VERSION_CODE = 'Outturn'`, `MONTH = 'P00'` (measured on the 2024-25 file: 39,203 rows, all Outturn). **No Plans are published for 2022-23 onwards.**
+  - **OSCAR I extracts** (releases to 2022, years to 2021-22): pipe-delimited text in 50–115 MB zips, each about 3 GB unpacked, amounts like `-000000014420995.`. They hold **Plans** (with effective dates, including `TYPE_BUDEX` Budget Exchange records and `BX_VALIDATION_GROUP`), **monthly outturn** (April–March plus Period 0) and in-year forecast returns. Earlier annual releases go back to 2013 and are listed in the [OSCAR collection](https://www.gov.uk/government/collections/hmt-oscar-publishing-from-the-database) (68 releases).
+- **Fields:** Type (reason for change), Status, Month, Account Level 5, Sub-segment, Organisation (including ALBs), Counter-party, Effective date, plus control budget fields (DEL/AME, Resource/Capital, Admin/Programme).
+- **Units: £ thousands.**
+- **Traps (quoted):**
+  - Records exist at several statuses ("draft, proposed and confirmed ... are all separately held records"). Summing without filtering can make totals "several times higher than the real figure". **Filter by Version and Status.** The review found whole departments marked **`Locked`** rather than Confirmed (Home Office, HMRC and Cabinet Office in the 2021-22 final return), and OSCAR I writes statuses in capitals. The rule is Confirmed or Locked, case-insensitive (V5).
+  - "Departments may record data for Plans at a less detailed level than for Outturn", so detailed comparisons of plans and outturn "will not necessarily reflect genuine over- or under-spends". **Budget vs actual must be done at department × control budget level, not sub-segment level.**
+  - Outturn is restated for machinery of government changes, but Plans for past years "are fixed at the end of each year". Comparing across years therefore needs care.
+  - The guide mentions Period 13 and 14, but **no published file contains them** (V6). Forecast files have P01–P12, OSCAR II annual files P00, OSCAR I April–March plus Period 0. Year-end revisions are folded into the months: into March for some departments (MoD +£1.2bn between R11 and R13), spread across earlier months for others.
+  - **Scope (V2):** figures cover the whole departmental group, ALBs included. ALBs are 94% of DHSC's DEL excl. depreciation (NHS trusts), 68% of DfT's (Network Rail) and 43% of DfE's (academies) in 2024-25.
+  - **Income rows (V7):** some DEL rows are coded neither resource nor capital, e.g. £5.3bn of Home Office visa income in 2025-26. Control totals count them in RDEL.
+
+## Source 3: OSCAR monthly forecast outturn (MFO)
+
+- **What it is (measured):** "Each return comprises data for all twelve months of the current financial year, the initial return in June comprising two outturn months and ten forecast months. Each subsequent return will contain an additional outturn month and one fewer forecast month." Forecast returns "are never changed", so each one is a snapshot of what the department believed at that time.
+- **Why it matters:** it is real FP&A forecast data. It supports forecast accuracy analysis (e.g. MAPE, the mean absolute percentage error, and bias by forecast horizon) and shows whether forecast underspends shrink as March nears.
+- **Size (measured):** the 13 returns for 2025-26 total **620 MB of XLSX**. That is too heavy to download in every CI run, so CI will use a small fixture extract. "Some departments ... supply monthly data either one or two month in arrears."
+- **History (measured, partly inferred):** each annual release carries the latest year's forecast returns. The OSCAR guide says Forecast Outturn is "referred to as In-Year Returns in the OSCAR Version dimension". Before 2026 they were shipped as one "In Year" file: a 469 MB zip for 2024-25 (November 2025 release) and a 75 MB zip for 2021-22 (November 2022 release). The November 2023 and 2024 releases have the same number of files, so I've **inferred** they contain the 2022-23 and 2023-24 returns. That gives **at least five years of forecast history (2021-22 to 2025-26)**. **The review found OSCAR I extracts also hold in-year returns from 2016-17** (V12), so forecast history may cover all 10 years; which returns exist each year is a build task.
+- **Format (measured by the review, V4, V11):** each forecast XLSX has 91 columns, months `P01`–`P12`, and `VERSION_CODE = 'Forecast'` throughout. **The return number is only in the file name**, and nothing marks which months are outturn, so a release calendar seed supplies it. Departments can be missing from a return (MoD in 2025-26 R01) or entirely `Locked` (MoJ in R09). The 2022-23 zip adds an R00 return.
+- A separate **quarterly in-year dataset** (CSV, about 4.6 MB) covers the current year. It's useful for keeping the dashboard current, but MFO makes it unnecessary for the analysis.
+
+## Context sources
+
+- **Why departments might rush: Budget Exchange.** Departments can carry a forecast underspend into the next year, but only within a limit set by department size (measured, from [Consolidated Budgeting Guidance 2025-26](https://www.gov.uk/government/publications/consolidated-budgeting-guidance-2025-to-2026/consolidated-budgeting-guidance-2025-26)):
+
+  | Total DEL | Resource DEL | Capital DEL |
+  |---|---|---|
+  | under £2bn | 2% | 4% |
+  | £2bn – £14bn | 1% | 2% |
+  | over £14bn | 0.75% | 1.5% |
+
+  It must be declared by the Supplementary Estimates (around November and December), and "There is no scope to carry forward underspends that are not forecast in advance". That gives a testable prediction: **a late-discovered underspend has to be spent or lost, so departments that forecast an underspend late should show bigger March spikes.** Large departments have lower carry-forward limits, so they might show stronger effects.
+- **Prior research (US):** Liebman & Mahoney, *Do Expiring Budgets Lead to Wasteful Year-End Spending?* (American Economic Review 2017; [NBER w19481](https://www.nber.org/papers/w19481)). Federal agencies spend about 4.9× the usual weekly rate in the last week of the fiscal year. The one agency allowed to carry IT funds forward shows no spike. This is the method to cite and adapt.
+- **Prior UK work:** I found no NAO or Institute for Government study measuring a UK March spike. Searches turned up advocacy claims of "20–40% spikes" with no sources. There is also a [student project on Home Office data](https://github.com/karanbhatt99/UK-gov-spend-analysis) (one department, one year, Power BI) that found an April peak. **How this project differs:** 10 departments over about 10 years, cash compared with accruals, budget vs actual and forecast data, and transfers between public bodies handled properly.
+
+## Licence and terms
+
+- All three sources: **Open Government Licence v3.0**. The README must carry the attribution statement "Contains public sector information licensed under the Open Government Licence v3.0."
+- GOV.UK Search and Content APIs: public, no key. I didn't find a published rate limit (to verify). Ingestion will make one request at a time, with a short delay and a generic User-Agent.
+- No scraping of HTML pages is needed. File discovery goes through the APIs, and downloads come from `assets.publishing.service.gov.uk`.
+
+## Proposed scope
+
+| | Proposal | Why |
+|---|---|---|
+| Departments | DfT, HMRC, DHSC, Home Office, DfE, Cabinet Office, MoJ, MoD, DWP, HM Treasury | Measured near-complete coverage. A mix of large and small departments, and therefore of carry-forward limits. |
+| Years (£25k) | FY 2016-17 to FY 2025-26 (10 financial years) | Complete for all 10 except DWP (starts 2017) |
+| Years (OSCAR) | Monthly outturn FY 2016-17 to 2025-26. **Plans FY 2016-17 to 2021-22 only** (plus a cited seed for later years if a reliable source exists). Forecasts in every year where returns exist | Plans aren't published after 2021-22 (V1). See [ADR 0005](../decisions/0005-design-corrections-from-phase-1-review.md) |
+| Scope | **Group** (whole departmental group, ALBs included) for budgets, forecasts and accruals phasing. **Matched** (organisations in both sources) for the cash vs accruals comparison only | Budgets apply at group level; the £25k files cover only part of the group (V2, V3) |
+
+## Risks and open questions
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| No Plans after 2021-22 (V1) | Budget vs actual covers 6 years, not 10, and not the latest year | Use OSCAR I for 2016-17 – 2021-22. Look for a published final-plans table for later years; drop the extension if none is reliable |
+| Forecast formats differ by era (OSCAR I text, "In Year" zips, 13 XLSX files from 2026) and carry no outturn marker | Wrong horizons, false −100% errors | Bronze per era. Release calendar seed. Missing or Locked-only returns give null |
+| £25k covers a small share of comparable spending (Home Office 22%, V3) | Cash vs accruals gaps read as timing when they're coverage | Compare like with like (non-pay, matched organisations) and gate on cash coverage ≥ 50% (K28) |
+| Release vintage and reorganisations (DfE→DWP £4.5bn in 2025-26, V7) | False variances and late underspends | Plans and outturn from the same extract; forecasts compared only with forecasts; K24 on latest release vs latest PESA |
+| Date basis differs by department (payment vs invoice date) | Phasing comparisons skewed | Record each department's date basis from its glossary page. Test the April lag per department |
+| Transfers between public bodies misclassified (DfE cash March index 0.11–0.97 depending on the rule, V8) | Totals double counted, cash indices unstable | Recipient sector classification from the ONS public sector classification guide, Get Information About Schools and the GOV.UK organisations list, suffix-insensitive matching, top suppliers reviewed by hand. Headline cash metrics use private and third sector only |
+| Old files in PDF or XLS | Gaps or extra parsing work | Skip PDFs (record them as known gaps). Parse XLS, XLSX and ODS |
+| OSCAR files are large (OSCAR I about 15 GB unpacked) | Slow ingestion, CI limits | Stream-unzip straight to Parquet. Cache locally. CI runs on a small fixture extract |
+| Reorganisations (e.g. BEIS split, 2023) | Breaks in department series | The chosen departments were mostly stable. Document any changes |
+
+## Sources
+
+- [How to publish central government transparency data](https://www.gov.uk/government/collections/how-to-publish-central-government-transparency-data)
+- [How to publish central government spending over £25,000](https://www.gov.uk/guidance/how-to-publish-central-government-spending-over-25000)
+- [HM Treasury: guidance for publishing spend over £25,000](https://www.gov.uk/government/publications/guidance-for-publishing-spend-over-25000)
+- [OSCAR collection](https://www.gov.uk/government/collections/hmt-oscar-publishing-from-the-database), [OSCAR annual release November 2026](https://www.gov.uk/government/publications/oscar-annual-release-november-2026), [OSCAR in-year dataset guidance, September 2026](https://www.gov.uk/government/publications/oscar-ii-publishing-data-from-the-database-september-2026/oscar-in-year-dataset-guidance)
+- [Consolidated Budgeting Guidance 2025-26](https://www.gov.uk/government/publications/consolidated-budgeting-guidance-2025-to-2026/consolidated-budgeting-guidance-2025-26)
+- [Liebman & Mahoney, NBER w19481](https://www.nber.org/papers/w19481)
+- [karanbhatt99/UK-gov-spend-analysis](https://github.com/karanbhatt99/UK-gov-spend-analysis)
+- Sample files read: DfT Aug 2026, HMRC Oct 2026, DHSC Jun 2026, Home Office Sep 2026, DfE Sep 2026, Cabinet Office Oct 2026, HMPPS Mar 2026 (first lines only)
