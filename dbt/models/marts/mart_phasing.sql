@@ -74,7 +74,7 @@ slice_years AS (
         cost_type
 ),
 
-pay_floors AS (
+index_floors AS (
     SELECT
         group_code,
         fy,
@@ -89,16 +89,17 @@ pay_floors AS (
         period_0_gbp,
         mar_first_reported_gbp,
         run_rate_first_reported_gbp,
-        -- K31 / K31b: the pay run rate must reach the larger of £2m a month and 5% of the
-        -- group's RDEL run rate (ADR 0006 section 1), judged within each variant
+        -- K31 / K31b and K32 / K32b: the pay or non-pay run rate must reach the larger of £2m a
+        -- month and 5% of the group's RDEL run rate (ADR 0006 section 1, ADR 0012), judged
+        -- within each variant
         GREATEST(
             2000000,
             0.05 * MAX(CASE WHEN cost_type = 'all' THEN run_rate_gbp END) OVER group_year
-        ) AS pay_floor_gbp,
+        ) AS index_floor_gbp,
         GREATEST(
             2000000,
             0.05 * MAX(CASE WHEN cost_type = 'all' THEN run_rate_first_reported_gbp END) OVER group_year
-        ) AS pay_floor_first_reported_gbp
+        ) AS index_floor_first_reported_gbp
     FROM slice_years
     WINDOW group_year AS (PARTITION BY group_code, fy, control_budget)
 ),
@@ -122,17 +123,17 @@ march_indices AS (
         CASE
             WHEN run_rate_gbp > 0
                 AND mar_gbp > 0
-                AND (cost_type <> 'pay' OR run_rate_gbp >= pay_floor_gbp)
+                AND (cost_type = 'all' OR run_rate_gbp >= index_floor_gbp)
                 THEN mar_gbp / run_rate_gbp
         END AS march_index,
         -- K03b (K31b, K32b): the same from first-reported values
         CASE
             WHEN run_rate_first_reported_gbp > 0
                 AND mar_first_reported_gbp > 0
-                AND (cost_type <> 'pay' OR run_rate_first_reported_gbp >= pay_floor_first_reported_gbp)
+                AND (cost_type = 'all' OR run_rate_first_reported_gbp >= index_floor_first_reported_gbp)
                 THEN mar_first_reported_gbp / run_rate_first_reported_gbp
         END AS march_index_first_reported
-    FROM pay_floors
+    FROM index_floors
 )
 
 SELECT
@@ -143,6 +144,7 @@ SELECT
     included.is_included,
     included.is_named_10,
     indices.fy IN ('2020-21', '2021-22') AS is_covid_regime,
+    arrears.is_arrears,
     {% for month in month_columns %}
     indices.{{ month }}_gbp,
     {% endfor %}
@@ -186,4 +188,16 @@ FROM march_indices AS indices
 LEFT JOIN {{ ref('included_groups') }} AS included
     ON indices.fy = included.fy
     AND indices.group_code = included.group_code
+LEFT JOIN (
+    SELECT
+        group_code,
+        fy,
+        BOOL_OR(is_arrears) AS is_arrears
+    FROM {{ ref('int_oscar_return_dept') }}
+    GROUP BY
+        group_code,
+        fy
+) AS arrears
+    ON indices.fy = arrears.fy
+    AND indices.group_code = arrears.group_code
 WINDOW group_year AS (PARTITION BY indices.group_code, indices.fy, indices.control_budget)

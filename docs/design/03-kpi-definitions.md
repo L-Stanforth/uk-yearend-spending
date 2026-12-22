@@ -132,7 +132,7 @@ Pay can't be rushed, so pay works as a control: year-end accounting that lifts p
 
 **K31 / K31b Pay March index.** K03 / K03b on the pay slice. **Null** when the pay run rate is ≤ 0 or below the larger of £2m a month and 5% of the department's RDEL run rate.
 
-**K32 / K32b Non-pay March index.** K03 / K03b on the non-pay slice.
+**K32 / K32b Non-pay March index.** K03 / K03b on the non-pay slice. **Null** on the same rule as the pay index: non-pay run rate ≤ 0 or below the larger of £2m a month and 5% of the department's RDEL run rate ([ADR 0012](../decisions/0012-non-pay-index-floor.md)). Non-pay is net of income, so its base can be small or negative.
 
 **K33 / K33b Non-pay-specific March excess.** `K32 − K31` (final return) and `K32b − K31b` (first-reported), in index points. Null if either side is null. A positive value is spending that rose in March beyond what pay shows. That could be behaviour, or year-end accruals pay doesn't have; the wording rule under K36 decides how it's described.
 
@@ -145,7 +145,7 @@ Pay can't be rushed, so pay works as a control: year-end accounting that lifts p
 2. **Non-pay-specific March excess:** at least 8 departments valid and at least 6 pass.
 3. **Mixed:** everything else (fewer than 8 valid departments is reported as "insufficient data").
 
-Reported with: the outcome without DHSC and DfE (their pay may not include NHS trusts and academies), the final-return variant, the sensitivity with utilisation of provisions kept in ([ADR 0009](../decisions/0009-provision-utilisation.md)), and the pay-excluding-ESA-P2 sensitivity. **Wording rule:** the finding may call the excess *behaviour* only if, in plan years 2016-17 – 2019-20, department-years with K17 at `r_SE` above K12 show a pooled first-reported excess at least 0.10 higher than those at or below it, with at least 8 department-years in each group. The thresholds are fixed by [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) and don't change after results.
+Reported with: the outcome without DHSC and DfE (their pay may not include NHS trusts and academies), the outcome without DfT 2019-20 (Network Rail's first year in the slice, [ADR 0012](../decisions/0012-non-pay-index-floor.md)), the final-return variant, the sensitivity with utilisation of provisions kept in ([ADR 0009](../decisions/0009-provision-utilisation.md)), and the pay-excluding-ESA-P2 sensitivity. **Wording rule:** the finding may call the excess *behaviour* only if, in plan years 2016-17 – 2019-20, department-years with K17 at `r_SE` above K12 show a pooled first-reported excess at least 0.10 higher than those at or below it, with at least 8 department-years in each group. The thresholds are fixed by [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) and don't change after results.
 
 **K37 Period 0 share.** OSCAR I R13 `Period 0` ÷ (Σ R13 months 1–12 + Period 0), RDEL slice. Shows how much year-end adjustment OSCAR I keeps out of March.
 
@@ -168,7 +168,7 @@ This shows how much of the allowed carry-forward a department used, and how much
 
 ### Q3: Forecast accuracy
 
-**Release calendar (V4).** A seed maps each forecast return (per year and era) to the number of months of outturn it contains, from HM Treasury's guide (the June return holds 2 months of outturn, then one more each month), with per-department arrears overrides. The **horizon** `h(r) = 12 − months of outturn`. `r_SE` is the last return before the Supplementary Estimates deadline. All of it is validated against the data in the build.
+**Release calendar (V4).** A seed maps each forecast return (per year and era) to the number of months of outturn it contains, from HM Treasury's guide (the June return holds 2 months of outturn, then one more each month). Arrears department-years are derived from the data (R12 March = R11 March), not seeded. The **horizon** `h(r) = 12 − months of outturn`. `r_SE` is the last return before the Supplementary Estimates deadline. All of it is validated against the data in the build.
 
 **K14 Forecast full-year spend.** `F(r) = Σ` controllable spend over months 1–12 in return *r*. Null under the missing-return rule.
 

@@ -1,6 +1,6 @@
 -- Every included group with controllable RDEL rows in the final or first-reported return, in a
--- return the null rule keeps, has exactly one RDEL row per cost type in mart_phasing, so no group
--- drops out unnoticed.
+-- return the null rule keeps and that isn't an R12 in arrears, has exactly one RDEL row per cost
+-- type in mart_phasing, so no group drops out unnoticed.
 WITH expected AS (
     SELECT DISTINCT
         resolved.fy,
@@ -22,6 +22,7 @@ WITH expected AS (
         AND (calendar.is_final OR calendar.is_first_march_actual)
         AND resolved.control_budget = 'RDEL'
         AND NOT group_return.is_null_return
+        AND NOT group_return.is_arrears
         AND NOT flags.is_non_cash
         AND NOT flags.is_provision_utilisation
 ),

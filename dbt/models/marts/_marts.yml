@@ -4,8 +4,8 @@ models:
       Phasing metrics (doc 03 Q1 and Q1b) per departmental group, control budget, cost type
       and FY. cost_type is all for every control budget, plus pay and non-pay for RDEL only.
       The same formulas run on every row, so a column's metric depends on the row: on an all
-      row march_index is K03, on a pay row it's K31 (with the pay floor), on a non-pay row
-      it's K32. K33 and K33b compare the pay and non-pay rows, so they sit on the RDEL all row
+      row march_index is K03, on a pay row it's K31 and on a non-pay row it's K32, both with
+      the floor (ADR 0006 section 1, ADR 0012). K33 and K33b compare the pay and non-pay rows, so they sit on the RDEL all row
       and are null elsewhere. K04 and K05 are defined on the all rows; on pay and non-pay rows
       they're the same arithmetic on the slice. K37 is defined on the RDEL slice (the RDEL all
       row). Every ratio keeps its numerator and denominator so BI tools recompute ratios of
@@ -34,6 +34,11 @@ models:
         description: One of the 10 named departments the dashboard defaults to.
       - name: is_covid_regime
         description: FY 2020-21 or 2021-22 (ADR 0006 section 6).
+      - name: is_arrears
+        description: >
+          R12 March equals R11 March on the controllable RDEL slice, within £0.1m (ADR 0006 rule
+          3.2, from int_oscar_return_dept). The first-reported columns, K03b, K06 and K31b to
+          K33b, are null for these group-years.
       - name: apr_gbp
         description: S(1), April, from the final return. Null when the group didn't report the month.
         config: {meta: {kpi: K01}}
@@ -69,8 +74,9 @@ models:
       - name: march_index
         description: >
           S(12) / R: K03 on all rows, K31 on pay rows, K32 on non-pay rows. Null when R <= 0
-          or S(12) <= 0 ("n/a: net credit in March"). On pay rows also null when the pay run
-          rate is below the larger of £2m a month and 5% of the group's RDEL run rate.
+          or S(12) <= 0 ("n/a: net credit in March"). On pay and non-pay rows also null when
+          the slice's run rate is below the larger of £2m a month and 5% of the group's RDEL run
+          rate (ADR 0006 section 1, ADR 0012).
         config: {meta: {kpi: [K03, K31, K32]}}
       - name: mar_first_reported_gbp
         description: S₀(12), March from the first return with March as an actual (R12). Numerator of K03b, K31b and K32b.
@@ -81,8 +87,8 @@ models:
       - name: march_index_first_reported
         description: >
           S₀(12) / R₀: K03b on all rows, K31b on pay rows, K32b on non-pay rows, with the same
-          null rules applied to first-reported values (the pay floor uses first-reported run
-          rates).
+          null rules applied to first-reported values (the floor uses first-reported run rates).
+          Null for arrears group-years.
         config: {meta: {kpi: [K03b, K31b, K32b]}}
       - name: march_excess_gbp
         description: S(12) - R in £.
@@ -121,6 +127,69 @@ models:
       - name: period_0_share
         description: Period 0 / (Σ S(1–12) + Period 0). Null when the denominator is <= 0 or a month is missing.
         config: {meta: {kpi: K37}}
+
+  - name: mart_spike_test
+    description: >
+      The spike test, the stage 1 decision gate (doc 03 Q1b; ADR 0006 section 4, amended by ADR
+      0012). One row per test variant and named department, pooled over the department's gate
+      years, plus one row per variant with group_code 'all', which pools the valid departments
+      the same way and holds the outcome. For each month the mart keeps the pooled numerator and
+      denominator for pay and non-pay (pay_apr_gbp, pay_apr_baseline_gbp, non_pay_apr_gbp,
+      non_pay_apr_baseline_gbp, and the same for every month to mar) and the excess NP_m - P_m
+      (excess_apr to excess_mar). A month's baseline is the mean of the other ten months among
+      April to February, and March's is all eleven, each from the department-year's own return.
+      excess_mar is X0, or X0_all on the 'all' row. Variants are listed in
+      int_spike_test_department_year. The thresholds are fixed by ADR 0006 and don't change
+      after results.
+    data_tests:
+      - unique:
+          column_name: "variant || '|' || group_code"
+    columns:
+      - name: group_code
+        description: A named department, or 'all' for the variant's pooled outcome row.
+      - name: gate_year_count
+        description: Gate years pooled. On the 'all' row, the department-years of the valid departments.
+      - name: gate_years
+        description: The gate years used, comma separated. Null on the 'all' row.
+      - name: is_valid
+        description: At least 3 gate years. Null on the 'all' row.
+      - name: excess_apr
+        description: >
+          The April placebo excess X_1: pooled non-pay April / its baseline minus the same for pay.
+          excess_may to excess_feb are the other placebo months.
+        config: {meta: {kpi: K34}}
+      - name: excess_mar
+        description: X0 = NP0 - P0, the pooled first-reported March excess (X0_all on the 'all' row).
+        config: {meta: {kpi: K34}}
+      - name: non_pay_march_index
+        description: NP0, non_pay_mar_gbp / non_pay_mar_baseline_gbp.
+      - name: pay_march_index
+        description: P0, pay_mar_gbp / pay_mar_baseline_gbp.
+      - name: placebo_rank
+        description: K34, how many of the 11 placebo excesses X0 beats (a tie doesn't). Null on the 'all' row.
+        config: {meta: {kpi: K34}}
+      - name: is_pass
+        description: Valid, X0 > 0 and K34 >= 10. Null on the 'all' row.
+        config: {meta: {kpi: K34}}
+      - name: valid_department_count
+        description: Departments with a valid result. 'all' row only.
+        config: {meta: {kpi: K36}}
+      - name: passing_department_count
+        description: Valid departments that pass. 'all' row only.
+        config: {meta: {kpi: K36}}
+      - name: spike_test_outcome
+        description: >
+          K36 on the 'all' row, the first match in order: Bookkeeping if X0_all < 0.05;
+          Non-pay-specific March excess if at least 8 departments are valid and at least 6 pass;
+          otherwise Mixed.
+        config: {meta: {kpi: K36}}
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Bookkeeping", "Non-pay-specific March excess", "Mixed"]
+      - name: is_insufficient_data
+        description: Mixed with fewer than 8 valid departments, reported as insufficient data. 'all' row only.
+        config: {meta: {kpi: K36}}
 
 unit_tests:
   - name: march_index_null_rules_and_k02_to_k06
@@ -165,6 +234,8 @@ unit_tests:
           CROSS JOIN range(1, 13) AS calendar_month (fiscal_month)
       - input: ref('included_groups')
         rows: []
+      - input: ref('int_oscar_return_dept')
+        rows: []
     expect:
       rows:
         - {group_code: G1, run_rate_gbp: 10, run_rate_median_gbp: 10, march_index: 1.5, march_index_first_reported: 1.2, march_excess_gbp: 5, march_share: 0.12, march_revision_share: 0.2}
@@ -207,6 +278,8 @@ unit_tests:
           ) AS slice (group_code, cost_type, apr_to_feb, march)
           CROSS JOIN range(1, 13) AS calendar_month (fiscal_month)
       - input: ref('included_groups')
+        rows: []
+      - input: ref('int_oscar_return_dept')
         rows: []
     expect:
       rows:
@@ -252,6 +325,8 @@ unit_tests:
           CROSS JOIN range(1, 13) AS calendar_month (fiscal_month)
       - input: ref('included_groups')
         rows: []
+      - input: ref('int_oscar_return_dept')
+        rows: []
     expect:
       rows:
         - {group_code: Q1, cost_type: all, non_pay_specific_march_excess: 0.25, non_pay_specific_march_excess_first_reported: 0.75}
@@ -291,6 +366,8 @@ unit_tests:
           SELECT 'R3', '2019-20', 'RDEL', 'non-pay', 0, 5000000, NULL
       - input: ref('included_groups')
         rows: []
+      - input: ref('int_oscar_return_dept')
+        rows: []
     expect:
       rows:
         - {group_code: R1, cost_type: all, mar_gbp: 9000000, period_0_gbp: 12000000, period_0_share: 0.1}
@@ -299,3 +376,214 @@ unit_tests:
         - {group_code: R2, cost_type: non-pay, mar_gbp: 9000000, period_0_gbp: 0, period_0_share: 0}
         - {group_code: R3, cost_type: all, mar_gbp: null, period_0_gbp: 5000000, period_0_share: null}
         - {group_code: R3, cost_type: non-pay, mar_gbp: null, period_0_gbp: 5000000, period_0_share: null}
+
+  - name: non_pay_index_null_rule_mirrors_the_pay_floor
+    model: mart_phasing
+    description: >
+      ADR 0012: the non-pay index has the pay index's floor. Pay and non-pay a month, March in
+      brackets. N1 non-pay 2,000,000 (3,000,000) against pay 8,000,000: the floor is £2m and
+      non-pay sits on it (K32 1.5, K33 0.5). N2 non-pay 1,999,000: below £2m, so K32 and K33 are
+      null. N3 non-pay 5,000,000 (6,250,000) against pay 95,000,000: the floor is 5% of 100m and
+      non-pay sits on it (K32 1.25, K33 0.25). N4 non-pay 4,900,000: null. N5 has a negative
+      non-pay base, as Cabinet Office does in 2024-25: null. N6 is judged on each run rate: final
+      non-pay 3,000,000 (4,500,000) passes, so K32 1.5 and K33 0.5, but first-reported non-pay
+      1,500,000 (3,000,000) doesn't, so K32b and K33b are null.
+    given:
+      - input: ref('int_oscar_month_outturn')
+        format: sql
+        rows: |
+          SELECT
+              slice.group_code,
+              '2019-20' AS fy,
+              'RDEL' AS control_budget,
+              slice.cost_type,
+              calendar_month.fiscal_month,
+              CASE WHEN calendar_month.fiscal_month = 12 THEN slice.final_march ELSE slice.final_apr_to_feb END AS amount_final_gbp,
+              CASE WHEN calendar_month.fiscal_month = 12 THEN slice.first_march ELSE slice.first_apr_to_feb END AS amount_first_reported_gbp
+          FROM (
+              VALUES
+                  ('N1', 'pay', 8000000, 8000000, 8000000, 8000000),
+                  ('N1', 'non-pay', 2000000, 3000000, 2000000, 3000000),
+                  ('N2', 'pay', 8001000, 8001000, 8001000, 8001000),
+                  ('N2', 'non-pay', 1999000, 2998500, 1999000, 2998500),
+                  ('N3', 'pay', 95000000, 95000000, 95000000, 95000000),
+                  ('N3', 'non-pay', 5000000, 6250000, 5000000, 6250000),
+                  ('N4', 'pay', 95100000, 95100000, 95100000, 95100000),
+                  ('N4', 'non-pay', 4900000, 7350000, 4900000, 7350000),
+                  ('N5', 'pay', 10000000, 10000000, 10000000, 10000000),
+                  ('N5', 'non-pay', -1000000, 5000000, -1000000, 5000000),
+                  ('N6', 'pay', 8000000, 8000000, 8000000, 8000000),
+                  ('N6', 'non-pay', 3000000, 4500000, 1500000, 3000000)
+          ) AS slice (group_code, cost_type, final_apr_to_feb, final_march, first_apr_to_feb, first_march)
+          CROSS JOIN range(1, 13) AS calendar_month (fiscal_month)
+      - input: ref('included_groups')
+        rows: []
+      - input: ref('int_oscar_return_dept')
+        rows: []
+    expect:
+      rows:
+        - {group_code: N1, cost_type: all, march_index: 1.1, march_index_first_reported: 1.1, non_pay_specific_march_excess: 0.5, non_pay_specific_march_excess_first_reported: 0.5}
+        - {group_code: N1, cost_type: pay, march_index: 1.0, march_index_first_reported: 1.0, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N1, cost_type: non-pay, march_index: 1.5, march_index_first_reported: 1.5, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N2, cost_type: all, march_index: 1.09995, march_index_first_reported: 1.09995, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N2, cost_type: pay, march_index: 1.0, march_index_first_reported: 1.0, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N2, cost_type: non-pay, march_index: null, march_index_first_reported: null, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N3, cost_type: all, march_index: 1.0125, march_index_first_reported: 1.0125, non_pay_specific_march_excess: 0.25, non_pay_specific_march_excess_first_reported: 0.25}
+        - {group_code: N3, cost_type: pay, march_index: 1.0, march_index_first_reported: 1.0, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N3, cost_type: non-pay, march_index: 1.25, march_index_first_reported: 1.25, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N4, cost_type: all, march_index: 1.0245, march_index_first_reported: 1.0245, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N4, cost_type: pay, march_index: 1.0, march_index_first_reported: 1.0, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N4, cost_type: non-pay, march_index: null, march_index_first_reported: null, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N5, cost_type: all, march_index: 1.6666666666666667, march_index_first_reported: 1.6666666666666667, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N5, cost_type: pay, march_index: 1.0, march_index_first_reported: 1.0, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N5, cost_type: non-pay, march_index: null, march_index_first_reported: null, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N6, cost_type: all, march_index: 1.1363636363636365, march_index_first_reported: 1.1578947368421053, non_pay_specific_march_excess: 0.5, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N6, cost_type: pay, march_index: 1.0, march_index_first_reported: 1.0, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: N6, cost_type: non-pay, march_index: 1.5, march_index_first_reported: null, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+
+  - name: t7_placebo_baselines_and_placebo_rank
+    model: mart_spike_test
+    description: >
+      T7 (ADR 0006 section 7). Pay then non-pay, April to March. A's non-pay has an April dip and
+      a May spike, so leaving month m out of its own baseline matters, and March is in no
+      baseline: pooled over three differently shaped years, NP0 = 140 / 80 = 1.75 (a mean of the
+      yearly ratios would give 1.67), X0 = 0.75, which beats all 11 placebo excesses. Its 2019-20
+      is out of the gate and ignored. B's variation is on the pay side: X0 = 0.25 beats 10 of 11
+      (April's 1 - 10/21 is higher), so it passes on the boundary. C beats 10 but X0 = -0.5, so it
+      fails. D's X0 = 0.5 beats only 9. E has X0 = 0 and every placebo excess 0: a tie doesn't
+      beat, so K34 = 0. F would pass but has 2 gate years, so it isn't valid. The 'all' row pools
+      the five valid departments: X0_all = 500/350 - 220/190 = 36/133.
+    given:
+      - input: ref('int_spike_test_department_year')
+        format: sql
+        rows: |
+          SELECT
+              'headline' AS variant,
+              *
+          FROM (
+              VALUES
+                  ('A', '2016-17', TRUE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 30, 20, 20, 20, 20, 20, 20, 20, 20, 20, 40),
+                  ('A', '2017-18', TRUE, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 60, 40, 40, 40, 40, 40, 40, 40, 40, 40, 80),
+                  ('A', '2018-19', TRUE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20),
+                  ('A', '2019-20', FALSE, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 999, 999, 999, 999, 999, 999, 999, 999, 999, 999, 999, 99999),
+                  ('B', '2016-17', TRUE, 10, 30, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 25),
+                  ('B', '2017-18', TRUE, 10, 30, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 25),
+                  ('B', '2018-19', TRUE, 10, 30, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 25),
+                  ('C', '2016-17', TRUE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 120, 10),
+                  ('C', '2017-18', TRUE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 120, 10),
+                  ('C', '2018-19', TRUE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 120, 10),
+                  ('D', '2016-17', TRUE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 120, 120, 45),
+                  ('D', '2017-18', TRUE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 120, 120, 45),
+                  ('D', '2018-19', TRUE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 120, 120, 45),
+                  ('E', '2016-17', TRUE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 40),
+                  ('E', '2017-18', TRUE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 40),
+                  ('E', '2018-19', TRUE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 40),
+                  ('F', '2016-17', TRUE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 40),
+                  ('F', '2017-18', TRUE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 40),
+                  ('F', '2018-19', FALSE, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 40)
+          ) AS department_year (
+              group_code, fy, is_in_gate,
+              pay_apr_gbp, pay_may_gbp, pay_jun_gbp, pay_jul_gbp, pay_aug_gbp, pay_sep_gbp,
+              pay_oct_gbp, pay_nov_gbp, pay_dec_gbp, pay_jan_gbp, pay_feb_gbp, pay_mar_gbp,
+              non_pay_apr_gbp, non_pay_may_gbp, non_pay_jun_gbp, non_pay_jul_gbp, non_pay_aug_gbp, non_pay_sep_gbp,
+              non_pay_oct_gbp, non_pay_nov_gbp, non_pay_dec_gbp, non_pay_jan_gbp, non_pay_feb_gbp, non_pay_mar_gbp
+          )
+    expect:
+      rows:
+        - {group_code: A, gate_year_count: 3, gate_years: "2016-17, 2017-18, 2018-19", is_valid: true, non_pay_mar_gbp: 140, non_pay_mar_baseline_gbp: 80, excess_apr: -0.3975903614457831, excess_may: 0.4285714285714286, excess_jun: 0.0, excess_jan: 0.0, excess_feb: 0.0, excess_mar: 0.75, non_pay_march_index: 1.75, pay_march_index: 1.0, placebo_rank: 11, is_pass: true}
+        - {group_code: B, gate_year_count: 3, gate_years: "2016-17, 2017-18, 2018-19", is_valid: true, non_pay_mar_gbp: 75, non_pay_mar_baseline_gbp: 60, excess_apr: 0.5238095238095238, excess_may: -0.5789473684210527, excess_jun: 0.0, excess_jan: 0.0, excess_feb: 0.0, excess_mar: 0.25, non_pay_march_index: 1.25, pay_march_index: 1.0, placebo_rank: 10, is_pass: true}
+        - {group_code: C, gate_year_count: 3, gate_years: "2016-17, 2017-18, 2018-19", is_valid: true, non_pay_mar_gbp: 30, non_pay_mar_baseline_gbp: 60, excess_apr: -0.5238095238095238, excess_may: -0.5238095238095238, excess_jun: -0.5238095238095238, excess_jan: -0.5238095238095238, excess_feb: 11.0, excess_mar: -0.5, non_pay_march_index: 0.5, pay_march_index: 1.0, placebo_rank: 10, is_pass: false}
+        - {group_code: D, gate_year_count: 3, gate_years: "2016-17, 2017-18, 2018-19", is_valid: true, non_pay_mar_gbp: 135, non_pay_mar_baseline_gbp: 90, excess_apr: -0.6875, excess_may: -0.6875, excess_jun: -0.6875, excess_jan: 4.714285714285714, excess_feb: 4.714285714285714, excess_mar: 0.5, non_pay_march_index: 1.5, pay_march_index: 1.0, placebo_rank: 9, is_pass: false}
+        - {group_code: E, gate_year_count: 3, gate_years: "2016-17, 2017-18, 2018-19", is_valid: true, non_pay_mar_gbp: 120, non_pay_mar_baseline_gbp: 60, excess_apr: 0.0, excess_may: 0.0, excess_jun: 0.0, excess_jan: 0.0, excess_feb: 0.0, excess_mar: 0.0, non_pay_march_index: 2.0, pay_march_index: 2.0, placebo_rank: 0, is_pass: false}
+        - {group_code: F, gate_year_count: 2, gate_years: "2016-17, 2017-18", is_valid: false, non_pay_mar_gbp: 80, non_pay_mar_baseline_gbp: 40, excess_apr: 0.0, excess_may: 0.0, excess_jun: 0.0, excess_jan: 0.0, excess_feb: 0.0, excess_mar: 1.0, non_pay_march_index: 2.0, pay_march_index: 1.0, placebo_rank: 11, is_pass: false}
+        - {group_code: all, gate_year_count: 15, gate_years: null, is_valid: null, non_pay_mar_gbp: 500, non_pay_mar_baseline_gbp: 350, excess_apr: -0.19365642801935123, excess_may: -0.36186384666226046, excess_jun: -0.275766016713092, excess_jan: 0.8098159509202454, excess_feb: 2.1399317406143346, excess_mar: 0.2706766917293233, non_pay_march_index: 1.4285714285714286, pay_march_index: 1.1578947368421053, placebo_rank: null, is_pass: null}
+
+  - name: t4_spike_test_outcome_in_order
+    model: mart_spike_test
+    description: >
+      T4 (ADR 0006 section 7). Each variant is its own gate, all departments with pay of 10 a
+      month. P passes (non-pay 20 a month, 40 in March: X0 = 1, K34 = 11); S passes with X0 =
+      33/32 - 1 = 0.03125; F fails (flat non-pay, X0 = 0); T is P with only 2 gate years, so it
+      isn't valid. bookkeeping_first: eight valid departments all pass, but X0_all = 0.03125 <
+      0.05, and Bookkeeping is evaluated first. non_pay_specific: exactly 8 valid and 6 pass, X0_all
+      = 0.75; T's pass isn't counted. mixed: 8 valid but only 5 pass. insufficient_data: 7 valid
+      departments all pass, X0_all = 1, so the outcome is Mixed, reported as insufficient data.
+    given:
+      - input: ref('int_spike_test_department_year')
+        format: sql
+        rows: |
+          SELECT
+              cases.variant,
+              cases.prefix || CAST(department.department_number AS VARCHAR) AS group_code,
+              gate_year.fy,
+              gate_year.year_number <= patterns.gate_years AS is_in_gate,
+              10 AS pay_apr_gbp, 10 AS pay_may_gbp, 10 AS pay_jun_gbp, 10 AS pay_jul_gbp,
+              10 AS pay_aug_gbp, 10 AS pay_sep_gbp, 10 AS pay_oct_gbp, 10 AS pay_nov_gbp,
+              10 AS pay_dec_gbp, 10 AS pay_jan_gbp, 10 AS pay_feb_gbp, 10 AS pay_mar_gbp,
+              patterns.non_pay AS non_pay_apr_gbp, patterns.non_pay AS non_pay_may_gbp,
+              patterns.non_pay AS non_pay_jun_gbp, patterns.non_pay AS non_pay_jul_gbp,
+              patterns.non_pay AS non_pay_aug_gbp, patterns.non_pay AS non_pay_sep_gbp,
+              patterns.non_pay AS non_pay_oct_gbp, patterns.non_pay AS non_pay_nov_gbp,
+              patterns.non_pay AS non_pay_dec_gbp, patterns.non_pay AS non_pay_jan_gbp,
+              patterns.non_pay AS non_pay_feb_gbp, patterns.non_pay_march AS non_pay_mar_gbp
+          FROM (
+              VALUES
+                  ('bookkeeping_first', 'S', 8),
+                  ('non_pay_specific', 'P', 6),
+                  ('non_pay_specific', 'F', 2),
+                  ('non_pay_specific', 'T', 1),
+                  ('mixed', 'P', 5),
+                  ('mixed', 'F', 3),
+                  ('insufficient_data', 'P', 7),
+                  ('insufficient_data', 'T', 1)
+          ) AS cases (variant, prefix, department_count)
+          INNER JOIN (
+              VALUES
+                  ('P', 20, 40, 3),
+                  ('S', 32, 33, 3),
+                  ('F', 20, 20, 3),
+                  ('T', 20, 40, 2)
+          ) AS patterns (prefix, non_pay, non_pay_march, gate_years)
+              ON cases.prefix = patterns.prefix
+          CROSS JOIN range(1, 9) AS department (department_number)
+          CROSS JOIN (VALUES (1, '2016-17'), (2, '2017-18'), (3, '2018-19')) AS gate_year (year_number, fy)
+          WHERE department.department_number <= cases.department_count
+    expect:
+      rows:
+        - {variant: bookkeeping_first, group_code: S1, is_valid: true, is_pass: true, excess_mar: 0.03125, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: bookkeeping_first, group_code: S2, is_valid: true, is_pass: true, excess_mar: 0.03125, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: bookkeeping_first, group_code: S3, is_valid: true, is_pass: true, excess_mar: 0.03125, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: bookkeeping_first, group_code: S4, is_valid: true, is_pass: true, excess_mar: 0.03125, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: bookkeeping_first, group_code: S5, is_valid: true, is_pass: true, excess_mar: 0.03125, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: bookkeeping_first, group_code: S6, is_valid: true, is_pass: true, excess_mar: 0.03125, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: bookkeeping_first, group_code: S7, is_valid: true, is_pass: true, excess_mar: 0.03125, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: bookkeeping_first, group_code: S8, is_valid: true, is_pass: true, excess_mar: 0.03125, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: bookkeeping_first, group_code: all, is_valid: null, is_pass: null, excess_mar: 0.03125, valid_department_count: 8, passing_department_count: 8, spike_test_outcome: Bookkeeping, is_insufficient_data: false}
+        - {variant: non_pay_specific, group_code: P1, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: non_pay_specific, group_code: P2, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: non_pay_specific, group_code: P3, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: non_pay_specific, group_code: P4, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: non_pay_specific, group_code: P5, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: non_pay_specific, group_code: P6, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: non_pay_specific, group_code: F1, is_valid: true, is_pass: false, excess_mar: 0.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: non_pay_specific, group_code: F2, is_valid: true, is_pass: false, excess_mar: 0.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: non_pay_specific, group_code: T1, is_valid: false, is_pass: false, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: non_pay_specific, group_code: all, is_valid: null, is_pass: null, excess_mar: 0.75, valid_department_count: 8, passing_department_count: 6, spike_test_outcome: Non-pay-specific March excess, is_insufficient_data: false}
+        - {variant: mixed, group_code: P1, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: mixed, group_code: P2, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: mixed, group_code: P3, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: mixed, group_code: P4, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: mixed, group_code: P5, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: mixed, group_code: F1, is_valid: true, is_pass: false, excess_mar: 0.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: mixed, group_code: F2, is_valid: true, is_pass: false, excess_mar: 0.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: mixed, group_code: F3, is_valid: true, is_pass: false, excess_mar: 0.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: mixed, group_code: all, is_valid: null, is_pass: null, excess_mar: 0.625, valid_department_count: 8, passing_department_count: 5, spike_test_outcome: Mixed, is_insufficient_data: false}
+        - {variant: insufficient_data, group_code: P1, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: insufficient_data, group_code: P2, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: insufficient_data, group_code: P3, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: insufficient_data, group_code: P4, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: insufficient_data, group_code: P5, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: insufficient_data, group_code: P6, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: insufficient_data, group_code: P7, is_valid: true, is_pass: true, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: insufficient_data, group_code: T1, is_valid: false, is_pass: false, excess_mar: 1.0, valid_department_count: null, passing_department_count: null, spike_test_outcome: null, is_insufficient_data: null}
+        - {variant: insufficient_data, group_code: all, is_valid: null, is_pass: null, excess_mar: 1.0, valid_department_count: 7, passing_department_count: 7, spike_test_outcome: Mixed, is_insufficient_data: true}
