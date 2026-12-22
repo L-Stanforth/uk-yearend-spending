@@ -88,7 +88,7 @@ def release_calendar() -> list[dict]:
 
 
 def account_flags(con: duckdb.DuckDBPyConnection, raw: str) -> list[dict]:
-    """One row per chart of accounts level 5 code, with its pay, non-cash and comparable flags."""
+    """One row per chart of accounts level 5 code, with its pay, non-cash, utilisation and comparable flags."""
     rows = con.execute(
         """
         SELECT
@@ -111,6 +111,8 @@ def account_flags(con: duckdb.DuckDBPyConnection, raw: str) -> list[dict]:
     for code, name, group, category, pesa_group, esa_group in rows:
         is_pay = pesa_group == "STAFF COSTS"
         is_non_cash = group in NON_CASH_ECONOMIC_GROUPS
+        # Paying out a provision set up in AME earlier scores in DEL, so it leaves controllable spend (ADR 0009)
+        is_provision_utilisation = "UTILISATION OF PROVISIONS" in name.upper()
         flags.append(
             {
                 "account_code": code,
@@ -121,7 +123,10 @@ def account_flags(con: duckdb.DuckDBPyConnection, raw: str) -> list[dict]:
                 "esa_group_code": esa_group,
                 "is_pay": is_pay,
                 "is_non_cash": is_non_cash,
-                "is_comparable_to_25k": not (is_pay or is_non_cash),
+                "is_provision_utilisation": is_provision_utilisation,
+                "is_comparable_to_25k": not (
+                    is_pay or is_non_cash or is_provision_utilisation
+                ),
             }
         )
     return flags

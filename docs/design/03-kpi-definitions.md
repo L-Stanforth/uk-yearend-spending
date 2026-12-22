@@ -33,7 +33,7 @@ This file is the **single source of truth for every metric**. The dbt models, th
 
 | Name | Definition | Used for |
 |---|---|---|
-| **Controllable spend** (accruals, group) | OSCAR DEL (resource and capital), **excluding depreciation, impairments and provisions, and disposals, write-offs and notional items** by economic group ([ADR 0008](../decisions/0008-non-cash-exclusions.md)). **Including** DEL income rows coded neither resource nor capital, which are counted in RDEL as control totals count them (V7). Affected department-years are flagged | K01–K06, K14–K18 |
+| **Controllable spend** (accruals, group) | OSCAR DEL (resource and capital), **excluding depreciation, impairments and provisions, and disposals, write-offs and notional items** by economic group ([ADR 0008](../decisions/0008-non-cash-exclusions.md)), **and payments out of provisions** (the "utilisation of provisions" accounts, [ADR 0009](../decisions/0009-provision-utilisation.md)). **Including** DEL income rows coded neither resource nor capital, which are counted in RDEL as control totals count them (V7). Affected department-years are flagged | K01–K06, K14–K18 |
 | **Control total** (accruals, group) | OSCAR Plans or Outturn for RDEL excluding depreciation and CDEL, as defined in that year | K09–K13 |
 | **Pay** (accruals, group) | The RDEL part of controllable spend with `PESA_ECONOMIC_GROUP_CODE = STAFF COSTS`, all ESA codes. Sensitivity: excluding ESA-P2 (bought-in staff). Capitalised staff costs (ESA-P51) sit in CDEL, outside the slice | K31, K33, K06 split ([ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)) |
 | **Non-pay** (accruals, group) | The RDEL part of controllable spend minus pay. Income rows stay in with their sign | K32, K33, K06 split |
@@ -145,7 +145,7 @@ Pay can't be rushed, so pay works as a control: year-end accounting that lifts p
 2. **Non-pay-specific March excess:** at least 8 departments valid and at least 6 pass.
 3. **Mixed:** everything else (fewer than 8 valid departments is reported as "insufficient data").
 
-Reported with: the outcome without DHSC and DfE (their pay may not include NHS trusts and academies), the final-return variant, and the pay-excluding-ESA-P2 sensitivity. **Wording rule:** the finding may call the excess *behaviour* only if, in plan years 2016-17 – 2019-20, department-years with K17 at `r_SE` above K12 show a pooled first-reported excess at least 0.10 higher than those at or below it, with at least 8 department-years in each group. The thresholds are fixed by [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) and don't change after results.
+Reported with: the outcome without DHSC and DfE (their pay may not include NHS trusts and academies), the final-return variant, the sensitivity with utilisation of provisions kept in ([ADR 0009](../decisions/0009-provision-utilisation.md)), and the pay-excluding-ESA-P2 sensitivity. **Wording rule:** the finding may call the excess *behaviour* only if, in plan years 2016-17 – 2019-20, department-years with K17 at `r_SE` above K12 show a pooled first-reported excess at least 0.10 higher than those at or below it, with at least 8 department-years in each group. The thresholds are fixed by [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) and don't change after results.
 
 **K37 Period 0 share.** OSCAR I R13 `Period 0` ÷ (Σ R13 months 1–12 + Period 0), RDEL slice. Shows how much year-end adjustment OSCAR I keeps out of March.
 

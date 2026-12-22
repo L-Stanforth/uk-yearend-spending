@@ -4,7 +4,7 @@ Do UK central government departments rush to spend before 31 March, and do their
 
 This is a finance analytics project, framed the way an FP&A or spend analytics team would approach it. It measures how March spending compares with the rest of the year, tests whether the March spike is behaviour or year-end bookkeeping (using pay, which can't be rushed, as a control), compares outturn with budgets and forecasts, and looks at what gets bought in March.
 
-**Status:** building (Phase 2, stage 1). The OSCAR I bronze loader is in, and so is the start of the dbt project: staging, the status rule and three seeds. Downloads, the marts and the other sources come next.
+**Status:** building (Phase 2, stage 1). The OSCAR I bronze loader is in, and so is the start of the dbt project: staging, the status rule, three seeds and the first metric mart, `mart_phasing` (March indices, the pay and non-pay split and the Period 0 share, for 2019-20). Downloads, the other marts and the other sources come next.
 
 ## Design
 

@@ -53,8 +53,34 @@ def test_dbt_build_passes_on_the_fixture(tmp_path: Path, monkeypatch) -> None:
             JOIN read_parquet(?) AS raw USING (file_id, row_number)""",
             [str(bronze / "oscar1_raw" / "*.parquet")],
         ).fetchall()
+        # RDEL March straight from the raw R13 rows. Both departments have a non-zero
+        # Period 0, so this fails if it's ever folded into March.
+        march = con.execute(
+            """WITH raw_march AS (
+                SELECT stg.group_code, SUM(stg.amount_gbp) AS amount_gbp
+                FROM stg_oscar AS stg
+                JOIN account_flags AS flags USING (account_code)
+                WHERE stg.version_code = 'R13' AND stg.month_name = 'Mar-20'
+                    AND stg.control_budget_l0 = 'DEPARTMENTAL EXPENDITURE LIMITS'
+                    AND stg.economic_budget_code <> 'CAPITAL'
+                    AND NOT flags.is_non_cash
+                    AND NOT flags.is_provision_utilisation
+                GROUP BY stg.group_code
+            )
+            SELECT mart.group_code, mart.mar_gbp, raw_march.amount_gbp,
+                mart.period_0_gbp, mart.run_rate_gbp
+            FROM mart_phasing AS mart
+            JOIN raw_march USING (group_code)
+            WHERE mart.control_budget = 'RDEL' AND mart.cost_type = 'all'"""
+        ).fetchall()
     assert len(rows) == loaded.rows_loaded
     for amount, version, month, amount_gbp, return_no, fiscal_month in rows:
         assert amount_gbp == int(amount.strip(" .")) * 1000
         assert return_no == (None if version == "PLANS" else int(version[1:]))
         assert fiscal_month == FISCAL_MONTHS[month]
+    assert {group for group, *_ in march} == {"HOF034", "DFT004"}
+    for _, mar_gbp, raw_march_gbp, period_0_gbp, run_rate_gbp in march:
+        assert mar_gbp == raw_march_gbp
+        assert period_0_gbp != 0
+        # The trimmed extract lacks some months, so the run rate is null, not built from zeros
+        assert run_rate_gbp is None

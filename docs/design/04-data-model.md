@@ -58,7 +58,7 @@ All of it runs locally: one DuckDB file plus Parquet. No server. Built data is p
 | `stg_oscar` | One OSCAR row, **all eras unified** | Canonical columns across OSCAR I, II and quarterly. Amount × 1,000 → £. `fy`, `fiscal_month` (0 = annual/plan, 1–12), `version_kind` (`plan` / `outturn` / `forecast`), `return_no` (from version or file name), `release`, `source_era`. Status upper-cased |
 | `int_oscar_status_resolved` | One OSCAR key | **Status rule:** keep CONFIRMED or LOCKED. Take SUBMITTED or DRAFT only where no CONFIRMED or LOCKED row exists for the key, and log it |
 | `int_oscar_return_dept` | Dept × FY × return | Flags **in-year returns (R0–R12)** where a department is missing, all-zero or entirely Locked. Downstream metrics for those combinations are **null**. An entirely Locked final return (R13) stays valid ([ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)). Also flags **arrears**: R12 March equal to R11 March (RDEL slice, within £0.1m) |
-| `int_oscar_month_outturn` | Dept × account × control budget × FY × month | Monthly values from the **final return** (K01), plus the **first-reported** value from R12 per the release calendar (K03b, K06, K29, K31b–K33b, K34), null for arrears department-years. OSCAR I `Period 0` is kept as a separate annual row (K37), never added to March |
+| `int_oscar_month_outturn` | Dept × control budget (RDEL / CDEL) × cost type (pay / non-pay) × FY × month | Monthly values from the **final return** (K01), plus the **first-reported** value from R12 per the release calendar (K03b, K06, K29, K31b–K33b, K34), null for arrears department-years. OSCAR I `Period 0` is kept as a separate annual row (K37), never added to March |
 | `int_supplier_match` | Raw supplier → normalised supplier | `supplier_norm_key` from the tested `normalise_supplier_name` macro (case, punctuation, legal suffixes). Then exact normalised match, then the reviewed seed, then postcode-assisted grouping. Records `match_method` |
 | `int_recipient_sector` | One normalised supplier | The K19 cascade: ONS classification guide → GIAS → GOV.UK orgs → `Supplier type` → reviewed seed → company-style name → unclassified. Records `sector_source` |
 
@@ -102,7 +102,7 @@ erDiagram
 | `dim_supplier` | Normalised supplier | display name, `sector_key`, `is_individual_suspected`, `match_method` | Type 1 |
 | `dim_recipient_sector` | Sector (6) | central government, local government and schools, NHS, other public sector, private and third sector, unclassified | Static |
 | `dim_expense_category` + `map_expense_type` | ~15 categories / dept × raw type | category, group | Seeds. Unmapped value is tracked |
-| `dim_account` | OSCAR economic category / account | code, name, PESA economic group, ESA group, **`is_non_cash`**, **`is_pay`** (`STAFF COSTS`, all ESA codes; ESA group kept for the excluding-ESA-P2 sensitivity), **`is_income_unclassified`** (DEL rows neither resource nor capital), `is_comparable_to_25k` | Seed of codes, checked across eras |
+| `dim_account` | OSCAR economic category / account | code, name, PESA economic group, ESA group, **`is_non_cash`**, **`is_provision_utilisation`** (ADR 0009), **`is_pay`** (`STAFF COSTS`, all ESA codes; ESA group kept for the excluding-ESA-P2 sensitivity), **`is_income_unclassified`** (DEL rows neither resource nor capital), `is_comparable_to_25k` | Seed of codes, checked across eras |
 | `dim_control_budget` | Control budget code × detail × FY | DEL / AME, resource / capital, admin / programme, `is_rdel_excl_depreciation`, `is_cdel` | Effective-dated by FY (definitions changed in 2020, 2022 and 2026) |
 | `dim_forecast_return` | FY × return × era | return label, `months_outturn` (Rn → n), `horizon_months`, **`is_r_se`** (last before Supplementary Estimates), **`is_first_march_actual`** (R12), `is_final` | From the **release calendar seed**, validated against the data (V4) |
 
@@ -120,7 +120,7 @@ Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PES
 | `mart_budget_outturn` | Dept × control total × FY (plan years) | K09–K13, and K17 at `r_SE` vs K12 (above or below the limit) for the K36 wording rule |
 | `mart_forecast_accuracy` | Dept × control budget × FY × return | K14, K15, K17, null flags |
 | `mart_forecast_funnel` | Dept (and "all") × horizon | K16 bias, MAPE, n |
-| `mart_spike_test` | Test variant × department (pooled over gate years), plus one outcome row per variant | K34 (placebo rank and the 11 placebo excesses), pass flag, pooled numerators and denominators, **K36** outcome; variants: headline, without DHSC and DfE, final-return, pay excluding ESA-P2 |
+| `mart_spike_test` | Test variant × department (pooled over gate years), plus one outcome row per variant | K34 (placebo rank and the 11 placebo excesses), pass flag, pooled numerators and denominators, **K36** outcome; variants: headline, without DHSC and DfE, final-return, pay excluding ESA-P2, utilisation of provisions kept in |
 | `mart_march_detail` | Dept × category × FY × March/other | K20, K22, top private-sector suppliers (organisations only) |
 | `mart_transfers` | Dept × sector × FY × month | Public-sector flows by recipient sector (K19), shown separately from purchases |
 | `mart_concentration` | Dept (and "all") × FY × March/other | K21, ΔHHI, K25 |

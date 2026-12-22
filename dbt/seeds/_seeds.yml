@@ -36,6 +36,7 @@ seeds:
         esa_group_code: varchar
         is_pay: boolean
         is_non_cash: boolean
+        is_provision_utilisation: boolean
         is_comparable_to_25k: boolean
     columns:
       - name: account_code
@@ -45,8 +46,10 @@ seeds:
         description: PESA economic group STAFF COSTS, all ESA codes (ADR 0006).
       - name: is_non_cash
         description: Depreciation, impairments and provisions, plus disposals, write-offs and notional items (ADR 0008), by economic group (the list is in the script).
+      - name: is_provision_utilisation
+        description: Payments out of a provision set up earlier in AME, which score in DEL when paid. Excluded from controllable spend (ADR 0009); kept in for the sensitivity.
       - name: is_comparable_to_25k
-        description: Neither pay nor non-cash, so comparable with the £25k cash files.
+        description: Neither pay, non-cash nor provision utilisation, so comparable with the £25k cash files.
 
   - name: included_groups
     description: >

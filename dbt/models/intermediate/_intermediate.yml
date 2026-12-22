@@ -7,6 +7,44 @@ models:
       - name: is_status_fallback
         description: True for a Draft, Submitted or Proposed row kept because its key has no Confirmed or Locked row.
 
+  - name: int_oscar_month_outturn
+    description: >
+      Controllable spend (doc 03) per departmental group, control budget, cost type, FY and
+      fiscal month, from the final return and the first return with March as an actual, both
+      picked by the release calendar. Controllable means DEL, without the non-cash accounts
+      (ADR 0008). DEL rows coded neither resource nor capital count in RDEL (V7). There's a
+      row for every month the group reported in either return, with pay and non-pay rows for
+      every control budget it has.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || control_budget || '|' || cost_type || '|' || fiscal_month"
+    columns:
+      - name: group_code
+        description: Departmental group code without the .GROUP suffix, as in stg_oscar.
+      - name: control_budget
+        description: RDEL (resource DEL, plus DEL rows coded neither resource nor capital) or CDEL (capital DEL).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["RDEL", "CDEL"]
+      - name: cost_type
+        description: pay where account_flags.is_pay (STAFF COSTS, all ESA codes; ADR 0006), otherwise non-pay.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["pay", "non-pay"]
+      - name: fiscal_month
+        description: 1 = April to 12 = March, and 0 for the final return's Period 0 (ADR 0006 rule 3.4).
+      - name: amount_final_gbp
+        description: >
+          From the final return (R13). Null when the group reported no controllable DEL row
+          in that month of the return; zero when it did but this slice had none, since OSCAR
+          publishes no zero rows.
+      - name: amount_first_reported_gbp
+        description: >
+          From the first return with March as an actual (R12), months 1 to 12 only, with the
+          same null rule. Always null for Period 0.
+
 unit_tests:
   - name: status_rule_prefers_confirmed_or_locked_within_a_key
     model: int_oscar_status_resolved
@@ -25,3 +63,52 @@ unit_tests:
         - {row_number: 3, status_code: DRAFT, is_status_fallback: true}
         - {row_number: 4, status_code: LOCKED, is_status_fallback: false}
         - {row_number: 6, status_code: SUBMITTED, is_status_fallback: true}
+
+  - name: month_outturn_keeps_controllable_del_from_the_final_and_first_reported_returns
+    model: int_oscar_month_outturn
+    description: >
+      Final March non-pay is 300 - 50 = 250: the unclassified DEL income row counts in RDEL,
+      while the non-cash 999 and the AME 777 are left out. Period 0's 40 stays in month 0,
+      not March. R11, R12's Period 0 and Plans are ignored. In month 11 the group reported
+      only capital in R13, so RDEL is 0 there, and nothing in R12, so first-reported is null.
+    given:
+      - input: ref('int_oscar_status_resolved')
+        rows:
+          - {fy: 2019-20, return_no: 13, fiscal_month: 12, group_code: G, control_budget_l0: DEPARTMENTAL EXPENDITURE LIMITS, economic_budget_code: RESOURCE, account_code: PAY, amount_gbp: 100}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 12, group_code: G, control_budget_l0: DEPARTMENTAL EXPENDITURE LIMITS, economic_budget_code: RESOURCE, account_code: NONPAY, amount_gbp: 300}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 12, group_code: G, control_budget_l0: DEPARTMENTAL EXPENDITURE LIMITS, economic_budget_code: RESOURCE, account_code: NONCASH, amount_gbp: 999}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 12, group_code: G, control_budget_l0: DEPARTMENTAL EXPENDITURE LIMITS, economic_budget_code: RESOURCE, account_code: UTIL, amount_gbp: 70}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 12, group_code: G, control_budget_l0: ANNUALLY MANAGED EXPENDITURE, economic_budget_code: RESOURCE, account_code: NONPAY, amount_gbp: 777}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 12, group_code: G, control_budget_l0: DEPARTMENTAL EXPENDITURE LIMITS, economic_budget_code: n/a, account_code: NONPAY, amount_gbp: -50}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 0, group_code: G, control_budget_l0: DEPARTMENTAL EXPENDITURE LIMITS, economic_budget_code: RESOURCE, account_code: NONPAY, amount_gbp: 40}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 11, group_code: G, control_budget_l0: DEPARTMENTAL EXPENDITURE LIMITS, economic_budget_code: CAPITAL, account_code: NONPAY, amount_gbp: 60}
+          - {fy: 2019-20, return_no: 12, fiscal_month: 12, group_code: G, control_budget_l0: DEPARTMENTAL EXPENDITURE LIMITS, economic_budget_code: RESOURCE, account_code: PAY, amount_gbp: 100}
+          - {fy: 2019-20, return_no: 12, fiscal_month: 12, group_code: G, control_budget_l0: DEPARTMENTAL EXPENDITURE LIMITS, economic_budget_code: RESOURCE, account_code: NONPAY, amount_gbp: 200}
+          - {fy: 2019-20, return_no: 12, fiscal_month: 0, group_code: G, control_budget_l0: DEPARTMENTAL EXPENDITURE LIMITS, economic_budget_code: RESOURCE, account_code: NONPAY, amount_gbp: 5}
+          - {fy: 2019-20, return_no: 11, fiscal_month: 12, group_code: G, control_budget_l0: DEPARTMENTAL EXPENDITURE LIMITS, economic_budget_code: RESOURCE, account_code: NONPAY, amount_gbp: 123}
+          - {fy: 2019-20, return_no: null, fiscal_month: 0, group_code: G, control_budget_l0: DEPARTMENTAL EXPENDITURE LIMITS, economic_budget_code: RESOURCE, account_code: NONPAY, amount_gbp: 1000}
+      - input: ref('release_calendar')
+        rows:
+          - {fy: 2019-20, return_no: 11, is_first_march_actual: false, is_final: false}
+          - {fy: 2019-20, return_no: 12, is_first_march_actual: true, is_final: false}
+          - {fy: 2019-20, return_no: 13, is_first_march_actual: false, is_final: true}
+      - input: ref('account_flags')
+        rows:
+          - {account_code: PAY, is_pay: true, is_non_cash: false, is_provision_utilisation: false}
+          - {account_code: NONPAY, is_pay: false, is_non_cash: false, is_provision_utilisation: false}
+          - {account_code: NONCASH, is_pay: false, is_non_cash: true, is_provision_utilisation: false}
+          - {account_code: UTIL, is_pay: false, is_non_cash: false, is_provision_utilisation: true}
+    expect:
+      rows:
+        - {control_budget: RDEL, cost_type: pay, fiscal_month: 0, amount_final_gbp: 0, amount_first_reported_gbp: null}
+        - {control_budget: RDEL, cost_type: non-pay, fiscal_month: 0, amount_final_gbp: 40, amount_first_reported_gbp: null}
+        - {control_budget: RDEL, cost_type: pay, fiscal_month: 11, amount_final_gbp: 0, amount_first_reported_gbp: null}
+        - {control_budget: RDEL, cost_type: non-pay, fiscal_month: 11, amount_final_gbp: 0, amount_first_reported_gbp: null}
+        - {control_budget: RDEL, cost_type: pay, fiscal_month: 12, amount_final_gbp: 100, amount_first_reported_gbp: 100}
+        - {control_budget: RDEL, cost_type: non-pay, fiscal_month: 12, amount_final_gbp: 250, amount_first_reported_gbp: 200}
+        - {control_budget: CDEL, cost_type: pay, fiscal_month: 0, amount_final_gbp: 0, amount_first_reported_gbp: null}
+        - {control_budget: CDEL, cost_type: non-pay, fiscal_month: 0, amount_final_gbp: 0, amount_first_reported_gbp: null}
+        - {control_budget: CDEL, cost_type: pay, fiscal_month: 11, amount_final_gbp: 0, amount_first_reported_gbp: null}
+        - {control_budget: CDEL, cost_type: non-pay, fiscal_month: 11, amount_final_gbp: 60, amount_first_reported_gbp: null}
+        - {control_budget: CDEL, cost_type: pay, fiscal_month: 12, amount_final_gbp: 0, amount_first_reported_gbp: 0}
+        - {control_budget: CDEL, cost_type: non-pay, fiscal_month: 12, amount_final_gbp: 0, amount_first_reported_gbp: 0}

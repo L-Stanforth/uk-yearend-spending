@@ -1,0 +1,301 @@
+models:
+  - name: mart_phasing
+    description: >
+      Phasing metrics (doc 03 Q1 and Q1b) per departmental group, control budget, cost type
+      and FY. cost_type is all for every control budget, plus pay and non-pay for RDEL only.
+      The same formulas run on every row, so a column's metric depends on the row: on an all
+      row march_index is K03, on a pay row it's K31 (with the pay floor), on a non-pay row
+      it's K32. K33 and K33b compare the pay and non-pay rows, so they sit on the RDEL all row
+      and are null elsewhere. K04 and K05 are defined on the all rows; on pay and non-pay rows
+      they're the same arithmetic on the slice. K37 is defined on the RDEL slice (the RDEL all
+      row). Every ratio keeps its numerator and denominator so BI tools recompute ratios of
+      sums (ADR 0004). Covers every group with controllable DEL in the final or first-reported
+      return; filter on is_included for accruals questions 1 to 3.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || control_budget || '|' || cost_type"
+    columns:
+      - name: group_code
+        description: Departmental group code without the .GROUP suffix.
+      - name: control_budget
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["RDEL", "CDEL"]
+      - name: cost_type
+        description: all, or for RDEL also pay and non-pay (ADR 0006 section 1).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["all", "pay", "non-pay"]
+      - name: is_included
+        description: From included_groups. Accruals questions 1 to 3 cover included groups only (ADR 0006 section 5).
+      - name: is_named_10
+        description: One of the 10 named departments the dashboard defaults to.
+      - name: is_covid_regime
+        description: FY 2020-21 or 2021-22 (ADR 0006 section 6).
+      - name: apr_gbp
+        description: S(1), April, from the final return. Null when the group didn't report the month.
+        config: {meta: {kpi: K01}}
+      - name: may_gbp
+        config: {meta: {kpi: K01}}
+      - name: jun_gbp
+        config: {meta: {kpi: K01}}
+      - name: jul_gbp
+        config: {meta: {kpi: K01}}
+      - name: aug_gbp
+        config: {meta: {kpi: K01}}
+      - name: sep_gbp
+        config: {meta: {kpi: K01}}
+      - name: oct_gbp
+        config: {meta: {kpi: K01}}
+      - name: nov_gbp
+        config: {meta: {kpi: K01}}
+      - name: dec_gbp
+        config: {meta: {kpi: K01}}
+      - name: jan_gbp
+        config: {meta: {kpi: K01}}
+      - name: feb_gbp
+        config: {meta: {kpi: K01}}
+      - name: mar_gbp
+        description: S(12), March, from the final return. Numerator of K03, K31 and K32. Excludes Period 0.
+        config: {meta: {kpi: K01}}
+      - name: run_rate_gbp
+        description: R, the mean of April to February. Null if any of those months is missing. Denominator of K03, K31 and K32.
+        config: {meta: {kpi: K02}}
+      - name: run_rate_median_gbp
+        description: Median of April to February, the robustness check (ADR 0003 C2).
+        config: {meta: {kpi: K02}}
+      - name: march_index
+        description: >
+          S(12) / R: K03 on all rows, K31 on pay rows, K32 on non-pay rows. Null when R <= 0
+          or S(12) <= 0 ("n/a: net credit in March"). On pay rows also null when the pay run
+          rate is below the larger of £2m a month and 5% of the group's RDEL run rate.
+        config: {meta: {kpi: [K03, K31, K32]}}
+      - name: mar_first_reported_gbp
+        description: S₀(12), March from the first return with March as an actual (R12). Numerator of K03b, K31b and K32b.
+        config: {meta: {kpi: K03b}}
+      - name: run_rate_first_reported_gbp
+        description: R₀, the mean of April to February from the same return. Denominator of K03b, K31b and K32b.
+        config: {meta: {kpi: K03b}}
+      - name: march_index_first_reported
+        description: >
+          S₀(12) / R₀: K03b on all rows, K31b on pay rows, K32b on non-pay rows, with the same
+          null rules applied to first-reported values (the pay floor uses first-reported run
+          rates).
+        config: {meta: {kpi: [K03b, K31b, K32b]}}
+      - name: march_excess_gbp
+        description: S(12) - R in £.
+        config: {meta: {kpi: K04}}
+      - name: apr_to_mar_gbp
+        description: Σ S(1–12), the denominator of K05. Null if any month is missing.
+        config: {meta: {kpi: K05}}
+      - name: march_share
+        description: S(12) / Σ S(1–12). Null when either is <= 0. The benchmark is 8.3%.
+        config: {meta: {kpi: K05}}
+      - name: march_revision_gbp
+        description: S(12) - S₀(12), the numerator of K06.
+        config: {meta: {kpi: K06}}
+      - name: abs_mar_gbp
+        description: "|S(12)|, the denominator of K06."
+        config: {meta: {kpi: K06}}
+      - name: march_revision_share
+        description: >
+          (S(12) - S₀(12)) / |S(12)|. Positive means year-end revisions added to March. On pay
+          and non-pay rows this is the K06 split.
+        config: {meta: {kpi: K06}}
+      - name: non_pay_specific_march_excess
+        description: K32 - K31 in index points, on the RDEL all row only. Null if either is null.
+        config: {meta: {kpi: K33}}
+      - name: non_pay_specific_march_excess_first_reported
+        description: K32b - K31b in index points, on the RDEL all row only. Null if either is null.
+        config: {meta: {kpi: K33b}}
+      - name: period_0_gbp
+        description: >
+          The final return's Period 0, the numerator of K37. Zero for a group that filed its
+          final months without one.
+        config: {meta: {kpi: K37}}
+      - name: apr_to_mar_and_period_0_gbp
+        description: Σ S(1–12) + Period 0, the denominator of K37.
+        config: {meta: {kpi: K37}}
+      - name: period_0_share
+        description: Period 0 / (Σ S(1–12) + Period 0). Null when the denominator is <= 0 or a month is missing.
+        config: {meta: {kpi: K37}}
+
+unit_tests:
+  - name: march_index_null_rules_and_k02_to_k06
+    model: mart_phasing
+    description: >
+      One CDEL slice per group, April to February then March. G1 10s then 15 (first-reported
+      12): K03 1.5, K03b 1.2, K04 5, K05 15/125, K06 3/15. G2 has R = -10 and R₀ = 0, so both
+      indices are null. G3 has March -5 and S₀(12) = 0, so both are null and K06 is
+      (-5 - 0) / |-5| = -1. G4's revisions took March from 60 to 50: K06 -10/50. G5 is
+      missing May in the final return, so K02 to K05 are null but K03b isn't. G6 has
+      February 32, so the mean is 12 and the median 10.
+    given:
+      - input: ref('int_oscar_month_outturn')
+        format: sql
+        rows: |
+          SELECT
+              slice.group_code,
+              '2019-20' AS fy,
+              'CDEL' AS control_budget,
+              'non-pay' AS cost_type,
+              calendar_month.fiscal_month,
+              CASE
+                  WHEN slice.group_code = 'G5' AND calendar_month.fiscal_month = 2 THEN NULL
+                  WHEN calendar_month.fiscal_month = 12 THEN slice.final_march
+                  WHEN slice.group_code = 'G6' AND calendar_month.fiscal_month = 11 THEN 32
+                  ELSE slice.final_apr_to_feb
+              END AS amount_final_gbp,
+              CASE
+                  WHEN calendar_month.fiscal_month = 12 THEN slice.first_march
+                  WHEN slice.group_code = 'G6' AND calendar_month.fiscal_month = 11 THEN 32
+                  ELSE slice.first_apr_to_feb
+              END AS amount_first_reported_gbp
+          FROM (
+              VALUES
+                  ('G1', 10, 15, 10, 12),
+                  ('G2', -10, 15, 0, 15),
+                  ('G3', 10, -5, 10, 0),
+                  ('G4', 10, 50, 10, 60),
+                  ('G5', 10, 15, 10, 15),
+                  ('G6', 10, 18, 10, 18)
+          ) AS slice (group_code, final_apr_to_feb, final_march, first_apr_to_feb, first_march)
+          CROSS JOIN range(1, 13) AS calendar_month (fiscal_month)
+      - input: ref('included_groups')
+        rows: []
+    expect:
+      rows:
+        - {group_code: G1, run_rate_gbp: 10, run_rate_median_gbp: 10, march_index: 1.5, march_index_first_reported: 1.2, march_excess_gbp: 5, march_share: 0.12, march_revision_share: 0.2}
+        - {group_code: G2, run_rate_gbp: -10, run_rate_median_gbp: -10, march_index: null, march_index_first_reported: null, march_excess_gbp: 25, march_share: null, march_revision_share: 0}
+        - {group_code: G3, run_rate_gbp: 10, run_rate_median_gbp: 10, march_index: null, march_index_first_reported: null, march_excess_gbp: -15, march_share: null, march_revision_share: -1}
+        - {group_code: G4, run_rate_gbp: 10, run_rate_median_gbp: 10, march_index: 5, march_index_first_reported: 6, march_excess_gbp: 40, march_share: 0.3125, march_revision_share: -0.2}
+        - {group_code: G5, run_rate_gbp: null, run_rate_median_gbp: null, march_index: null, march_index_first_reported: 1.5, march_excess_gbp: null, march_share: null, march_revision_share: 0}
+        - {group_code: G6, run_rate_gbp: 12, run_rate_median_gbp: 10, march_index: 1.5, march_index_first_reported: 1.5, march_excess_gbp: 6, march_share: 0.12, march_revision_share: 0}
+
+  - name: pay_index_null_rule_at_the_2m_and_5_percent_floors
+    model: mart_phasing
+    description: >
+      Pay and non-pay run rates per month, March in brackets. P1 pay 2,000,000 (3,000,000),
+      non-pay 8,000,000: RDEL run rate 10m, so the floor is £2m and pay sits on it (K31 1.5).
+      P2 pay 1,999,000: below £2m, null. P3 pay 5,000,000 (6,000,000), non-pay 95,000,000:
+      the floor is 5% of 100m = 5m and pay sits on it (K31 1.2). P4 pay 4,900,000: above £2m
+      but below 5m, null. First-reported values equal the final ones, so K31b follows K31.
+    given:
+      - input: ref('int_oscar_month_outturn')
+        format: sql
+        rows: |
+          SELECT
+              slice.group_code,
+              '2019-20' AS fy,
+              'RDEL' AS control_budget,
+              slice.cost_type,
+              calendar_month.fiscal_month,
+              CASE WHEN calendar_month.fiscal_month = 12 THEN slice.march ELSE slice.apr_to_feb END AS amount_final_gbp,
+              CASE WHEN calendar_month.fiscal_month = 12 THEN slice.march ELSE slice.apr_to_feb END AS amount_first_reported_gbp
+          FROM (
+              VALUES
+                  ('P1', 'pay', 2000000, 3000000),
+                  ('P1', 'non-pay', 8000000, 8000000),
+                  ('P2', 'pay', 1999000, 2998500),
+                  ('P2', 'non-pay', 8001000, 8001000),
+                  ('P3', 'pay', 5000000, 6000000),
+                  ('P3', 'non-pay', 95000000, 95000000),
+                  ('P4', 'pay', 4900000, 7350000),
+                  ('P4', 'non-pay', 95100000, 95100000)
+          ) AS slice (group_code, cost_type, apr_to_feb, march)
+          CROSS JOIN range(1, 13) AS calendar_month (fiscal_month)
+      - input: ref('included_groups')
+        rows: []
+    expect:
+      rows:
+        - {group_code: P1, cost_type: all, march_index: 1.1, march_index_first_reported: 1.1}
+        - {group_code: P1, cost_type: pay, march_index: 1.5, march_index_first_reported: 1.5}
+        - {group_code: P1, cost_type: non-pay, march_index: 1, march_index_first_reported: 1}
+        - {group_code: P2, cost_type: all, march_index: 1.09995, march_index_first_reported: 1.09995}
+        - {group_code: P2, cost_type: pay, march_index: null, march_index_first_reported: null}
+        - {group_code: P2, cost_type: non-pay, march_index: 1, march_index_first_reported: 1}
+        - {group_code: P3, cost_type: all, march_index: 1.01, march_index_first_reported: 1.01}
+        - {group_code: P3, cost_type: pay, march_index: 1.2, march_index_first_reported: 1.2}
+        - {group_code: P3, cost_type: non-pay, march_index: 1, march_index_first_reported: 1}
+        - {group_code: P4, cost_type: all, march_index: 1.0245, march_index_first_reported: 1.0245}
+        - {group_code: P4, cost_type: pay, march_index: null, march_index_first_reported: null}
+        - {group_code: P4, cost_type: non-pay, march_index: 1, march_index_first_reported: 1}
+
+  - name: non_pay_specific_march_excess_sits_on_the_rdel_all_row
+    model: mart_phasing
+    description: >
+      Q1 pay 8m a month with March 10m (K31 1.25), first-reported March 8m (K31b 1.00);
+      non-pay 40m with March 60m (K32 1.5), first-reported 70m (K32b 1.75). So K33 = 0.25
+      and K33b = 0.75 on the RDEL all row. Q2's pay run rate of 1m is below the £2m floor,
+      so its K31, K33 and K33b are null.
+    given:
+      - input: ref('int_oscar_month_outturn')
+        format: sql
+        rows: |
+          SELECT
+              slice.group_code,
+              '2019-20' AS fy,
+              'RDEL' AS control_budget,
+              slice.cost_type,
+              calendar_month.fiscal_month,
+              CASE WHEN calendar_month.fiscal_month = 12 THEN slice.final_march ELSE slice.apr_to_feb END AS amount_final_gbp,
+              CASE WHEN calendar_month.fiscal_month = 12 THEN slice.first_march ELSE slice.apr_to_feb END AS amount_first_reported_gbp
+          FROM (
+              VALUES
+                  ('Q1', 'pay', 8000000, 10000000, 8000000),
+                  ('Q1', 'non-pay', 40000000, 60000000, 70000000),
+                  ('Q2', 'pay', 1000000, 1250000, 1000000),
+                  ('Q2', 'non-pay', 40000000, 60000000, 70000000)
+          ) AS slice (group_code, cost_type, apr_to_feb, final_march, first_march)
+          CROSS JOIN range(1, 13) AS calendar_month (fiscal_month)
+      - input: ref('included_groups')
+        rows: []
+    expect:
+      rows:
+        - {group_code: Q1, cost_type: all, non_pay_specific_march_excess: 0.25, non_pay_specific_march_excess_first_reported: 0.75}
+        - {group_code: Q1, cost_type: pay, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: Q1, cost_type: non-pay, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: Q2, cost_type: all, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: Q2, cost_type: pay, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+        - {group_code: Q2, cost_type: non-pay, non_pay_specific_march_excess: null, non_pay_specific_march_excess_first_reported: null}
+
+  - name: period_0_share_keeps_period_0_out_of_march
+    model: mart_phasing
+    description: >
+      R1 has 9m in each month and a Period 0 of 12m: March stays 9m and K37 = 12 / (108 + 12)
+      = 0.1. R2 has no Period 0 row, so its Period 0 is 0 and K37 is 0. R3 has only a Period
+      0 (as the Northern Ireland Office does in 2019-20), so its months are missing and K37 is
+      null.
+    given:
+      - input: ref('int_oscar_month_outturn')
+        format: sql
+        rows: |
+          SELECT
+              slice.group_code,
+              '2019-20' AS fy,
+              'RDEL' AS control_budget,
+              'non-pay' AS cost_type,
+              calendar_month.fiscal_month,
+              CASE WHEN calendar_month.fiscal_month = 0 THEN slice.period_0 ELSE 9000000 END AS amount_final_gbp,
+              CASE WHEN calendar_month.fiscal_month > 0 THEN 9000000 END AS amount_first_reported_gbp
+          FROM (
+              VALUES
+                  ('R1', 12000000),
+                  ('R2', NULL)
+          ) AS slice (group_code, period_0)
+          CROSS JOIN range(0, 13) AS calendar_month (fiscal_month)
+          WHERE calendar_month.fiscal_month > 0 OR slice.period_0 IS NOT NULL
+          UNION ALL
+          SELECT 'R3', '2019-20', 'RDEL', 'non-pay', 0, 5000000, NULL
+      - input: ref('included_groups')
+        rows: []
+    expect:
+      rows:
+        - {group_code: R1, cost_type: all, mar_gbp: 9000000, period_0_gbp: 12000000, period_0_share: 0.1}
+        - {group_code: R1, cost_type: non-pay, mar_gbp: 9000000, period_0_gbp: 12000000, period_0_share: 0.1}
+        - {group_code: R2, cost_type: all, mar_gbp: 9000000, period_0_gbp: 0, period_0_share: 0}
+        - {group_code: R2, cost_type: non-pay, mar_gbp: 9000000, period_0_gbp: 0, period_0_share: 0}
+        - {group_code: R3, cost_type: all, mar_gbp: null, period_0_gbp: 5000000, period_0_share: null}
+        - {group_code: R3, cost_type: non-pay, mar_gbp: null, period_0_gbp: 5000000, period_0_share: null}

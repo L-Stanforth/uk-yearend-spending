@@ -1,0 +1,101 @@
+-- Controllable spend (doc 03 spend definitions) by month, from the final return (K01) and the
+-- first return with March as an actual (K03b, K06). The release calendar picks both returns.
+-- R13 Period 0 stays fiscal month 0 and is never added to March (ADR 0006 rule 3.4).
+WITH controllable AS (
+    SELECT
+        resolved.group_code,
+        resolved.fy,
+        resolved.fiscal_month,
+        -- DEL rows coded neither resource nor capital count in RDEL, as control totals count them (V7)
+        CASE
+            WHEN resolved.economic_budget_code = 'CAPITAL' THEN 'CDEL'
+            ELSE 'RDEL'
+        END AS control_budget,
+        CASE
+            WHEN flags.is_pay THEN 'pay'
+            ELSE 'non-pay'
+        END AS cost_type,
+        calendar.is_final,
+        calendar.is_first_march_actual,
+        resolved.amount_gbp
+    FROM {{ ref('int_oscar_status_resolved') }} AS resolved
+    INNER JOIN {{ ref('release_calendar') }} AS calendar
+        ON resolved.fy = calendar.fy
+        AND resolved.return_no = calendar.return_no
+    INNER JOIN {{ ref('account_flags') }} AS flags
+        ON resolved.account_code = flags.account_code
+    WHERE resolved.control_budget_l0 = 'DEPARTMENTAL EXPENDITURE LIMITS'
+        AND NOT flags.is_non_cash
+        AND NOT flags.is_provision_utilisation
+        AND (
+            calendar.is_final
+            OR (calendar.is_first_march_actual AND resolved.fiscal_month BETWEEN 1 AND 12)
+        )
+),
+
+-- OSCAR publishes no zero rows. A slice with no rows in a month the group reported is zero; a
+-- month the group didn't report at all is missing, so it stays null (doc 03 K02).
+reported_months AS (
+    SELECT
+        group_code,
+        fy,
+        fiscal_month,
+        BOOL_OR(is_final) AS is_in_final,
+        BOOL_OR(is_first_march_actual) AS is_in_first_reported
+    FROM controllable
+    GROUP BY
+        group_code,
+        fy,
+        fiscal_month
+),
+
+slices AS (
+    SELECT DISTINCT
+        controllable.group_code,
+        controllable.fy,
+        controllable.control_budget,
+        cost_types.cost_type
+    FROM controllable
+    CROSS JOIN (VALUES ('pay'), ('non-pay')) AS cost_types (cost_type)
+),
+
+amounts AS (
+    SELECT
+        group_code,
+        fy,
+        control_budget,
+        cost_type,
+        fiscal_month,
+        SUM(amount_gbp) FILTER (WHERE is_final) AS amount_final_gbp,
+        SUM(amount_gbp) FILTER (WHERE is_first_march_actual) AS amount_first_reported_gbp
+    FROM controllable
+    GROUP BY
+        group_code,
+        fy,
+        control_budget,
+        cost_type,
+        fiscal_month
+)
+
+SELECT
+    slices.group_code,
+    slices.fy,
+    slices.control_budget,
+    slices.cost_type,
+    reported_months.fiscal_month,
+    CASE
+        WHEN reported_months.is_in_final THEN COALESCE(amounts.amount_final_gbp, 0)
+    END AS amount_final_gbp,
+    CASE
+        WHEN reported_months.is_in_first_reported THEN COALESCE(amounts.amount_first_reported_gbp, 0)
+    END AS amount_first_reported_gbp
+FROM slices
+INNER JOIN reported_months
+    ON slices.group_code = reported_months.group_code
+    AND slices.fy = reported_months.fy
+LEFT JOIN amounts
+    ON slices.group_code = amounts.group_code
+    AND slices.fy = amounts.fy
+    AND slices.control_budget = amounts.control_budget
+    AND slices.cost_type = amounts.cost_type
+    AND reported_months.fiscal_month = amounts.fiscal_month
