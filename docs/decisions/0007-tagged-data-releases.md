@@ -26,5 +26,5 @@ An automatic refresh would also move the published numbers away from the written
 ## Consequences
 - Less CI code in stages 1 and 2. Scheduled orchestration only shows up in stage 3.
 - Releases are immutable and versioned, so any published number can be reproduced from its tag. That's a reproducibility pattern worth explaining in an interview: published analysis pinned to a versioned data snapshot.
-- Public releases grow to roughly 1–2 GB (to measure in the build). The allowlist test (T5) carries more weight because the release is public.
+- Public releases grow to roughly 1–2 GB (estimated; OSCAR I bronze measured 445 MB for six years on 22/12/2026, so likely well under that). The allowlist test (T5) carries more weight because the release is public.
 - ADR 0004's other decisions (D1–D4, D6) stand.

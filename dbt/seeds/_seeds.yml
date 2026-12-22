@@ -24,8 +24,9 @@ seeds:
 
   - name: account_flags
     description: >
-      One row per chart of accounts level 5 code. The classification codes are carried for
-      review. Generated from bronze by scripts/build_seeds.py.
+      One row per chart of accounts level 5 code across every selected year. The script fails
+      if a code's classification differs between years. The classification codes are carried
+      for review. Generated from bronze by scripts/build_seeds.py.
     config:
       column_types:
         account_code: varchar

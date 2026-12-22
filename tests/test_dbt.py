@@ -7,9 +7,7 @@ from dbt.cli.main import dbtRunner
 from uk_yearend_spending.ingest.oscar1 import load_oscar1_zip
 
 DBT_DIR = Path(__file__).parents[1] / "dbt"
-FIXTURE = (
-    Path(__file__).parent / "fixtures/oscar1/2021_OSCAR_Extract_2019_20_trimmed.zip"
-)
+FIXTURES = Path(__file__).parent / "fixtures/oscar1"
 FISCAL_MONTHS = {
     "Period 0 - 19-20": 0,
     "Apr-19": 1,
@@ -29,7 +27,24 @@ FISCAL_MONTHS = {
 
 def test_dbt_build_passes_on_the_fixture(tmp_path: Path, monkeypatch) -> None:
     bronze = tmp_path / "bronze"
-    loaded = load_oscar1_zip(FIXTURE, bronze, "https://example.test/fixture.zip")
+    loaded = load_oscar1_zip(
+        FIXTURES / "2022_OSCAR_Extract_2019_20_trimmed.zip",
+        bronze,
+        "https://example.test/2022.zip",
+    )
+    # The year's earlier release is in bronze too but not selected, so none of it may
+    # reach staging. It has groups the 2022 release dropped, which have no seed rows.
+    load_oscar1_zip(
+        FIXTURES / "2021_OSCAR_Extract_2019_20_trimmed.zip",
+        bronze,
+        "https://example.test/2021.zip",
+    )
+    sources = tmp_path / "oscar1.csv"
+    sources.write_text(
+        "url,release,fy,bytes,sha256,is_selected\n"
+        "https://example.test/2021.zip,2021-11,2019-20,0,,false\n"
+        "https://example.test/2022.zip,2022-11,2019-20,0,,true\n"
+    )
     warehouse = tmp_path / "warehouse.duckdb"
     monkeypatch.setenv("DBT_DUCKDB_PATH", str(warehouse))
 
@@ -40,7 +55,9 @@ def test_dbt_build_passes_on_the_fixture(tmp_path: Path, monkeypatch) -> None:
             "--profiles-dir", str(DBT_DIR),
             "--target-path", str(tmp_path / "target"),
             "--log-path", str(tmp_path / "logs"),
-            "--vars", json.dumps({"bronze_dir": str(bronze)}),
+            "--vars", json.dumps(
+                {"bronze_dir": str(bronze), "oscar1_sources": str(sources)}
+            ),
         ]
     )  # fmt: skip
 

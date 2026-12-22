@@ -8,7 +8,12 @@ from pathlib import Path
 import duckdb
 import pytest
 
-from uk_yearend_spending.ingest.oscar1 import BATCH_ROWS, LoadResult, load_oscar1_zip
+from uk_yearend_spending.ingest.oscar1 import (
+    BATCH_ROWS,
+    DEFLATE64,
+    LoadResult,
+    load_oscar1_zip,
+)
 
 FIXTURE = (
     Path(__file__).parent / "fixtures/oscar1/2021_OSCAR_Extract_2019_20_trimmed.zip"
@@ -19,6 +24,22 @@ URL = "https://example.test/2021_OSCAR_Extract_2019_20.zip"
 def make_zip(path: Path, text: bytes) -> Path:
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("extract.txt", text)
+    return path
+
+
+def make_deflate64_zip(path: Path, text: bytes) -> Path:
+    """A one-member zip labelled Deflate64, as Windows writes the November 2022 extracts.
+
+    Stored deflate blocks (level 0) decode the same under Deflate64, so relabelling the
+    compression method in both headers gives a valid Deflate64 member.
+    """
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=0) as zf:
+        zf.writestr("extract.txt", text)
+    data = bytearray(path.read_bytes())
+    for signature, offset in ((b"PK\x03\x04", 8), (b"PK\x01\x02", 10)):
+        at = data.index(signature) + offset
+        data[at : at + 2] = (DEFLATE64).to_bytes(2, "little")
+    path.write_bytes(data)
     return path
 
 
@@ -170,5 +191,40 @@ def test_failure_part_way_through_leaves_bronze_untouched(tmp_path: Path) -> Non
 
     with pytest.raises(UnicodeDecodeError):
         load_oscar1_zip(make_zip(tmp_path / "bad.zip", text), bronze, URL)
+
+    assert files(bronze) == before
+
+
+def test_deflate64_member_loads_the_same_rows_as_deflate(tmp_path: Path) -> None:
+    text = b'"A"|"B"\r\n"1"|"x"\r\n"2"|"two\r\nlines"\r\n'
+    deflate64 = make_deflate64_zip(tmp_path / "d64.zip", text)
+    with zipfile.ZipFile(deflate64) as zf:
+        assert zf.infolist()[0].compress_type == DEFLATE64
+
+    result = load_oscar1_zip(deflate64, tmp_path / "bronze", URL)
+
+    file_id = hashlib.sha256(text).hexdigest()
+    assert result == LoadResult(file_id, 2, 2, 0, skipped=False)
+    assert table(tmp_path / "bronze", "oscar1_raw", file_id) == [
+        (file_id, 1, "1", "x"),
+        (file_id, 2, "2", "two\r\nlines"),
+    ]
+
+
+def test_corrupt_deflate64_member_leaves_bronze_untouched(tmp_path: Path) -> None:
+    bronze = tmp_path / "bronze"
+    load_oscar1_zip(
+        make_zip(tmp_path / "old.zip", b'"A"|"B"\r\n"1"|"old"\r\n'), bronze, URL
+    )
+    before = files(bronze)
+    path = make_deflate64_zip(
+        tmp_path / "bad.zip", b'"A"|"B"\r\n' + b'"1"|"x"\r\n' * 100
+    )
+    data = bytearray(path.read_bytes())
+    data[len(data) // 2] ^= 0xFF
+    path.write_bytes(data)
+
+    with pytest.raises(RuntimeError):
+        load_oscar1_zip(path, bronze, URL)
 
     assert files(bronze) == before

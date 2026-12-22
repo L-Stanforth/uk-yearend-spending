@@ -1,8 +1,9 @@
 """Write the dbt seeds release_calendar, account_flags and included_groups.
 
 release_calendar follows HM Treasury's period-version workbook: return Rn holds actuals
-for months 1 to n. account_flags and included_groups are read from the OSCAR bronze, so
-rerun this after loading a new year and review the diff.
+for months 1 to n. account_flags and included_groups are read from the OSCAR bronze files
+that the source list selects, one per year (ADR 0010), so rerun this after changing the
+selection or loading a new year, and review the diff.
 
     uv run python scripts/build_seeds.py
 """
@@ -15,6 +16,7 @@ from pathlib import Path
 import duckdb
 
 BRONZE_DIR = Path("data/bronze")
+SOURCES = Path("sources/oscar1.csv")
 SEEDS_DIR = Path("dbt/seeds")
 FIRST_FY, LAST_FY = 2016, 2025
 
@@ -52,6 +54,8 @@ PARLIAMENTARY = {
     "ELC011",
     "LGB071",
     "OPC060",
+    # From 2020-21. Its Estimate is laid by the Parliamentary Works Estimates Commission, not HM Treasury
+    "PRR079",
 }
 DEVOLVED = {"NIE099", "SCT075", "WAG090"}
 NAMED_10 = {
@@ -87,7 +91,29 @@ def release_calendar() -> list[dict]:
     ]
 
 
-def account_flags(con: duckdb.DuckDBPyConnection, raw: str) -> list[dict]:
+def selected_raw_files(
+    con: duckdb.DuckDBPyConnection, bronze_dir: Path, sources: Path
+) -> list[str]:
+    """Bronze Parquet paths of the files the source list selects."""
+    rows = con.execute(
+        """
+        SELECT source_list.url, manifest.file_id
+        FROM read_csv(?, header = true) AS source_list
+        LEFT JOIN read_parquet(?) AS manifest
+            ON manifest.source_url = source_list.url
+        WHERE source_list.is_selected
+        """,
+        [str(sources), str(bronze_dir / "source_file" / "*.parquet")],
+    ).fetchall()
+    missing = [url for url, file_id in rows if file_id is None]
+    if missing:
+        raise ValueError(f"Selected files not loaded into bronze: {missing}")
+    return [
+        str(bronze_dir / "oscar1_raw" / f"{file_id}.parquet") for _, file_id in rows
+    ]
+
+
+def account_flags(con: duckdb.DuckDBPyConnection, raw: list[str]) -> list[dict]:
     """One row per chart of accounts level 5 code, with its pay, non-cash, utilisation and comparable flags."""
     rows = con.execute(
         """
@@ -106,7 +132,9 @@ def account_flags(con: duckdb.DuckDBPyConnection, raw: str) -> list[dict]:
     ).fetchall()
     codes = [row[0] for row in rows]
     if len(codes) != len(set(codes)):
-        raise ValueError("An account code has more than one classification in bronze")
+        raise ValueError(
+            "An account code has more than one classification across the selected years"
+        )
     flags = []
     for code, name, group, category, pesa_group, esa_group in rows:
         is_pay = pesa_group == "STAFF COSTS"
@@ -132,7 +160,7 @@ def account_flags(con: duckdb.DuckDBPyConnection, raw: str) -> list[dict]:
     return flags
 
 
-def included_groups(con: duckdb.DuckDBPyConnection, raw: str) -> list[dict]:
+def included_groups(con: duckdb.DuckDBPyConnection, raw: list[str]) -> list[dict]:
     """One row per FY x departmental group, with whether accruals questions 1-3 cover it."""
     rows = con.execute(
         r"""
@@ -182,8 +210,14 @@ def included_groups(con: duckdb.DuckDBPyConnection, raw: str) -> list[dict]:
                 "exclusion_reason": reason,
             }
         )
-    if not all(g["is_included"] for g in groups if g["is_named_10"]):
-        raise ValueError("A named department is excluded")
+    for fy in sorted({g["fy"] for g in groups}):
+        included = {
+            g["group_code"] for g in groups if g["fy"] == fy and g["is_included"]
+        }
+        if NAMED_10 - included:
+            raise ValueError(
+                f"Named departments not included in {fy}: {sorted(NAMED_10 - included)}"
+            )
     return groups
 
 
@@ -206,12 +240,13 @@ def main() -> None:
     """Write the three seed CSVs."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--bronze-dir", type=Path, default=BRONZE_DIR)
+    parser.add_argument("--sources", type=Path, default=SOURCES)
     parser.add_argument("--seeds-dir", type=Path, default=SEEDS_DIR)
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
-    raw = str(args.bronze_dir / "oscar1_raw" / "*.parquet")
     with duckdb.connect() as con:
+        raw = selected_raw_files(con, args.bronze_dir, args.sources)
         write_csv(args.seeds_dir / "release_calendar.csv", release_calendar())
         write_csv(args.seeds_dir / "account_flags.csv", account_flags(con, raw))
         write_csv(args.seeds_dir / "included_groups.csv", included_groups(con, raw))

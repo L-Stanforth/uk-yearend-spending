@@ -42,7 +42,7 @@ All of it runs locally: one DuckDB file plus Parquet. No server. Built data is p
 | `bronze.oscar_quarterly_raw` | OSCAR II quarterly CSV | One row | The 16-column current-year file, used only to keep the dashboard current between annual releases |
 | `bronze.reference_*` | reference | One row per list | ONS public sector classification guide, GIAS establishments and trusts, GOV.UK organisations, PESA outturn tables |
 
-**Storage and streaming.** OSCAR I zips are 50–115 MB, and each unpacks to about 3 GB of text (about 15 GB across the years). They are **stream-unzipped and parsed straight to Parquet** in chunks and never fully held in memory or on disk as text. The estimated bronze size is 1–2 GB of Parquet (to be measured). Downloads go to a temporary path, are checked against the expected size, then renamed into `data/landing/` and keyed by hash, so an interrupted download never looks complete. Everything under `data/` is gitignored.
+**Storage and streaming.** OSCAR I zips are 50–115 MB, and each unpacks to about 3 GB of text (about 15 GB across the years). They are **stream-unzipped and parsed straight to Parquet** in chunks and never fully held in memory or on disk as text. Bronze measured 445 MB of Parquet for all ten OSCAR I files (six years, two vintages for four of them). Downloads are listed in the committed `sources/oscar1.csv` (URL, release, year, size, sha256, and `is_selected`, the one vintage per year that dbt reads, [ADR 0010](../decisions/0010-oscar-i-vintage-per-year.md)). Each goes to a temporary path, is checked against the expected size, then renamed into `data/landing/<era>_<fy>_<release>/`, so an interrupted download never looks complete. Bronze files are keyed by hash. The November 2022 zips use Deflate64, so the loader streams them through Info-ZIP `unzip`. Everything under `data/` is gitignored.
 
 **Persistence between builds** ([ADR 0007](../decisions/0007-tagged-data-releases.md), engineering review D1/O4). Every table with no personal data (all OSCAR bronze, silver and gold tables, reference tables and the metric marts) is published as Parquet in a versioned GitHub Release asset, split by era so each file stays under GitHub's 2 GB limit. A rebuild downloads the last release and ingests only new files, so OSCAR I is never re-parsed. Supplier-level and £25k line-level tables (`spend_line_raw`, `stg_spend_line`, `dim_supplier`, `fct_spend_line`) are **never** published; they're rebuilt from source. The Actions cache isn't relied on (entries unused for 7 days are evicted).
 
@@ -148,7 +148,7 @@ Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PES
 | £25k files | 1–3 GB raw, 2–5 million lines | Sample file sizes (inferred) |
 | OSCAR I extracts (2016-17 – 2021-22) | about 0.5 GB of zips, about 15 GB unpacked text | Measured zip sizes; unpacked size from zip directories (review V11). 2019-20 measured 21/12/2026: 3.19 GB text, 1,920,915 rows, parsed in about 16 s with the standard library |
 | OSCAR II annual + in-year | about 1.5 GB of XLSX and zips | Measured file sizes (2025-26 forecast returns 620 MB; in-year zips 75–469 MB). 2021-22 in-year zip measured: 13 CSVs, 1.78 GB unpacked |
-| Bronze Parquet | 1–2 GB | Estimate |
+| Bronze Parquet | 445 MB for OSCAR I (all ten files) | Measured 22/12/2026 |
 | Metric marts | Thousands of rows | Aggregated |
 
 The heaviest step is the one-off stream parse of OSCAR I. Its output persists in the data release ([ADR 0007](../decisions/0007-tagged-data-releases.md)), so neither CI nor a rebuild runs it again.

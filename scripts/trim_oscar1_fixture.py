@@ -1,4 +1,4 @@
-"""Build the trimmed OSCAR I test fixture from the full 2019-20 extract.
+"""Build the trimmed OSCAR I test fixture from the full 2019-20 extract that dbt reads.
 
 Keeps the header and the first few rows of each group below, in file order, with
 their original bytes, so rerunning it on the same source gives the same zip.
@@ -11,10 +11,10 @@ import logging
 import zipfile
 from pathlib import Path
 
-from uk_yearend_spending.ingest.oscar1 import ENCODING, iter_records
+from uk_yearend_spending.ingest.oscar1 import ENCODING, iter_records, open_member
 
-SOURCE = Path("data/landing/oscar1_2019_20/2021_OSCAR_Extract_2019_20.zip")
-TARGET = Path("tests/fixtures/oscar1/2021_OSCAR_Extract_2019_20_trimmed.zip")
+SOURCE = Path("data/landing/oscar1_2019-20_2022-11/2022_OSCAR_Extract_2019_20.zip")
+TARGET = Path("tests/fixtures/oscar1/2022_OSCAR_Extract_2019_20_trimmed.zip")
 DEPARTMENTS = {"HOF034.GROUP", "DFT004.GROUP"}
 VERSIONS = {"PLANS", "R11", "R12", "R13"}
 ROWS_PER_GROUP = 5
@@ -63,7 +63,7 @@ def main() -> None:
     counts: dict[tuple[str, ...], int] = {}
     with zipfile.ZipFile(args.source) as zf:
         (member,) = zf.infolist()
-        with zf.open(member) as stream:
+        with open_member(args.source, zf, member) as stream:
             records = iter_records(stream)
             header, header_text = next(records)
             kept = [header_text]

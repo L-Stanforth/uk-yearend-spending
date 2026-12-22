@@ -6,8 +6,9 @@ flags:
   send_anonymous_usage_stats: false
 
 vars:
-  # Relative to this folder. Tests point it at a throwaway bronze built from the fixture.
+  # Relative to this folder. Tests point them at a throwaway bronze and source list built from the fixture.
   bronze_dir: ../data/bronze
+  oscar1_sources: ../sources/oscar1.csv
 
 models:
   uk_yearend_spending:

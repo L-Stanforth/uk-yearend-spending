@@ -2,7 +2,9 @@
 
 Each zip holds one pipe-delimited, cp1252 text file of about 3 GB. It is streamed
 straight to Parquet, never held in memory or extracted to disk whole. Every source
-column stays as text. Outputs are keyed by file_id, the sha256 of the member's bytes:
+column stays as text. Members compressed with Deflate64, which Windows uses for files
+over 2 GB and zipfile can't read, stream through Info-ZIP unzip instead. Outputs are
+keyed by file_id, the sha256 of the member's bytes:
 
     oscar1_raw/<file_id>.parquet   every well-formed row, plus file_id and row_number
     rejects/<file_id>.parquet      rows whose field count doesn't match the header
@@ -15,11 +17,14 @@ import hashlib
 import logging
 import os
 import shutil
+import subprocess
 import tempfile
 import zipfile
 from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO
 
 import duckdb
 
@@ -28,6 +33,7 @@ SOURCE_ERA = "oscar1"
 ENCODING = "cp1252"
 BATCH_ROWS = 25_000
 DEFAULT_BRONZE_DIR = Path("data/bronze")
+DEFLATE64 = 9
 
 log = logging.getLogger(__name__)
 
@@ -94,7 +100,9 @@ def load_oscar1_zip(zip_path: Path, bronze_dir: Path, source_url: str) -> LoadRe
         member = members[0]
         result = _already_loaded(bronze_dir, container_sha256, member.filename)
         if result is None:
-            result = _load_member(zf, member, container_sha256, bronze_dir, source_url)
+            result = _load_member(
+                zip_path, zf, member, container_sha256, bronze_dir, source_url
+            )
     _remove_superseded(bronze_dir, source_url, member.filename, result.file_id)
     return result
 
@@ -144,6 +152,29 @@ def _remove_superseded(
             _output(bronze_dir, table, old_id).unlink(missing_ok=True)
 
 
+@contextmanager
+def open_member(
+    zip_path: Path, zf: zipfile.ZipFile, member: zipfile.ZipInfo
+) -> Iterator[IO[bytes]]:
+    """Stream a zip member's bytes, through Info-ZIP unzip when it's Deflate64."""
+    if member.compress_type != DEFLATE64:
+        with zf.open(member) as stream:
+            yield stream
+        return
+    # The zip has exactly one member, so no member name (which unzip reads as a
+    # wildcard pattern) is needed.
+    with subprocess.Popen(
+        ["unzip", "-p", str(zip_path)], stdout=subprocess.PIPE
+    ) as proc:
+        yield proc.stdout
+    # unzip still writes every byte when the CRC check fails, so only its exit code
+    # tells a good member from a corrupt one.
+    if proc.returncode:
+        raise RuntimeError(
+            f"unzip failed on {zip_path} with exit code {proc.returncode}"
+        )
+
+
 def _hashing(lines: Iterable[bytes], sha: hashlib._Hash) -> Iterator[bytes]:
     for line in lines:
         sha.update(line)
@@ -189,6 +220,7 @@ def _write_batches(
 
 
 def _load_member(
+    zip_path: Path,
     zf: zipfile.ZipFile,
     member: zipfile.ZipInfo,
     container_sha256: str,
@@ -202,7 +234,7 @@ def _load_member(
     work = Path(tempfile.mkdtemp(prefix=".oscar1-", dir=bronze_dir))
     try:
         with (
-            zf.open(member) as stream,
+            open_member(zip_path, zf, member) as stream,
             duckdb.connect(
                 config=_DUCKDB_CONFIG | {"temp_directory": str(work)}
             ) as con,

@@ -1,0 +1,11 @@
+url,release,fy,bytes,sha256,is_selected
+https://assets.publishing.service.gov.uk/media/6193a313e90e070441bcf66d/2021_OSCAR_Extract_2016_17.zip,2021-11,2016-17,99557727,f2aba43056ca66e029772e99a1dad40be01657961053dc985b464c5c88912e1f,true
+https://assets.publishing.service.gov.uk/media/6193a1b7e90e070441bcf66c/2021_OSCAR_Extract_2017_18.zip,2021-11,2017-18,103720864,d23c061201ec6357925ea9b0198434307340d5bc66609907da8bee1c917da530,false
+https://assets.publishing.service.gov.uk/media/63725a89d3bf7f4a4cef349f/2022_OSCAR_Extract_2017_18.zip,2022-11,2017-18,66057533,04f226a4f9021b7ae92711027a88d3c2776f723b9345195f84922c8db03ed4e3,true
+https://assets.publishing.service.gov.uk/media/61939b44d3bf7f0559e1d973/2021_OSCAR_Extract_2018_19.zip,2021-11,2018-19,107342905,454f6135893b6083fdca622d019e3114c1dfbce0afa84f5b2175b9e972dcb77a,false
+https://assets.publishing.service.gov.uk/media/63726c9c8fa8f5595e6d1fc9/2022_OSCAR_Extract_2018_19.zip,2022-11,2018-19,67021218,ce01b20d3101c9e44ee241a992eba35569f8cec6d7498f604afa9400d26de889,true
+https://assets.publishing.service.gov.uk/media/6192609de90e070441bcf64a/2021_OSCAR_Extract_2019_20.zip,2021-11,2019-20,115187446,3b8362a470b2847d25e147e5181379386c2e27c64bfdc26b378cce3731775186,false
+https://assets.publishing.service.gov.uk/media/63726ef58fa8f559639d5af2/2022_OSCAR_Extract_2019_20.zip,2022-11,2019-20,71355437,1e13615ad89b5b9ed8fdb5889397545cb05cac9615550dd7cf1ed958d5aeff1e,true
+https://assets.publishing.service.gov.uk/media/619398c8d3bf7f054e7692e2/2021_OSCAR_Extract_2020_21.zip,2021-11,2020-21,109875572,319c369a420b8e474fb28a4754bc9377b97a85a332e89b4d62a51d7641e51274,false
+https://assets.publishing.service.gov.uk/media/63726f36d3bf7f4a4da3cfd3/2022_OSCAR_Extract_2020_21.zip,2022-11,2020-21,69538248,78d6e9bde60cfa2a1233f4d77024ab20319221d1afa3848ef797373e31169607,true
+https://assets.publishing.service.gov.uk/media/63726f85e90e071866538318/2022_OSCAR_Extract_2021_22.zip,2022-11,2021-22,9942196,d644598eed84ddb02d122ad4b8b154ef4cc5058d8545511fa5e69c0b7e267a84,true

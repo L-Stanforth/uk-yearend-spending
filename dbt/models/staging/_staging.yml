@@ -1,8 +1,9 @@
 models:
   - name: stg_oscar
     description: >
-      One row per OSCAR bronze row, with canonical column names, typed values and the year,
-      month and return derived. OSCAR I only for now.
+      One row per OSCAR bronze row from the file the source list selects for its year (ADR
+      0010), with canonical column names, typed values and the year, month and return derived.
+      OSCAR I only for now.
     columns:
       - name: file_id
         description: sha256 of the source file, from the loader.

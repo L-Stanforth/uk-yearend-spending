@@ -8,3 +8,23 @@ sources:
         description: Every well-formed row of an OSCAR I extract, all columns as text, plus file_id and row_number.
       - name: source_file
         description: One manifest row per loaded file. The loader writes it last, so a raw file without one is an incomplete load.
+
+  - name: source_list
+    description: The committed lists of files to download.
+    tables:
+      - name: oscar1
+        description: >
+          Every OSCAR I extract that fetch.py downloads and loads into bronze. is_selected marks
+          the one file per FY that the models read (ADR 0010).
+        meta:
+          external_location: "read_csv('{{ var('oscar1_sources') }}', header = true)"
+        columns:
+          - name: url
+            data_tests:
+              - relationships:
+                  description: Every selected file is in bronze, so a missing load fails instead of dropping a year.
+                  arguments:
+                    to: source('bronze', 'source_file')
+                    field: source_url
+                  config:
+                    where: is_selected

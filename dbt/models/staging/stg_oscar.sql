@@ -1,4 +1,13 @@
 -- One row per OSCAR bronze row, typed and renamed. OSCAR I only for now.
+-- Bronze keeps every release of a year; only the file the source list selects is read (ADR 0010).
+WITH selected_files AS (
+    SELECT manifest.file_id
+    FROM {{ source('bronze', 'source_file') }} AS manifest
+    INNER JOIN {{ source('source_list', 'oscar1') }} AS source_list
+        ON manifest.source_url = source_list.url
+    WHERE source_list.is_selected
+)
+
 SELECT
     file_id,
     row_number,
@@ -40,3 +49,4 @@ SELECT
     -- Published in £ thousands as text such as '-000000014420995.'
     CAST(TRIM(AMOUNT, ' .') AS DECIMAL(18, 0)) * 1000 AS amount_gbp
 FROM {{ source('bronze', 'oscar1_raw') }}
+WHERE file_id IN (SELECT file_id FROM selected_files)
