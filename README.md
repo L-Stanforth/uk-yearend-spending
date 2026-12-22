@@ -4,7 +4,7 @@ Do UK central government departments rush to spend before 31 March, and do their
 
 This is a finance analytics project, framed the way an FP&A or spend analytics team would approach it. It measures how March spending compares with the rest of the year, tests whether the March spike is behaviour or year-end bookkeeping (using pay, which can't be rushed, as a control), compares outturn with budgets and forecasts, and looks at what gets bought in March.
 
-**Status:** building (Phase 2, stage 1). The OSCAR I download step and bronze loader are in, and so is the start of the dbt project: staging, the status rule, three seeds and the first metric mart, `mart_phasing` (March indices, the pay and non-pay split and the Period 0 share, for 2016-17 to 2021-22). The other marts and the other sources come next.
+**Status:** building (Phase 2, stage 1). The download step and bronze loaders for OSCAR I and the in-year returns are in, and so is the start of the dbt project: staging for both eras, the status and null rules, three seeds and the first metric mart, `mart_phasing` (March indices, the pay and non-pay split and the Period 0 share, for 2016-17 to 2025-26; HM Treasury doesn't publish 2023-24 at present). The other marts and the other sources come next.
 
 ## Design
 
@@ -26,15 +26,15 @@ uv sync
 uv run pytest
 ```
 
-Download the OSCAR I extracts listed in `sources/oscar1.csv` and load them into bronze:
+Download the files listed in `sources/oscar1.csv` (the OSCAR I extracts) and `sources/oscar2_inyear.csv` (the in-year forecast returns) and load them into bronze:
 
 ```zsh
 uv run python -m uk_yearend_spending.ingest.fetch
 ```
 
-Each zip lands in its own folder under `data/landing/`, named by year and release (e.g. `oscar1_2019-20_2021-11/`). It downloads to a temporary file first and is only renamed into place once its size, and its sha256 where the list has one, match, so a broken download never looks complete. The loader then streams each zip into text-only Parquet under `data/bronze/`: the raw rows, any rejected rows and a manifest, each named by the sha256 of the extracted file. Running it again skips anything already downloaded or loaded. To load a single zip by hand, use `uv run python -m uk_yearend_spending.ingest.oscar1 <zip> --source-url <url>`.
+Each file lands in its own folder under `data/landing/`, named by source list, year and release (e.g. `oscar1_2019-20_2021-11/`, `oscar2_inyear_2025-26_2026-11/`). It downloads to a temporary file first and is only renamed into place once its size, and its sha256 where the list has one, match, so a broken download never looks complete. The loaders then stream each file into text-only Parquet under `data/bronze/`: the raw rows (`oscar1_raw/` or `oscar2_inyear_raw/`), any rejected rows and a manifest, each named by the sha256 of the extracted file. The in-year returns carry their return number (R00 to R13) only in their file names, so the loader adds it as a `return_code` column and stops on any file name it can't read. Running it again skips anything already downloaded or loaded. To load a single file by hand, use `uv run python -m uk_yearend_spending.ingest.oscar1 <zip> --source-url <url>` or `uv run python -m uk_yearend_spending.ingest.oscar2 <zip or xlsx> --source-url <url>`.
 
-HM Treasury republishes each year in later releases, so the list holds both the November 2021 and November 2022 extracts for 2017-18 to 2020-21. Everything in the list is downloaded and loaded, but its `is_selected` column picks the one file per year that dbt reads ([ADR 0010](docs/decisions/0010-oscar-i-vintage-per-year.md)). dbt tests fail if a year has no selected file, more than one, or a selected file that isn't loaded.
+HM Treasury republishes each year in later releases, so the list holds both the November 2021 and November 2022 extracts for 2017-18 to 2020-21. Everything in the list is downloaded and loaded, but its `is_selected` column picks the one file per year that dbt reads ([ADR 0010](docs/decisions/0010-oscar-i-vintage-per-year.md)). dbt tests fail if a year has no selected file, more than one, or a selected file that isn't loaded. 2021-22 is in both eras: dbt takes its Plans and R13 from OSCAR I and R1 to R12 from the in-year returns, and a test checks that the two copies of R13 agree month by month within ±1% or £50m.
 
 Then build the dbt models and run their tests. dbt reads the bronze Parquet and writes `data/warehouse.duckdb`:
 
@@ -43,9 +43,9 @@ cd dbt
 uv run dbt build
 ```
 
-`uv run pytest` also loads the trimmed fixture into a throwaway bronze folder and runs `dbt build` on it, so the models get checked without the full download.
+`uv run pytest` also loads the trimmed fixtures from both eras into a throwaway bronze folder and runs `dbt build` on them, so the models get checked without the full download.
 
-The seeds in `dbt/seeds/` (the release calendar, account flags and included groups) are generated from the selected files in bronze. After loading a new year or changing the selection, regenerate them from the repo root and review the diff:
+The seeds in `dbt/seeds/` (the release calendar, account flags and included groups) are generated from the files both source lists select. After loading a new year or changing the selection, regenerate them from the repo root and review the diff:
 
 ```zsh
 uv run python scripts/build_seeds.py

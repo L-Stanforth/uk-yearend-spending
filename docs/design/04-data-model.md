@@ -163,7 +163,7 @@ The heaviest step is the one-off stream parse of OSCAR I. Its output persists in
 | Ingest (pytest) | **T1:** a file re-published at the same URL with different bytes replaces that file's bronze rows (new sha256), never appends. An interrupted download is never renamed into `data/landing/` | Idempotency |
 | Bronze → silver (dbt) | Row conservation per file: rows read = staged + rejected | Data test |
 | Silver (dbt) | **Status rule:** no key has more than one status kept. Fallback rows logged | Custom test |
-| Silver (dbt) | **Era cross-check:** 2021-22 OSCAR I R13 months = final forecast return months (exact, per department) | Custom test |
+| Silver (dbt) | **Era cross-check:** 2021-22 OSCAR I R13 months = final forecast return months, per group × control budget × month, within ±1% or £50m (ADR 0003 C4) | Custom test |
 | Silver (dbt) | **Null rule:** a department missing or entirely Locked in an in-year return produces null K14, never 0; an entirely Locked R13 keeps its values | Unit test |
 | Silver (dbt) | **Arrears:** flagged department-years agree with the R11/R12 March equality check and have null first-reported metrics | Unit test |
 | Silver (dbt) | Release calendar: each return's `months_outturn` agrees with the data's pattern where it can be checked | Data test, severity `warn` |
@@ -188,4 +188,4 @@ The heaviest step is the one-off stream parse of OSCAR I. Its output persists in
 
 ## 8. Tool decisions
 
-**Decided 21/12/2026. See [ADR 0004](../decisions/0004-tooling-and-semantic-layer.md).** DuckDB + Parquet, dbt-core + dbt-duckdb, Python (uv, httpx, python-calamine for XLS/XLSX/ODS), metric logic in dbt marts, a monthly GitHub Action (**amended by [ADR 0007](../decisions/0007-tagged-data-releases.md)**: tagged data releases built by hand until stage 3), and trimmed real fixtures. OSCAR I pipe text is parsed with Python's streaming `zipfile` + `csv` (standard library) into Parquet via DuckDB, so no new dependency is needed.
+**Decided 21/12/2026. See [ADR 0004](../decisions/0004-tooling-and-semantic-layer.md).** DuckDB + Parquet, dbt-core + dbt-duckdb, Python (uv, httpx, python-calamine for XLS/XLSX/ODS, except the OSCAR II XLSX files, which stream through a standard-library reader: [ADR 0011](../decisions/0011-streaming-xlsx-reader.md)), metric logic in dbt marts, a monthly GitHub Action (**amended by [ADR 0007](../decisions/0007-tagged-data-releases.md)**: tagged data releases built by hand until stage 3), and trimmed real fixtures. OSCAR I pipe text is parsed with Python's streaming `zipfile` + `csv` (standard library) into Parquet via DuckDB, so no new dependency is needed.

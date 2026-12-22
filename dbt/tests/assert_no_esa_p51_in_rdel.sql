@@ -8,7 +8,7 @@ SELECT
 FROM {{ ref('stg_oscar') }} AS oscar
 INNER JOIN {{ ref('account_flags') }} AS flags
     ON oscar.account_code = flags.account_code
-WHERE oscar.control_budget_l0 = 'DEPARTMENTAL EXPENDITURE LIMITS'
+WHERE oscar.control_budget = 'RDEL'
     AND oscar.economic_budget_code = 'RESOURCE'
     AND oscar.esa_group_code = 'ESA-P51'
     AND NOT flags.is_non_cash

@@ -6,6 +6,10 @@ sources:
     tables:
       - name: oscar1_raw
         description: Every well-formed row of an OSCAR I extract, all columns as text, plus file_id and row_number.
+      - name: oscar2_inyear_raw
+        description: >
+          Every well-formed row of an in-year return, all columns as text, plus file_id, row_number and
+          return_code (R00 to R13, from the file name).
       - name: source_file
         description: One manifest row per loaded file. The loader writes it last, so a raw file without one is an incomplete load.
 
@@ -23,6 +27,22 @@ sources:
             data_tests:
               - relationships:
                   description: Every selected file is in bronze, so a missing load fails instead of dropping a year.
+                  arguments:
+                    to: source('bronze', 'source_file')
+                    field: source_url
+                  config:
+                    where: is_selected
+      - name: oscar2_inyear
+        description: >
+          Every in-year return file or zip that fetch.py downloads and loads into bronze. is_selected
+          marks the files the models read.
+        meta:
+          external_location: "read_csv('{{ var('oscar2_inyear_sources') }}', header = true)"
+        columns:
+          - name: url
+            data_tests:
+              - relationships:
+                  description: Every selected file is in bronze, so a missing load fails instead of dropping returns.
                   arguments:
                     to: source('bronze', 'source_file')
                     field: source_url

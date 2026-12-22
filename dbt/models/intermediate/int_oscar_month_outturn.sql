@@ -1,16 +1,14 @@
 -- Controllable spend (doc 03 spend definitions) by month, from the final return (K01) and the
 -- first return with March as an actual (K03b, K06). The release calendar picks both returns.
--- R13 Period 0 stays fiscal month 0 and is never added to March (ADR 0006 rule 3.4).
+-- R13 Period 0 stays fiscal month 0 and is never added to March (ADR 0006 rule 3.4). A group's
+-- return that the null rule nulls (int_oscar_return_dept) contributes nothing, so its months are
+-- null, not zero.
 WITH controllable AS (
     SELECT
         resolved.group_code,
         resolved.fy,
         resolved.fiscal_month,
-        -- DEL rows coded neither resource nor capital count in RDEL, as control totals count them (V7)
-        CASE
-            WHEN resolved.economic_budget_code = 'CAPITAL' THEN 'CDEL'
-            ELSE 'RDEL'
-        END AS control_budget,
+        resolved.control_budget,
         CASE
             WHEN flags.is_pay THEN 'pay'
             ELSE 'non-pay'
@@ -24,7 +22,12 @@ WITH controllable AS (
         AND resolved.return_no = calendar.return_no
     INNER JOIN {{ ref('account_flags') }} AS flags
         ON resolved.account_code = flags.account_code
-    WHERE resolved.control_budget_l0 = 'DEPARTMENTAL EXPENDITURE LIMITS'
+    INNER JOIN {{ ref('int_oscar_return_dept') }} AS group_return
+        ON resolved.group_code = group_return.group_code
+        AND resolved.fy = group_return.fy
+        AND resolved.return_no = group_return.return_no
+    WHERE resolved.control_budget IN ('RDEL', 'CDEL')
+        AND NOT group_return.is_null_return
         AND NOT flags.is_non_cash
         AND NOT flags.is_provision_utilisation
         AND (
@@ -33,8 +36,9 @@ WITH controllable AS (
         )
 ),
 
--- OSCAR publishes no zero rows. A slice with no rows in a month the group reported is zero; a
--- month the group didn't report at all is missing, so it stays null (doc 03 K02).
+-- OSCAR I publishes no zero rows, and the in-year files few. A slice with no rows in a month the
+-- group reported is zero; a month the group didn't report at all is missing, so it stays null
+-- (doc 03 K02).
 reported_months AS (
     SELECT
         group_code,

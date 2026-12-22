@@ -5,7 +5,7 @@ SELECT
     row_number,
     account_code
 FROM {{ ref('stg_oscar') }}
-WHERE control_budget_l0 = 'DEPARTMENTAL EXPENDITURE LIMITS'
+WHERE control_budget = 'RDEL'
     AND economic_budget_code = 'RESOURCE'
     AND esa_group_code = 'ESA-P51'
     AND pesa_economic_group_code = 'STAFF COSTS'

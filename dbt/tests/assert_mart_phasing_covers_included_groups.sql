@@ -1,5 +1,6 @@
--- Every included group with controllable RDEL rows in the final or first-reported return has
--- exactly one RDEL row per cost type in mart_phasing, so no group drops out unnoticed.
+-- Every included group with controllable RDEL rows in the final or first-reported return, in a
+-- return the null rule keeps, has exactly one RDEL row per cost type in mart_phasing, so no group
+-- drops out unnoticed.
 WITH expected AS (
     SELECT DISTINCT
         resolved.fy,
@@ -13,10 +14,14 @@ WITH expected AS (
     INNER JOIN {{ ref('included_groups') }} AS included
         ON resolved.fy = included.fy
         AND resolved.group_code = included.group_code
+    INNER JOIN {{ ref('int_oscar_return_dept') }} AS group_return
+        ON resolved.group_code = group_return.group_code
+        AND resolved.fy = group_return.fy
+        AND resolved.return_no = group_return.return_no
     WHERE included.is_included
         AND (calendar.is_final OR calendar.is_first_march_actual)
-        AND resolved.control_budget_l0 = 'DEPARTMENTAL EXPENDITURE LIMITS'
-        AND resolved.economic_budget_code <> 'CAPITAL'
+        AND resolved.control_budget = 'RDEL'
+        AND NOT group_return.is_null_return
         AND NOT flags.is_non_cash
         AND NOT flags.is_provision_utilisation
 ),

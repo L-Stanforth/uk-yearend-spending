@@ -9,6 +9,8 @@ keyed by file_id, the sha256 of the member's bytes:
     oscar1_raw/<file_id>.parquet   every well-formed row, plus file_id and row_number
     rejects/<file_id>.parquet      rows whose field count doesn't match the header
     source_file/<file_id>.parquet  one manifest row with lineage and row counts
+
+load_records, which writes those outputs, is shared with the in-year loader (oscar2.py).
 """
 
 import argparse
@@ -21,7 +23,7 @@ import subprocess
 import tempfile
 import zipfile
 from collections.abc import Iterable, Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
@@ -37,9 +39,10 @@ DEFLATE64 = 9
 
 log = logging.getLogger(__name__)
 
-# The manifest is last: it is written last and removed last, so its presence
-# means the other two outputs are complete.
-_TABLES = ("oscar1_raw", "rejects", "source_file")
+# (fields, raw_text) per source record, header first.
+Records = Iterator[tuple[list[str], str]]
+
+_RESERVED = {"file_id", "return_code", "row_number"}
 
 # Parsed rows are written in batches with _CSV_OUT and read back by DuckDB with
 # _READ_CSV. Every field is quoted and quoted nulls are off, so an empty source
@@ -65,8 +68,8 @@ class LoadResult:
     skipped: bool
 
 
-def iter_records(lines: Iterable[bytes]) -> Iterator[tuple[list[str], str]]:
-    """Parse OSCAR I lines into (fields, raw_text) records, header first.
+def iter_records(lines: Iterable[bytes], delimiter: str = "|") -> Records:
+    """Parse cp1252 delimited lines (OSCAR I's are pipes) into records, header first.
 
     A quoted field can hold a line break, so one record can span several lines;
     raw_text is the record's exact source text.
@@ -79,7 +82,7 @@ def iter_records(lines: Iterable[bytes]) -> Iterator[tuple[list[str], str]]:
             consumed.append(text)
             yield text
 
-    for fields in csv.reader(decoded(), delimiter="|"):
+    for fields in csv.reader(decoded(), delimiter=delimiter):
         yield fields, "".join(consumed)
         consumed.clear()
 
@@ -98,20 +101,33 @@ def load_oscar1_zip(zip_path: Path, bronze_dir: Path, source_url: str) -> LoadRe
         if len(members) != 1:
             raise ValueError(f"{zip_path} has {len(members)} members, expected 1")
         member = members[0]
-        result = _already_loaded(bronze_dir, container_sha256, member.filename)
-        if result is None:
-            result = _load_member(
-                zip_path, zf, member, container_sha256, bronze_dir, source_url
-            )
-    _remove_superseded(bronze_dir, source_url, member.filename, result.file_id)
+        sha = hashlib.sha256()
+        result = load_records(
+            member_records(zip_path, zf, member, sha),
+            sha,
+            bronze_dir,
+            era=SOURCE_ERA,
+            parser_version=PARSER_VERSION,
+            source_url=source_url,
+            container_sha256=container_sha256,
+            zip_member=member.filename,
+            source_bytes=member.file_size,
+        )
+    remove_superseded(bronze_dir, SOURCE_ERA, source_url, {result.file_id})
     return result
+
+
+def _tables(era: str) -> tuple[str, str, str]:
+    # The manifest is last: it is written last and removed last, so its presence
+    # means the other two outputs are complete.
+    return (f"{era}_raw", "rejects", "source_file")
 
 
 def _output(bronze_dir: Path, table: str, file_id: str) -> Path:
     return bronze_dir / table / f"{file_id}.parquet"
 
 
-def _manifest_rows(bronze_dir: Path, where: str, params: list[str]) -> list[tuple]:
+def _manifest_rows(bronze_dir: Path, where: str, params: list) -> list[tuple]:
     folder = bronze_dir / "source_file"
     if not any(folder.glob("*.parquet")):
         return []
@@ -124,31 +140,39 @@ def _manifest_rows(bronze_dir: Path, where: str, params: list[str]) -> list[tupl
 
 
 def _already_loaded(
-    bronze_dir: Path, container_sha256: str, zip_member: str
+    bronze_dir: Path,
+    era: str,
+    parser_version: str,
+    container_sha256: str,
+    zip_member: str | None,
 ) -> LoadResult | None:
     rows = _manifest_rows(
         bronze_dir,
-        "container_sha256 = ? AND zip_member = ? AND parser_version = ?",
-        [container_sha256, zip_member, PARSER_VERSION],
+        """source_era = ? AND parser_version = ? AND container_sha256 = ?
+        AND zip_member IS NOT DISTINCT FROM ?""",
+        [era, parser_version, container_sha256, zip_member],
     )
     if not rows or not all(
-        _output(bronze_dir, t, rows[0][0]).exists() for t in _TABLES
+        _output(bronze_dir, t, rows[0][0]).exists() for t in _tables(era)
     ):
         return None
     log.info("Already in bronze, skipping: %s", rows[0][0])
     return LoadResult(*rows[0], skipped=True)
 
 
-def _remove_superseded(
-    bronze_dir: Path, source_url: str, zip_member: str, file_id: str
+def remove_superseded(
+    bronze_dir: Path, era: str, source_url: str, keep: set[str]
 ) -> None:
-    for old_id, *_ in _manifest_rows(
-        bronze_dir,
-        "source_url = ? AND zip_member = ? AND file_id <> ?",
-        [source_url, zip_member, file_id],
-    ):
+    """Remove every file loaded from source_url whose file_id isn't in keep.
+
+    Called once all of a download's files are loaded, so a re-published download
+    replaces its earlier version in bronze, including members it no longer has.
+    """
+    for old_id, *_ in _manifest_rows(bronze_dir, "source_url = ?", [source_url]):
+        if old_id in keep:
+            continue
         log.info("Removing superseded file %s", old_id)
-        for table in _TABLES:
+        for table in _tables(era):
             _output(bronze_dir, table, old_id).unlink(missing_ok=True)
 
 
@@ -161,8 +185,10 @@ def open_member(
         with zf.open(member) as stream:
             yield stream
         return
-    # The zip has exactly one member, so no member name (which unzip reads as a
-    # wildcard pattern) is needed.
+    # unzip reads a member name as a wildcard pattern, so it is given none and streams
+    # every member, which is only this one when the zip has no other.
+    if len(zf.infolist()) != 1:
+        raise ValueError(f"{zip_path}: Deflate64 is only read from one-member zips")
     with subprocess.Popen(
         ["unzip", "-p", str(zip_path)], stdout=subprocess.PIPE
     ) as proc:
@@ -175,6 +201,19 @@ def open_member(
         )
 
 
+@contextmanager
+def member_records(
+    zip_path: Path,
+    zf: zipfile.ZipFile,
+    member: zipfile.ZipInfo,
+    sha: hashlib._Hash,
+    delimiter: str = "|",
+) -> Iterator[Records]:
+    """Parse a zip member into records, adding every byte read to sha."""
+    with open_member(zip_path, zf, member) as stream:
+        yield iter_records(_hashing(stream, sha), delimiter)
+
+
 def _hashing(lines: Iterable[bytes], sha: hashlib._Hash) -> Iterator[bytes]:
     for line in lines:
         sha.update(line)
@@ -182,7 +221,7 @@ def _hashing(lines: Iterable[bytes], sha: hashlib._Hash) -> Iterator[bytes]:
 
 
 def _write_batches(
-    records: Iterator[tuple[list[str], str]],
+    records: Records,
     header: list[str],
     con: duckdb.DuckDBPyConnection,
     work: Path,
@@ -219,40 +258,60 @@ def _write_batches(
     return rows_read, parts
 
 
-def _load_member(
-    zip_path: Path,
-    zf: zipfile.ZipFile,
-    member: zipfile.ZipInfo,
-    container_sha256: str,
+def load_records(
+    records: AbstractContextManager[Records],
+    sha: hashlib._Hash,
     bronze_dir: Path,
+    *,
+    era: str,
+    parser_version: str,
     source_url: str,
+    container_sha256: str,
+    zip_member: str | None,
+    source_bytes: int,
+    return_code: str | None = None,
 ) -> LoadResult:
-    log.info("Loading %s (%d bytes)", member.filename, member.file_size)
+    """Write one source file's records into bronze as <era>_raw, rejects and a manifest.
+
+    records yields the header first, then every row. Once they are exhausted, sha must
+    have seen every source byte: its digest is the file_id. Nothing is read when bronze
+    already holds this file at this parser version. The outputs are moved into place
+    only after the records context has closed cleanly and rows are conserved. A
+    return_code is added to every raw row after file_id and kept as the manifest's
+    return_label.
+    """
+    skipped = _already_loaded(
+        bronze_dir, era, parser_version, container_sha256, zip_member
+    )
+    if skipped:
+        return skipped
+    log.info("Loading %s (%d bytes)", zip_member or source_url, source_bytes)
+    tables = _tables(era)
+    constants = {"return_code": return_code} if return_code else {}
     bronze_dir.mkdir(parents=True, exist_ok=True)
     # Same filesystem as the outputs, so os.replace is atomic and a crash leaves
     # only this hidden directory, never a half-written output.
-    work = Path(tempfile.mkdtemp(prefix=".oscar1-", dir=bronze_dir))
+    work = Path(tempfile.mkdtemp(prefix=f".{era}-", dir=bronze_dir))
     try:
         with (
-            open_member(zip_path, zf, member) as stream,
+            records as rows,
             duckdb.connect(
                 config=_DUCKDB_CONFIG | {"temp_directory": str(work)}
             ) as con,
         ):
-            sha = hashlib.sha256()
-            records = iter_records(_hashing(stream, sha))
-            header = next(records, ([], ""))[0]
-            if not header or len({*header, "file_id", "row_number"}) != len(header) + 2:
+            header = next(rows, ([], ""))[0]
+            if not header or len({*header, *_RESERVED}) != len(header) + len(_RESERVED):
                 raise ValueError(
                     f"Missing, duplicate or reserved column names: {header}"
                 )
-            rows_read, parts = _write_batches(records, header, con, work)
+            rows_read, parts = _write_batches(rows, header, con, work)
             file_id = sha.hexdigest()
 
+            prefix = {"file_id": file_id} | constants
             (rows_loaded,) = con.execute(
-                f"""COPY (SELECT ?::VARCHAR AS file_id, * FROM read_parquet(?))
-                TO ? ({_PARQUET})""",
-                [file_id, parts, str(work / "oscar1_raw.parquet")],
+                f"""COPY (SELECT {", ".join(f"?::VARCHAR AS {c}" for c in prefix)}, *
+                FROM read_parquet(?)) TO ? ({_PARQUET})""",
+                [*prefix.values(), parts, str(work / f"{tables[0]}.parquet")],
             ).fetchone()
             (rows_rejected,) = con.execute(
                 f"COPY (SELECT ?::VARCHAR AS file_id, * FROM {_READ_CSV}) TO ? ({_PARQUET})",
@@ -286,26 +345,27 @@ def _load_member(
                     ?::BIGINT AS rows_rejected,
                     ?::VARCHAR AS parse_status,
                     ?::VARCHAR AS parser_version,
-                    NULL::VARCHAR AS return_label,
+                    ?::VARCHAR AS return_label,
                     now() AS loaded_at
                 ) TO ? ({_PARQUET})""",
                 [
                     file_id,
                     container_sha256,
                     source_url,
-                    SOURCE_ERA,
-                    member.filename,
-                    member.file_size,
+                    era,
+                    zip_member,
+                    source_bytes,
                     rows_read,
                     rows_loaded,
                     rows_rejected,
                     "loaded_with_rejects" if rows_rejected else "loaded",
-                    PARSER_VERSION,
+                    parser_version,
+                    return_code,
                     str(work / "source_file.parquet"),
                 ],
             )
 
-        for table in _TABLES:
+        for table in tables:
             target = _output(bronze_dir, table, file_id)
             target.parent.mkdir(exist_ok=True)
             os.replace(work / f"{table}.parquet", target)

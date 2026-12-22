@@ -9,6 +9,7 @@ vars:
   # Relative to this folder. Tests point them at a throwaway bronze and source list built from the fixture.
   bronze_dir: ../data/bronze
   oscar1_sources: ../sources/oscar1.csv
+  oscar2_inyear_sources: ../sources/oscar2_inyear.csv
 
 models:
   uk_yearend_spending:
