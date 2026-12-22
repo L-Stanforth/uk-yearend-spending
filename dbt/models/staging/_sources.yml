@@ -1,0 +1,10 @@
+sources:
+  - name: bronze
+    description: Text-only Parquet written by the Python loaders, one folder per table.
+    meta:
+      external_location: "read_parquet('{{ var('bronze_dir') }}/{name}/*.parquet')"
+    tables:
+      - name: oscar1_raw
+        description: Every well-formed row of an OSCAR I extract, all columns as text, plus file_id and row_number.
+      - name: source_file
+        description: One manifest row per loaded file. The loader writes it last, so a raw file without one is an incomplete load.

@@ -1,0 +1,17 @@
+name: uk_yearend_spending
+version: "0.1.0"
+profile: uk_yearend_spending
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # Relative to this folder. Tests point it at a throwaway bronze built from the fixture.
+  bronze_dir: ../data/bronze
+
+models:
+  uk_yearend_spending:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: table

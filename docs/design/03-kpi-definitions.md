@@ -33,7 +33,7 @@ This file is the **single source of truth for every metric**. The dbt models, th
 
 | Name | Definition | Used for |
 |---|---|---|
-| **Controllable spend** (accruals, group) | OSCAR DEL (resource and capital), **excluding depreciation, impairments and provisions** by economic category. **Including** DEL income rows coded neither resource nor capital, which are counted in RDEL as control totals count them (V7). Affected department-years are flagged | K01–K06, K14–K18 |
+| **Controllable spend** (accruals, group) | OSCAR DEL (resource and capital), **excluding depreciation, impairments and provisions, and disposals, write-offs and notional items** by economic group ([ADR 0008](../decisions/0008-non-cash-exclusions.md)). **Including** DEL income rows coded neither resource nor capital, which are counted in RDEL as control totals count them (V7). Affected department-years are flagged | K01–K06, K14–K18 |
 | **Control total** (accruals, group) | OSCAR Plans or Outturn for RDEL excluding depreciation and CDEL, as defined in that year | K09–K13 |
 | **Pay** (accruals, group) | The RDEL part of controllable spend with `PESA_ECONOMIC_GROUP_CODE = STAFF COSTS`, all ESA codes. Sensitivity: excluding ESA-P2 (bought-in staff). Capitalised staff costs (ESA-P51) sit in CDEL, outside the slice | K31, K33, K06 split ([ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)) |
 | **Non-pay** (accruals, group) | The RDEL part of controllable spend minus pay. Income rows stay in with their sign | K32, K33, K06 split |
@@ -42,7 +42,7 @@ This file is the **single source of truth for every metric**. The dbt models, th
 | **Private-sector cash spend** | £25k lines whose recipient sector is private and third sector | K20–K22 (what gets bought) |
 | **All-recipient cash spend** (matched) | All £25k lines for matched organisations | K07, K08, K28 (timing comparison against comparable accruals) |
 
-Why the exclusions: AME is demand-led with no use-it-or-lose-it limit. Non-cash entries land at year end without any purchasing. Pay is in DEL but excluded from the £25k files by rule, so the cash vs accruals comparison must drop it from both sides.
+Why the exclusions: AME is demand-led with no use-it-or-lose-it limit. Non-cash entries (depreciation, impairments, provisions, disposals, write-offs, notional items) land at year end without any purchasing. Pay is in DEL but excluded from the £25k files by rule, so the cash vs accruals comparison must drop it from both sides.
 
 ### Years per metric (ADR 0005)
 
@@ -229,7 +229,7 @@ Accepted in [ADR 0003](../decisions/0003-kpi-method-choices.md): C2 (mean run ra
 - Which forecast returns exist each year (OSCAR I from 2016-17; in-year files 2021-22 – 2025-26).
 - A published table of final plans for 2022-23 – 2025-26 (Supplementary Estimates or PESA). If none is reliable, Q2 stays at 2016-17 – 2021-22.
 - How the Supplementary Estimates date is identified in OSCAR I effective dates (K09).
-- The economic category codes for depreciation, impairments and provisions across both eras. Pay is confirmed as `STAFF COSTS` in 2019-20 (OSCAR I) and 2021-22 (in-year files); check the other years.
+- The non-cash economic groups ([ADR 0008](../decisions/0008-non-cash-exclusions.md)) in the OSCAR II years. Pay is confirmed as `STAFF COSTS` in 2019-20 (OSCAR I) and 2021-22 (in-year files); check the other years.
 - The annual report and accounts staff-cost figures for the K35 seed.
 - Budget Exchange thresholds by year for years without `BX_VALIDATION_GROUP`.
 - Each department's £25k date basis.

@@ -1,0 +1,27 @@
+models:
+  - name: int_oscar_status_resolved
+    description: >
+      stg_oscar after the status rule (ADR 0005 rule 4), one row per kept bronze row. Amounts
+      aren't summed yet. The key that decides "the same figure" is the oscar_status_key macro.
+    columns:
+      - name: is_status_fallback
+        description: True for a Draft, Submitted or Proposed row kept because its key has no Confirmed or Locked row.
+
+unit_tests:
+  - name: status_rule_prefers_confirmed_or_locked_within_a_key
+    model: int_oscar_status_resolved
+    given:
+      - input: ref('stg_oscar')
+        rows:
+          - {row_number: 1, account_code: A, fiscal_month: 1, status_code: CONFIRMED}
+          - {row_number: 2, account_code: A, fiscal_month: 1, status_code: DRAFT}
+          - {row_number: 3, account_code: A, fiscal_month: 2, status_code: DRAFT}
+          - {row_number: 4, account_code: B, fiscal_month: 1, status_code: LOCKED}
+          - {row_number: 5, account_code: B, fiscal_month: 1, status_code: PROPOSED}
+          - {row_number: 6, account_code: C, fiscal_month: 1, status_code: SUBMITTED}
+    expect:
+      rows:
+        - {row_number: 1, status_code: CONFIRMED, is_status_fallback: false}
+        - {row_number: 3, status_code: DRAFT, is_status_fallback: true}
+        - {row_number: 4, status_code: LOCKED, is_status_fallback: false}
+        - {row_number: 6, status_code: SUBMITTED, is_status_fallback: true}

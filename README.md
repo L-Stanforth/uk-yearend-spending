@@ -4,7 +4,7 @@ Do UK central government departments rush to spend before 31 March, and do their
 
 This is a finance analytics project, framed the way an FP&A or spend analytics team would approach it. It measures how March spending compares with the rest of the year, tests whether the March spike is behaviour or year-end bookkeeping (using pay, which can't be rushed, as a control), compares outturn with budgets and forecasts, and looks at what gets bought in March.
 
-**Status:** building (Phase 2, stage 1). The OSCAR I bronze loader is in. Downloads, the dbt models and the other sources come next.
+**Status:** building (Phase 2, stage 1). The OSCAR I bronze loader is in, and so is the start of the dbt project: staging, the status rule and three seeds. Downloads, the marts and the other sources come next.
 
 ## Design
 
@@ -35,6 +35,21 @@ uv run python -m uk_yearend_spending.ingest.oscar1 \
 ```
 
 This streams the zip into text-only Parquet under `data/bronze/`: the raw rows, any rejected rows and a manifest, each named by the sha256 of the extracted file. Loading the same file again changes nothing.
+
+Then build the dbt models and run their tests. dbt reads the bronze Parquet and writes `data/warehouse.duckdb`:
+
+```zsh
+cd dbt
+uv run dbt build
+```
+
+`uv run pytest` also loads the trimmed fixture into a throwaway bronze folder and runs `dbt build` on it, so the models get checked without the full download.
+
+The seeds in `dbt/seeds/` (the release calendar, account flags and included groups) are generated from bronze. After loading a new year, regenerate them from the repo root and review the diff:
+
+```zsh
+uv run python scripts/build_seeds.py
+```
 
 ## Planned stack
 

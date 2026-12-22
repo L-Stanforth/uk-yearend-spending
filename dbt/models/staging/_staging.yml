@@ -1,0 +1,47 @@
+models:
+  - name: stg_oscar
+    description: >
+      One row per OSCAR bronze row, with canonical column names, typed values and the year,
+      month and return derived. OSCAR I only for now.
+    columns:
+      - name: file_id
+        description: sha256 of the source file, from the loader.
+        data_tests:
+          - relationships:
+              arguments:
+                to: source('bronze', 'source_file')
+                field: file_id
+      - name: fy
+        description: Financial year, e.g. 2019-20.
+      - name: version_kind
+        description: plan for PLANS, return for the in-year returns R0 to R13.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["plan", "return"]
+      - name: return_no
+        description: 0 to 13 for returns, null for plans.
+      - name: fiscal_month
+        description: 1 = April to 12 = March. 0 for Period 0, which holds plans and the R13 year-end adjustments.
+        data_tests:
+          - not_null
+      - name: group_code
+        description: Departmental group code without the .GROUP suffix, e.g. HOF034.
+      - name: account_code
+        description: Chart of accounts level 5 code, the key of account_flags.
+        data_tests:
+          - relationships:
+              description: T3, every account has its pay, non-cash and comparable flags.
+              arguments:
+                to: ref('account_flags')
+                field: account_code
+      - name: status_code
+        description: Upper-cased, since OSCAR I writes capitals and other eras don't.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["CONFIRMED", "LOCKED", "DRAFT", "SUBMITTED", "PROPOSED"]
+      - name: amount_gbp
+        description: Pounds. OSCAR publishes £ thousands, so the parsed amount is multiplied by 1,000.
+

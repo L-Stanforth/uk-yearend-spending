@@ -168,7 +168,7 @@ The heaviest step is the one-off stream parse of OSCAR I. Its output persists in
 | Silver (dbt) | **Arrears:** flagged department-years agree with the R11/R12 March equality check and have null first-reported metrics | Unit test |
 | Silver (dbt) | Release calendar: each return's `months_outturn` agrees with the data's pattern where it can be checked | Data test, severity `warn` |
 | Silver (dbt) | **T2:** every (FY, return) in the OSCAR data has a release calendar row | Data test, severity `error` |
-| Silver (dbt) | **T3:** every OSCAR economic category code has an `account_flags` row (pay, non-cash, comparable). No ESA-P51 rows in the RDEL slice | Data test, severity `error` |
+| Silver (dbt) | **T3:** every OSCAR economic category code has an `account_flags` row (pay, non-cash, comparable). No ESA-P51 rows in the controllable RDEL slice (disposal accounts are non-cash, [ADR 0008](../decisions/0008-non-cash-exclusions.md)) | Data test, severity `error` |
 | Gold (dbt) | Grain uniqueness. Relationships fact → dimension. Accepted values for sectors and flags | Data test |
 | Gold (dbt) | `map_source_org` and `dim_organisation` date ranges don't overlap | Data test |
 | Metric marts (dbt) | Hand-calculated expected values for K03, K03b, K11, K13, K15, K18, K21, K31b–K33b on fixtures | dbt `unit_tests` |
