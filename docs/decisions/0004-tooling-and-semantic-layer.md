@@ -1,6 +1,6 @@
 # 0004. Tooling, semantic layer and test fixtures
 
-Date: 21/12/2026. Status: accepted, **D5 amended by [ADR 0007](0007-tagged-data-releases.md)**: tagged data releases built by hand until stage 3, then a monthly schedule. **D3 amended by [ADR 0011](0011-streaming-xlsx-reader.md)**: the OSCAR II XLSX files use a streaming reader on the standard library, not python-calamine.
+Date: 21/12/2026. Status: accepted, **D5 amended by [ADR 0007](0007-tagged-data-releases.md)**: tagged data releases built by hand until stage 3, then a monthly schedule. **D3 amended by [ADR 0011](0011-streaming-xlsx-reader.md)**: the OSCAR II XLSX files use a streaming reader on the standard library, not python-calamine. **D4 amended by [ADR 0014](0014-metricflow-semantic-layer.md)**: metric logic stays in the marts, and an open-source MetricFlow semantic layer (Apache 2.0 since October 2025) defines the same metrics, checked against the marts in CI. The Power BI spot check is dropped.
 
 ## Context
 The [data model](../design/04-data-model.md) needs a warehouse, a transform tool, an ingestion stack, somewhere for metric logic to live, a scheduler and test data. Constraints: free tools only (ADR 0001), macOS arm64, and a public Evidence site plus a Power BI model on the same gold layer.

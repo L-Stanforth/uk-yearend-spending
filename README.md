@@ -53,7 +53,7 @@ uv run python scripts/build_seeds.py
 
 ## Planned stack
 
-Python (uv, httpx) for ingestion, DuckDB and Parquet for storage, dbt for transformations, tests and the metric layer, an Evidence.dev site on GitHub Pages, and a Power BI semantic model kept in git as PBIP/TMDL. GitHub Actions for CI. Everything is free and runs locally.
+Python (uv, httpx) for ingestion, DuckDB and Parquet for storage, dbt for transformations, tests and the metric layer, an Evidence.dev site on GitHub Pages, and a MetricFlow semantic layer in the dbt project. GitHub Actions for CI. Everything is free and runs locally.
 
 ## Data and licence
 

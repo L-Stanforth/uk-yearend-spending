@@ -11,7 +11,7 @@ These are **low-fidelity** layouts: what goes where, which chart form, which met
 - **COVID years marked.** Every chart across years shows 2020-21 and 2021-22 as a hatched band labelled "COVID regime", and headline averages say whether they include them.
 - **Every chart has a subtitle stating basis and units**, e.g. "Accruals · £m · DEL excl. non-cash · source: OSCAR".
 - **No dual axes.** Cash vs accruals goes on one axis by **indexing both to their own run rate (= 1.0)**.
-- **Every chart has a table view** (Evidence `DataTable` underneath, Power BI "show as table"), so no value is reachable only by hover or colour.
+- **Every chart has a table view** (Evidence `DataTable` underneath), so no value is reachable only by hover or colour.
 - **Selective labels.** Label the selected series, the extreme value and the 1.0 baseline. Leave the rest to tooltips and the table.
 - **Each page opens with a one-sentence answer**, written from the data at build time. That's the storytelling layer, and why Evidence (Markdown + SQL) suits the public site.
 
@@ -193,14 +193,13 @@ These are **low-fidelity** layouts: what goes where, which chart form, which met
 
 Status colours appear **only** here, always with an icon and label. Elsewhere, colour means identity or polarity, never good or bad.
 
-## Evidence vs Power BI: who builds what
+## Evidence and the semantic layer: who builds what
 
-| | Evidence (public site) | Power BI (in git, screenshots in README) |
+| | Evidence (public site) | MetricFlow semantic layer (in the dbt project) |
 |---|---|---|
-| Pages | All 6 | Overview, Budget vs actual, Forecast accuracy: the FP&A core |
-| Purpose | The public story, with the written answers | Shows the Microsoft BI skills: a star-schema semantic model, DAX ratio-of-sums measures, and **row-level security** |
-| Row-level security | n/a (public data) | A "finance business partner" role that sees only their own department, matching the secondary user in the brief. It's a demonstration only, since the data is public |
-| Data | Metric marts + slim detail table | Gold star schema + marts via Parquet |
+| Pages | All 6 | None: it defines the metrics, it doesn't draw them |
+| Purpose | The public story, with the written answers | Every KPI defined once as code (ratio metrics of numerator and denominator), queryable with `mf query` and checked against the marts in CI ([ADR 0014](../decisions/0014-metricflow-semantic-layer.md)) |
+| Data | Metric marts + slim detail table | Gold star schema + metric marts |
 
 ## Accessibility checklist (checked in Phase 3)
 - Colour-blind validation of the accent, grey and diverging palettes (validator script), in light and dark mode.

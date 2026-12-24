@@ -22,7 +22,7 @@ flowchart LR
     GLD -->|dbt metric marts| MET[(Gold<br/>metric marts)]
     BRZ & SLV & GLD & MET -->|tagged data release<br/>non-personal tables only| REL[(GitHub Release asset<br/>Parquet, split by era)]
     REL --> EVD[Evidence.dev site<br/>GitHub Pages]
-    REL -->|Parquet| PBI[Power BI semantic model<br/>PBIP / TMDL in git]
+    GLD & MET --> MF[MetricFlow semantic layer<br/>YAML in the dbt project]
 ```
 
 All of it runs locally: one DuckDB file plus Parquet. No server. Built data is published as a **tagged data release** ([ADR 0007](../decisions/0007-tagged-data-releases.md)): a GitHub Release asset that the site and the written finding pin to.
@@ -139,8 +139,8 @@ Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PES
 
 ### Serving
 - **Evidence** reads the metric marts from a pinned data release tag, plus a slim detail table. It never reads `fct_spend_line`. Target: site data under about 50 MB.
-- **Power BI** imports the gold star schema and the marts from Parquet. Its DAX follows the additivity rules.
-- **Parity:** a scripted spot check at release (5 numbers per page compared with the marts), recorded in the repo. CI checks the model structure only.
+- **MetricFlow** ([ADR 0014](../decisions/0014-metricflow-semantic-layer.md)) defines semantic models over the gold star schema and the metric marts. Every ratio KPI is a ratio metric of its numerator and denominator, so it follows the additivity rules. Fiscal years are mapped to a 1 April date for its time dimension.
+- **Parity:** a CI test queries each metric with `mf query` on the fixtures and compares it with the mart column.
 
 ## 6. Data volumes (estimates, to measure in build)
 
@@ -182,7 +182,7 @@ The heaviest step is the one-off stream parse of OSCAR I. Its output persists in
 | Seeds (dbt) | Top-50 sector review covers 100% (K26) | Data test |
 | Release (CI) | **T5:** the packaging step fails if any table outside the allowlist of non-personal tables is included (no supplier names, no £25k line-level data) | Build test |
 | Docs (CI) | **T6:** after `dbt parse`, the K-IDs in mart column `meta` match the catalogue in doc 03, both ways | Script check |
-| Power BI (CI) | Best Practice Analyzer rules; every KPI measure exists | Static check (tool to confirm) |
+| Semantic layer (CI) | `mf validate-configs` passes; every ratio KPI in doc 03 has a metric; `mf query` results equal the mart columns on the fixtures | Script check |
 | Evidence (CI) | Site builds and every page's queries run on fixtures | Build test |
 
 **Test fixtures** (ADR 0004 D6): trimmed real £25k files covering every header, encoding and format variant, a trimmed OSCAR I extract (pipe text, including `TYPE_BUDEX`, Locked and lower/upper-case status rows), a trimmed forecast XLSX pair (to test the null rule and the calendar), a trimmed R11/R12/R13 set with an arrears department and an entirely Locked R13 department, and a trimmed ONS / GIAS sample for sector matching.

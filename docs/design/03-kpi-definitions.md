@@ -2,7 +2,7 @@
 
 Phase 1 (design), chunk 3. Drafted 21/12/2026. **Revised 21/12/2026 after the [Phase 1 review](../reviews/phase-1-design-review.md)** (see [ADR 0005](../decisions/0005-design-corrections-from-phase-1-review.md)). **Revised again 21/12/2026 for [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)** (spike test, pay control, all-groups scope). Builds on [ADR 0002](../decisions/0002-headline-question-sources-and-scope.md), [ADR 0003](../decisions/0003-kpi-method-choices.md) and the [stakeholder brief](02-stakeholder-brief.md).
 
-This file is the **single source of truth for every metric**. The dbt models, the Evidence pages and the Power BI measures all implement these definitions, and tests check they agree. Each metric has an ID (`K01`…) for code comments and tests to refer to. Review finding IDs (`V1`…) mark what changed.
+This file is the **single source of truth for every metric**. The dbt models, the Evidence pages and the MetricFlow metrics ([ADR 0014](../decisions/0014-metricflow-semantic-layer.md)) all implement these definitions, and tests check they agree. Each metric has an ID (`K01`…) for code comments and tests to refer to. Review finding IDs (`V1`…) mark what changed.
 
 ## 1. Shared conventions
 
