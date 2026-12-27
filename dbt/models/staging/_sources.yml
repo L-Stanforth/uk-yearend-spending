@@ -10,6 +10,17 @@ sources:
         description: >
           Every well-formed row of an in-year return, all columns as text, plus file_id, row_number and
           return_code (R00 to R13, from the file name).
+      - name: oscar2_annual_raw
+        description: >
+          Every well-formed row of an OSCAR II annual Outturn file (version Outturn, month P00),
+          all columns as text, plus file_id and row_number.
+      - name: reference_pesa_raw
+        description: >
+          One row per figure in a PESA or Public Spending Statistics workbook: the sheet as
+          table_id, its title, unit, section, the row label as published, the year, outturn or
+          plans, and the value as text.
+      - name: rejects
+        description: One row per source row a loader couldn't parse, with its row number, raw text and reason (K27).
       - name: source_file
         description: One manifest row per loaded file. The loader writes it last, so a raw file without one is an incomplete load.
 
@@ -43,6 +54,38 @@ sources:
             data_tests:
               - relationships:
                   description: Every selected file is in bronze, so a missing load fails instead of dropping returns.
+                  arguments:
+                    to: source('bronze', 'source_file')
+                    field: source_url
+                  config:
+                    where: is_selected
+      - name: oscar2_annual
+        description: >
+          Every OSCAR II annual Outturn file that fetch.py downloads and loads into bronze, one
+          per FY from the latest November release. is_selected marks the files the models read.
+        meta:
+          external_location: "read_csv('{{ var('oscar2_annual_sources') }}', header = true)"
+        columns:
+          - name: url
+            data_tests:
+              - relationships:
+                  description: Every selected file is in bronze, so a missing load fails instead of dropping a year.
+                  arguments:
+                    to: source('bronze', 'source_file')
+                    field: source_url
+                  config:
+                    where: is_selected
+      - name: reference_pesa
+        description: >
+          The PESA and Public Spending Statistics workbooks that K24 reconciles against, one row
+          per edition, keyed by its release month.
+        meta:
+          external_location: "read_csv('{{ var('reference_pesa_sources') }}', header = true)"
+        columns:
+          - name: url
+            data_tests:
+              - relationships:
+                  description: Every selected edition is in bronze.
                   arguments:
                     to: source('bronze', 'source_file')
                     field: source_url

@@ -16,4 +16,17 @@ Rebuild both 2021-22 fixtures from the full downloads with:
 uv run python scripts/trim_oscar2_fixture.py
 ```
 
+# Annual outturn fixture
+
+`OSCAR_Annual_Data_2025-26_trimmed.xlsx` is a trimmed copy of HM Treasury's annual OSCAR outturn for 2025-26, from the November 2026 release ([source workbook](https://assets.publishing.service.gov.uk/media/6afc2d7cfa213984592843e5/OSCAR_Annual_Data_2025-26__Outturn_.xlsx)). It keeps the header and every row of:
+
+- MHCLG's local government PESA group (`CLG085.GROUP` with `PESA_LGV`), 18 DEL and 17 AME rows. Its RDEL comes to £13,812.5m, the £13,813m Public Spending Statistics publishes for "MHCLG - Local Government", so the dbt test can check K24 on a department where one OSCAR group splits across two PESA labels.
+- the Home Office's two DEL income rows coded `n/a` rather than `RESOURCE` or `CAPITAL` (−£5,283m), which K24 leaves out of both control totals.
+
+37 rows in all, with the 91 columns in their original order. The cells are written as inline strings on the data sheet, with the source's empty `Sheet1` kept after it; the values are the text the streaming reader reads from the source. Rebuild it, and the PSS fixture in `../reference/`, from the full downloads with:
+
+```zsh
+uv run python scripts/trim_k24_fixtures.py
+```
+
 Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).

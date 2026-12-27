@@ -75,3 +75,101 @@ seeds:
           (ADR 0006 section 5). Empty where OSCAR I has none.
       - name: exclusion_reason
         description: devolved, parliamentary, no BX group, or no in-year RDEL returns (groups found only in Plans). Empty for included groups.
+
+  - name: pesa_tables
+    description: >
+      The PESA and Public Spending Statistics tables K24 reconciles against, one row per edition
+      and control total: the sheet and the section that holds outturn by departmental group.
+      Public Spending Statistics November 2026 is the headline target, as it is built from the
+      same OSCAR data as the November 2026 annual release; PESA 2026 (July) is reported alongside.
+    config:
+      column_types:
+        release: varchar
+        publication: varchar
+        is_headline: boolean
+        table_id: varchar
+        section: varchar
+        control_budget: varchar
+    columns:
+      - name: control_budget
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["RDEL", "CDEL"]
+
+  - name: pesa_department_map
+    description: >
+      Every label in the K24 sections of the PESA tables, mapped to the OSCAR departmental groups
+      it covers. A label covering several groups has a row per group. A label with no group
+      (totals, plans-only lines, the Single Intelligence Account) has one row with no group code
+      and says why. Labels are as published, without footnote markers or trailing spaces. Each
+      mapping reproduces PSS November 2026 across 2021-22 to 2025-26 for the department, or
+      for Small and Independent Bodies, the remainder.
+    config:
+      column_types:
+        pesa_department: varchar
+        group_code: varchar
+        oscar_pesa_group_code: varchar
+        note: varchar
+    columns:
+      - name: group_code
+        description: OSCAR departmental group code without the .GROUP suffix. Empty for labels with no group.
+      - name: oscar_pesa_group_code
+        description: Set only where one OSCAR group splits across PESA labels (MHCLG); then only that group's rows with this PESA group count.
+
+  - name: k24_known_differences
+    description: >
+      K24 breaches that have been looked at and explained, by PESA department, FY and control
+      total (ADR 0015). They stay in mart_reconciliation with their explanation; the K24 test lists
+      only the unexplained ones.
+    config:
+      column_types:
+        department: varchar
+        fy: varchar
+        control_budget: varchar
+        explanation: varchar
+
+  - name: explained_rejects
+    description: >
+      Rejected source rows that have been looked at and explained, by file and row number. K27
+      counts a reject as unexplained unless it's here.
+    config:
+      column_types:
+        file_id: varchar
+        row_number: bigint
+        explanation: varchar
+
+  - name: pay_accounts_check
+    description: >
+      K35's denominator: the departmental group's staff costs from each named department's annual
+      report and accounts for 2018-19 and 2023-24 (sources/annual_reports.csv), read by hand. Each
+      figure is the bottom line of the group's audited staff costs table, current-year column, as
+      printed: after recoveries, and after capitalised staff costs where the table takes them out.
+      includes and note say what each one covers, as the report states it.
+    config:
+      column_types:
+        group_code: varchar
+        fy: varchar
+        department: varchar
+        staff_costs_gbp: bigint
+        figure_as_printed: varchar
+        unit: varchar
+        includes: varchar
+        expected_difference: varchar
+        note: varchar
+        source_title: varchar
+        url: varchar
+        pdf_page: integer
+        printed_page: integer
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy"
+    columns:
+      - name: staff_costs_gbp
+        description: The printed figure in pounds. DHSC's tables have no text layer, so its two figures were read from the rendered page.
+      - name: figure_as_printed
+        description: The line's label and figure as printed, in unit.
+      - name: expected_difference
+        description: Why OSCAR and the accounts are expected to differ (DfE's academies; DfT 2018-19's Network Rail in AME), measured, not assumed (ADR 0016). K35's test skips these rows.
+      - name: pdf_page
+        description: The PDF page the figure was read from; printed_page is the number printed on it.

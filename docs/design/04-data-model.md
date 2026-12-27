@@ -125,7 +125,10 @@ Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PES
 | `mart_march_detail` | Dept × category × FY × March/other | K20, K22, top private-sector suppliers (organisations only) |
 | `mart_transfers` | Dept × sector × FY × month | Public-sector flows by recipient sector (K19), shown separately from purchases |
 | `mart_concentration` | Dept (and "all") × FY × March/other | K21, ΔHHI, K25 |
-| `mart_data_quality` | Dept × FY (+ file / return detail) | K23–K27, K29, K35, status fallback log, null returns, arrears department-years |
+| `mart_data_quality` | Dept × FY (+ file / return detail) | K23, K25, K26, K29, status fallback log, null returns, arrears department-years |
+| `mart_reconciliation` | Publication × PESA department × FY × control total | K24 ([ADR 0015](../decisions/0015-reconciliation-rules.md)): a PESA department can cover several OSCAR groups, and MHCLG splits across two |
+| `mart_parse_rejects` | Bronze file | K27: rows read, rejected and explained |
+| `mart_pay_accounts` | Named dept × seeded FY | K35 ([ADR 0016](../decisions/0016-pay-vs-accounts-check.md)): its own mart until `mart_data_quality` is built |
 
 **One mart per grain** (engineering review): every metric lives in the mart whose grain matches its definition, so no mart silently sums or picks a level. Each mart column that computes a metric carries dbt `meta: {kpi: Kxx}`.
 
@@ -175,9 +178,9 @@ The heaviest step is the one-off stream parse of OSCAR I. Its output persists in
 | Metric marts (dbt) | Hand-calculated expected values for K03, K03b, K11, K13, K15, K18, K21, K31b–K33b on fixtures | dbt `unit_tests` |
 | Metric marts (dbt) | **T4:** K36 classification for Bookkeeping, Non-pay-specific and Mixed fixtures, the evaluation order and the insufficient-data case | dbt `unit_tests` |
 | Metric marts (dbt) | **T7:** placebo baselines leave out March and month m; K34 counts correctly | dbt `unit_tests` |
-| Metric marts (dbt) | K35 pay vs accounts within ±10% (DHSC and DfE listed, not failed) | Data test, severity `warn` |
+| Metric marts (dbt) | K35 pay vs accounts within ±10% (rows with a measured expected difference listed, not failed) | Data test, severity `warn` |
 | Metric marts (dbt) | Ratios = numerator ÷ denominator. Null when the denominator ≤ 0 or March ≤ 0 | Custom test |
-| Metric marts (dbt) | K24 reconciliation (latest release vs latest PESA) | Data test, severity `warn` |
+| Metric marts (dbt) | K24 reconciliation (latest release vs latest published outturn), unexplained breaches only | Data test, severity `warn` |
 | Metric marts (dbt) | Cash comparison shown only where K28 ≥ 50% | Custom test |
 | Seeds (dbt) | Top-50 sector review covers 100% (K26) | Data test |
 | Release (CI) | **T5:** the packaging step fails if any table outside the allowlist of non-personal tables is included (no supplier names, no £25k line-level data) | Build test |

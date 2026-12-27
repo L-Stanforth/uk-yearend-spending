@@ -6,13 +6,20 @@ import duckdb
 from dbt.cli.main import dbtRunner
 
 from uk_yearend_spending.ingest.oscar1 import load_oscar1_zip
-from uk_yearend_spending.ingest.oscar2 import load_inyear
+from uk_yearend_spending.ingest.oscar2 import load_annual, load_inyear
+from uk_yearend_spending.ingest.reference import load_reference_pesa
 
 DBT_DIR = Path(__file__).parents[1] / "dbt"
 FIXTURES = Path(__file__).parent / "fixtures/oscar1"
 INYEAR_FIXTURE = (
     Path(__file__).parent
     / "fixtures/oscar2/Transparency_MFO_In_Year_data_2021-22_trimmed.zip"
+)
+ANNUAL_FIXTURE = (
+    Path(__file__).parent / "fixtures/oscar2/OSCAR_Annual_Data_2025-26_trimmed.xlsx"
+)
+PSS_FIXTURE = (
+    Path(__file__).parent / "fixtures/reference/PSS_Nov_2026_Budgets_trimmed.xlsx"
 )
 FISCAL_MONTHS = {
     "Period 0 - 19-20": 0,
@@ -81,6 +88,20 @@ def test_dbt_build_passes_on_the_fixture(tmp_path: Path, monkeypatch) -> None:
         "url,release,fy,bytes,sha256,is_selected\n"
         "https://example.test/inyear_2021_22.zip,2022-11,2021-22,0,,true\n"
     )
+    (loaded_annual,) = load_annual(
+        ANNUAL_FIXTURE, bronze, "https://example.test/annual_2025_26.xlsx"
+    )
+    load_reference_pesa(PSS_FIXTURE, bronze, "https://example.test/pss.xlsx")
+    annual_sources = tmp_path / "oscar2_annual.csv"
+    annual_sources.write_text(
+        "url,release,fy,bytes,sha256,is_selected\n"
+        "https://example.test/annual_2025_26.xlsx,2026-11,2025-26,0,,true\n"
+    )
+    reference_sources = tmp_path / "reference_pesa.csv"
+    reference_sources.write_text(
+        "url,release,fy,bytes,sha256,is_selected\n"
+        "https://example.test/pss.xlsx,2026-11,2025-26,0,,true\n"
+    )
     warehouse = tmp_path / "warehouse.duckdb"
     monkeypatch.setenv("DBT_DUCKDB_PATH", str(warehouse))
 
@@ -96,6 +117,8 @@ def test_dbt_build_passes_on_the_fixture(tmp_path: Path, monkeypatch) -> None:
                     "bronze_dir": str(bronze),
                     "oscar1_sources": str(sources),
                     "oscar2_inyear_sources": str(inyear_sources),
+                    "oscar2_annual_sources": str(annual_sources),
+                    "reference_pesa_sources": str(reference_sources),
                 }
             ),
         ]
@@ -174,6 +197,26 @@ def test_dbt_build_passes_on_the_fixture(tmp_path: Path, monkeypatch) -> None:
                 amount_inyear_gbp, is_within_tolerance
             FROM int_oscar_era_cross_check"""
         ).fetchall()
+        (staged_annual,) = con.execute(
+            "SELECT COUNT(*) FROM stg_oscar_annual"
+        ).fetchone()
+        annual_groups = con.execute(
+            """SELECT DISTINCT group_code, pesa_group_code, control_budget
+            FROM int_oscar_annual_outturn"""
+        ).fetchall()
+        reconciliation = con.execute(
+            """SELECT fy, control_budget, oscar_gbp, pesa_gbp, is_within_tolerance
+            FROM mart_reconciliation
+            WHERE department = 'MHCLG - Local Government' AND is_headline"""
+        ).fetchall()
+        (compared_years,) = con.execute(
+            "SELECT list(DISTINCT fy) FROM mart_reconciliation"
+        ).fetchone()
+        rejects = con.execute(
+            """SELECT source_era, rows_read, rows_rejected, rows_unexplained
+            FROM mart_parse_rejects WHERE file_id = ?""",
+            [loaded_annual.file_id],
+        ).fetchall()
     assert len(rows) == loaded.rows_loaded
     for amount, version, month, budget, economic, *staged in rows:
         amount_gbp, return_no, fiscal_month, staged_budget = staged
@@ -232,3 +275,13 @@ def test_dbt_build_passes_on_the_fixture(tmp_path: Path, monkeypatch) -> None:
     )
     for _, _, _, oscar1_gbp, inyear_gbp, within in cross_check:
         assert oscar1_gbp == inyear_gbp and within
+
+    # K24: MHCLG is one OSCAR group split across two PESA labels by its rows' PESA group,
+    # and the Home Office's DEL income rows coded n/a stay out of both control totals
+    assert staged_annual == loaded_annual.rows_loaded
+    assert annual_groups == [("CLG085", "PESA_LGV", "RDEL")]
+    assert reconciliation == [
+        ("2025-26", "RDEL", Decimal("13812522000.00"), Decimal("13813000000.00"), True)
+    ]
+    assert compared_years == ["2025-26"]
+    assert rejects == [("oscar2_annual", loaded_annual.rows_read, 0, 0)]

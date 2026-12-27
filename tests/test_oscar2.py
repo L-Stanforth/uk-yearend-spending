@@ -11,13 +11,16 @@ import duckdb
 import pytest
 
 from uk_yearend_spending.ingest.oscar1 import LoadResult
-from uk_yearend_spending.ingest.oscar2 import load_inyear, return_code
+from uk_yearend_spending.ingest.oscar2 import load_annual, load_inyear, return_code
 
 FIXTURE = (
     Path(__file__).parent
     / "fixtures/oscar2/Transparency_MFO_In_Year_data_2021-22_trimmed.zip"
 )
 URL = "https://example.test/Transparency_MFO_In_Year_data_2021-22.zip"
+ANNUAL_FIXTURE = (
+    Path(__file__).parent / "fixtures/oscar2/OSCAR_Annual_Data_2025-26_trimmed.xlsx"
+)
 NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
 RELS = 'xmlns="http://schemas.openxmlformats.org/package/2006/relationships"'
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -186,6 +189,40 @@ def test_fixture_loads_every_return_as_unchanged_text(tmp_path: Path) -> None:
         statuses |= {row[header.index("STATUS_CODE")] for row in rows}
     assert {"R11", "R12", "R13"} <= {r[4:7] for r in members}
     assert {"Confirmed", "Locked"} <= statuses
+
+
+def test_annual_workbook_loads_as_its_own_era_with_one_manifest(tmp_path: Path) -> None:
+    (result,) = load_annual(ANNUAL_FIXTURE, tmp_path, URL)
+
+    file_id = hashlib.sha256(ANNUAL_FIXTURE.read_bytes()).hexdigest()
+    assert result == LoadResult(file_id, 37, 37, 0, skipped=False)
+    raw = tmp_path / "oscar2_annual_raw" / f"{file_id}.parquet"
+    cursor = duckdb.execute(
+        "SELECT * FROM read_parquet(?) ORDER BY row_number", [str(raw)]
+    )
+    names = [c[0] for c in cursor.description]
+    rows = [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
+    assert names[:3] == ["file_id", "row_number", "YEAR_NO"] and len(names) == 93
+    assert [r["row_number"] for r in rows] == list(range(1, 38))
+    assert {(r["VERSION_CODE"], r["MONTH_SHORT_NAME"]) for r in rows} == {
+        ("Outturn", "P00")
+    }
+    del_totals: dict[tuple[str, str], Decimal] = {}
+    for r in rows:
+        if r["CONTROL_BUDGET_L1_LONG_NAME"] == "DEL":
+            key = (r["DEPARTMENT_GROUP_CODE"], r["ECONOMIC_BUDGET_CODE"])
+            del_totals[key] = del_totals.get(key, Decimal(0)) + Decimal(r["AMOUNT"])
+    # £ thousands as stored: MHCLG local government's RDEL and the Home Office's n/a income
+    assert del_totals == {
+        ("CLG085.GROUP", "RESOURCE"): Decimal(13812522),
+        ("HOF034.GROUP", "n/a"): Decimal(-5283350),
+    }
+    record = manifest(tmp_path, file_id)
+    assert (record["source_era"], record["zip_member"], record["rows_read"]) == (
+        "oscar2_annual",
+        None,
+        37,
+    )
 
 
 @pytest.mark.parametrize("shared_strings", [True, False])

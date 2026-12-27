@@ -105,6 +105,22 @@ Measured, from HM Treasury's [OSCAR annual release November 2026](https://www.go
 - **Format (measured by the review, V4, V11):** each forecast XLSX has 91 columns, months `P01`–`P12`, and `VERSION_CODE = 'Forecast'` throughout. **The return number is only in the file name**, and nothing marks which months are outturn, so a release calendar seed supplies it. Departments can be missing from a return (MoD in 2025-26 R01) or entirely `Locked` (MoJ in R09). The 2022-23 zip adds an R00 return.
 - A separate **quarterly in-year dataset** (CSV, about 4.6 MB) covers the current year. It's useful for keeping the dashboard current, but MFO makes it unnecessary for the analysis.
 
+## Reference source: departmental annual reports and accounts
+
+- **What it is:** each department's annual report and accounts, laid before Parliament and published on GOV.UK as PDFs. Its staff report gives the departmental group's audited staff costs, which K35 compares with OSCAR's RDEL pay.
+- **What's used (measured, 26/12/2026):** 20 reports, the 10 named departments for 2018-19 and 2023-24, one PDF each (the web version where there's a choice; MoD 2018-19 is the errata-corrected edition, HM Treasury 2018-19 includes its correction slip). They're listed with sizes and hashes in `sources/annual_reports.csv`. Only the 20 figures, with page citations, are committed (`pay_accounts_check`); the PDFs stay in `data/landing/`.
+- **Format:** most staff cost tables have a text layer; DHSC's are images, so its two figures were read from the rendered pages. Tables end on different lines (after recoveries, after capitalised staff costs), so the seed records what each figure includes ([ADR 0016](../decisions/0016-pay-vs-accounts-check.md)).
+- **Licence:** published on GOV.UK under the Open Government Licence v3.0 unless a report says otherwise; none of the 20 does in the pages used.
+
+## Reference source: PESA and Public Spending Statistics (HM Treasury)
+
+- **What it is (measured, 24/12/2026, via the GOV.UK Content API):** Public Expenditure Statistical Analyses (PESA) is HM Treasury's yearly publication of departmental budgets and total expenditure on services: recent outturn, estimates for the latest year and plans. [PESA 2026](https://www.gov.uk/government/statistics/public-expenditure-statistical-analyses-2026) was published on 16/07/2026, with its tables as one XLSX per chapter (Chapter 1, departmental budgets, is 119 KB). The **Public Spending Statistics** releases update the same analyses in between: [November 2026](https://www.gov.uk/government/statistics/public-spending-statistics-release-november-2026) (18/11/2026) has a 57 KB budget tables workbook. GOV.UK files both as national statistics, and the November release calls itself accredited official statistics.
+- **Why it matters:** it's HM Treasury's own published outturn by department, so it is the target for **K24**: our latest-release OSCAR outturn (RDEL excluding depreciation, and CDEL) should reproduce it within ±1% or £50m. A gap points at our pipeline or at a boundary difference.
+- **Which edition:** the November 2026 tables come from the same OSCAR data as the November 2026 annual release, so they're the headline target. PESA July 2026 used provisional figures for 2025-26, so it's reported alongside, to show what changed since.
+- **Cadence:** PESA each July; Public Spending Statistics releases in between (February, May, July and November in 2026).
+- **Format (measured, 24/12/2026):** the November workbook has 10 sheets (Table_1 to Table_7, Table_8_(a) to (c)); PESA's Chapter 1 has 16 (Table_1_1 to Table_1_14, with 1.13 split in three). Each sheet has its title in A1 and its unit at the end of row 2 (£ million; Table 8 £ billion; Table_7 states none). Years run across row 4, with outturn or plans in row 5. Section headings are label-only rows, footnotes sit at the bottom, and only titles and footnotes are merged. Labels keep footnote markers ("Scottish Government (1)") and trailing spaces; a dash means nil. PESA's Table 1.3 repeats its department labels in a DEL and an AME section.
+- **Boundaries:** Resource DEL is shown as one total, because the depreciation ringfence moved to resource AME (footnote 1). The published outturn counts only Confirmed and Locked returns and leaves out DEL income rows coded neither resource nor capital (Home Office visa income), so K24 builds OSCAR's side the same way ([ADR 0015](../decisions/0015-reconciliation-rules.md)). The OSCAR 2024-25 annual file has no Scottish Government outturn beyond its `TYPE_BRC` rows.
+
 ## Context sources
 
 - **Why departments might rush: Budget Exchange.** Departments can carry a forecast underspend into the next year, but only within a limit set by department size (measured, from [Consolidated Budgeting Guidance 2025-26](https://www.gov.uk/government/publications/consolidated-budgeting-guidance-2025-to-2026/consolidated-budgeting-guidance-2025-26)):
@@ -121,7 +137,7 @@ Measured, from HM Treasury's [OSCAR annual release November 2026](https://www.go
 
 ## Licence and terms
 
-- All three sources: **Open Government Licence v3.0**. The README must carry the attribution statement "Contains public sector information licensed under the Open Government Licence v3.0."
+- All sources, PESA and Public Spending Statistics included: **Open Government Licence v3.0**. The README must carry the attribution statement "Contains public sector information licensed under the Open Government Licence v3.0."
 - GOV.UK Search and Content APIs: public, no key. I didn't find a published rate limit (to verify). Ingestion will make one request at a time, with a short delay and a generic User-Agent.
 - No scraping of HTML pages is needed. File discovery goes through the APIs, and downloads come from `assets.publishing.service.gov.uk`.
 

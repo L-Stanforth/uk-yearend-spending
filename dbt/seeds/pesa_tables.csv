@@ -1,0 +1,5 @@
+release,publication,is_headline,table_id,section,control_budget
+2026-07,PESA 2026,false,Table_1_3,Resource DEL by departmental group,RDEL
+2026-07,PESA 2026,false,Table_1_6,Capital DEL by departmental group,CDEL
+2026-11,Public Spending Statistics November 2026,true,Table_2,Resource DEL by departmental group,RDEL
+2026-11,Public Spending Statistics November 2026,true,Table_4,Capital DEL by departmental group,CDEL

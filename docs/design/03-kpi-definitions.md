@@ -145,7 +145,7 @@ Pay can't be rushed, so pay works as a control: year-end accounting that lifts p
 2. **Non-pay-specific March excess:** at least 8 departments valid and at least 6 pass.
 3. **Mixed:** everything else (fewer than 8 valid departments is reported as "insufficient data").
 
-Reported with: the outcome without DHSC and DfE (their pay may not include NHS trusts and academies), the outcome without DfT 2019-20 (Network Rail's first year in the slice, [ADR 0012](../decisions/0012-non-pay-index-floor.md)), the final-return variant, the sensitivity with utilisation of provisions kept in ([ADR 0009](../decisions/0009-provision-utilisation.md)), and the pay-excluding-ESA-P2 sensitivity. **Wording rule:** the finding may call the excess *behaviour* only if, in plan years 2016-17 – 2019-20, department-years with K17 at `r_SE` above K12 show a pooled first-reported excess at least 0.10 higher than those at or below it, with at least 8 department-years in each group. The thresholds are fixed by [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) and don't change after results.
+Reported with: the outcome without DHSC and DfE (their pay may not include NHS trusts and academies), the outcome without DfT 2019-20 (Network Rail's first year in the slice, [ADR 0012](../decisions/0012-non-pay-index-floor.md)), the final-return variant, the sensitivity with utilisation of provisions kept in ([ADR 0009](../decisions/0009-provision-utilisation.md)), the pay-excluding-ESA-P2 sensitivity, and the sensitivity with DEL income rows coded neither resource nor capital taken out of non-pay, as published outturn leaves them out ([ADR 0015](../decisions/0015-reconciliation-rules.md)). **Wording rule:** the finding may call the excess *behaviour* only if, in plan years 2016-17 – 2019-20, department-years with K17 at `r_SE` above K12 show a pooled first-reported excess at least 0.10 higher than those at or below it, with at least 8 department-years in each group. The thresholds are fixed by [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) and don't change after results.
 
 **K37 Period 0 share.** OSCAR I R13 `Period 0` ÷ (Σ R13 months 1–12 + Period 0), RDEL slice. Shows how much year-end adjustment OSCAR I keeps out of March.
 
@@ -209,12 +209,12 @@ This shows how much of the allowed carry-forward a department used, and how much
 | ID | Metric | Definition | Target |
 |---|---|---|---|
 | K23 | £25k coverage | Months with a parsed file ÷ months expected, per department × FY | 100%. Gaps listed |
-| K24 | Reconciliation | **Latest-release** outturn (RDEL excl. depreciation, CDEL) vs **latest PESA** outturn, per department × FY, both on current boundaries (V7) | ±1% or £50m (ADR 0003 C4). Breaches listed. Home Office and MoD are known first investigations |
+| K24 | Reconciliation | **Latest-release** outturn (RDEL and CDEL as HM Treasury publishes them: Confirmed and Locked rows only, DEL income rows coded neither resource nor capital left out) vs **latest published outturn** (Public Spending Statistics November 2026; PESA 2026 alongside), per PESA department × FY, both on current boundaries (V7, [ADR 0015](../decisions/0015-reconciliation-rules.md)) | ±1% or £50m (ADR 0003 C4). Unexplained breaches listed; explained ones kept with their explanation. MoD is the open investigation |
 | K25 | Classification coverage | Share of £25k value with a normalised supplier **and** a recipient sector other than unclassified | ≥ 90% of value |
 | K26 | Top-supplier review | Share of each department's top 50 suppliers by value with a reviewed sector | 100% |
 | K27 | Parse rejects | Rejected rows ÷ rows read, per file | 0% unexplained |
 | — | Status fallback use | OSCAR rows taken from Submitted/Draft because no Confirmed/Locked row existed | Listed, expected rare |
-| K35 | Pay vs accounts | OSCAR group RDEL staff costs (final, annual) ÷ staff costs in the departmental group's annual report and accounts, seeded for 2018-19 and 2023-24 | ±10%, severity warn. DHSC and DfE are expected to differ (NHS trusts, academies) and are listed |
+| K35 | Pay vs accounts | OSCAR group RDEL staff costs (final, annual) ÷ staff costs in the departmental group's annual report and accounts, seeded for 2018-19 and 2023-24 (the bottom line of the group's audited staff costs table; 2023-24 from the annual file, on current boundaries) | ±10%, severity warn. Department-years with a measured expected difference are listed, not tested: DfE (academies outside its accounts) and DfT 2018-19 (Network Rail's pay in AME). DHSC is tested ([ADR 0016](../decisions/0016-pay-vs-accounts-check.md)) |
 | — | Null returns | Department × in-year return combinations nulled by the missing-return rule | Listed |
 | — | Arrears department-years | Department-years whose March wasn't yet actual in R12 (first-reported metrics null) | Listed |
 
@@ -230,10 +230,10 @@ Accepted in [ADR 0003](../decisions/0003-kpi-method-choices.md): C2 (mean run ra
 - A published table of final plans for 2022-23 – 2025-26 (Supplementary Estimates or PESA). If none is reliable, Q2 stays at 2016-17 – 2021-22.
 - How the Supplementary Estimates date is identified in OSCAR I effective dates (K09).
 - The non-cash economic groups ([ADR 0008](../decisions/0008-non-cash-exclusions.md)) in the OSCAR II years. Pay is confirmed as `STAFF COSTS` in 2019-20 (OSCAR I) and 2021-22 (in-year files); check the other years.
-- The annual report and accounts staff-cost figures for the K35 seed.
+- The K35 breaches: HM Treasury (both years), Cabinet Office 2023-24 and MoJ 2018-19 ([ADR 0016](../decisions/0016-pay-vs-accounts-check.md)).
 - Budget Exchange thresholds by year for years without `BX_VALIDATION_GROUP`.
 - Each department's £25k date basis.
-- The Home Office and MoD reconciliation gaps (K24).
+- The MoD and Scotland 2023-24 and 2025-26 reconciliation gaps (K24). The Home Office gap is explained ([ADR 0015](../decisions/0015-reconciliation-rules.md)).
 
 ## Sources
 - [Public spending statistics: guidance (July 2026)](https://www.gov.uk/government/statistics/public-spending-statistics-release-july-2026/public-spending-statistics-guidance)

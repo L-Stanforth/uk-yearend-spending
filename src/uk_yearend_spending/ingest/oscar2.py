@@ -17,6 +17,10 @@ the same guarantees and keyed by the sha256 of its bytes:
                                          and row_number
     rejects/<file_id>.parquet            rows whose field count doesn't match the header
     source_file/<file_id>.parquet        manifest, with the return code as return_label
+
+The annual Outturn files (one XLSX per year from the November releases, e.g.
+OSCAR_Annual_Data_2024-25.xlsx) have the same 91 columns, version Outturn and month P00
+only. load_annual reads them the same way into oscar2_annual_raw, without a return code.
 """
 
 import argparse
@@ -25,8 +29,8 @@ import itertools
 import logging
 import re
 import zipfile
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
 from typing import IO
 from xml.etree import ElementTree
@@ -42,6 +46,7 @@ from uk_yearend_spending.ingest.oscar1 import (
 
 PARSER_VERSION = "1"
 SOURCE_ERA = "oscar2_inyear"
+ANNUAL_ERA = "oscar2_annual"
 
 _RETURN_CODE = re.compile(r"MFO[-_](R(?:0[0-9]|1[0-3]))[-_]")
 _MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -193,6 +198,46 @@ def load_inyear(path: Path, bronze_dir: Path, source_url: str) -> list[LoadResul
                 )
     remove_superseded(bronze_dir, SOURCE_ERA, source_url, {r.file_id for r in results})
     return results
+
+
+def load_workbook(
+    path: Path,
+    bronze_dir: Path,
+    source_url: str,
+    *,
+    era: str,
+    parser_version: str,
+    records: Callable[[Path], AbstractContextManager[Records]] = _xlsx_records,
+) -> list[LoadResult]:
+    """Load one XLSX file into bronze as <era>_raw, keyed by the sha256 of its bytes.
+
+    records turns the file into a header and rows; by default the rows of its one sheet.
+    Idempotent: a file already in bronze at this parser version is skipped. When the file
+    at source_url is re-published with different bytes, the earlier version is removed
+    once the new one is in place.
+    """
+    with path.open("rb") as f:
+        container = hashlib.file_digest(f, "sha256")
+    result = load_records(
+        records(path),
+        container,
+        bronze_dir,
+        era=era,
+        parser_version=parser_version,
+        source_url=source_url,
+        container_sha256=container.hexdigest(),
+        zip_member=None,
+        source_bytes=path.stat().st_size,
+    )
+    remove_superseded(bronze_dir, era, source_url, {result.file_id})
+    return [result]
+
+
+def load_annual(path: Path, bronze_dir: Path, source_url: str) -> list[LoadResult]:
+    """Load one annual Outturn XLSX into bronze as oscar2_annual_raw."""
+    return load_workbook(
+        path, bronze_dir, source_url, era=ANNUAL_ERA, parser_version=PARSER_VERSION
+    )
 
 
 def main(argv: list[str] | None = None) -> None:

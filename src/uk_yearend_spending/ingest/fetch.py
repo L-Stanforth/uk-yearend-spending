@@ -1,10 +1,15 @@
-"""Download the OSCAR files in the source lists and load each into bronze.
+"""Download the files in the source lists and load each into bronze.
 
-Each list is named after its source era (sources/oscar1.csv, sources/oscar2_inyear.csv),
-which picks the loader. Each file lands in data/landing/<era>_<fy>_<release>/, so the
-same year from two annual releases never collides. A file already downloaded is not
+Each list is named after its source era (sources/oscar1.csv, sources/oscar2_inyear.csv,
+sources/oscar2_annual.csv, sources/reference_pesa.csv), which picks the loader. Each
+file lands in data/landing/<era>_<fy>_<release>/, so the same year from two annual
+releases never collides. A file already downloaded is not
 fetched again and a file already in bronze is not loaded again, so a rerun only
 does what is missing.
+
+sources/annual_reports.csv lists departments' annual reports and accounts (PDF). They
+are downloaded only, into data/landing/annual_reports_<fy>_<group_code>/: their staff
+costs are read by hand into the pay_accounts_check seed (K35).
 
     uv run python -m uk_yearend_spending.ingest.fetch
 """
@@ -23,12 +28,22 @@ from uk_yearend_spending.ingest.oscar1 import (
     LoadResult,
     load_oscar1_zip,
 )
-from uk_yearend_spending.ingest.oscar2 import load_inyear
+from uk_yearend_spending.ingest.oscar2 import load_annual, load_inyear
+from uk_yearend_spending.ingest.reference import load_reference_pesa
 
-DEFAULT_SOURCES = [Path("sources/oscar1.csv"), Path("sources/oscar2_inyear.csv")]
+DEFAULT_SOURCES = [
+    Path("sources/oscar1.csv"),
+    Path("sources/oscar2_inyear.csv"),
+    Path("sources/oscar2_annual.csv"),
+    Path("sources/reference_pesa.csv"),
+    Path("sources/annual_reports.csv"),
+]
 LOADERS = {
     "oscar1": lambda path, bronze_dir, url: [load_oscar1_zip(path, bronze_dir, url)],
     "oscar2_inyear": load_inyear,
+    "oscar2_annual": load_annual,
+    "reference_pesa": load_reference_pesa,
+    "annual_reports": lambda path, bronze_dir, url: [],
 }
 DEFAULT_LANDING_DIR = Path("data/landing")
 # GOV.UK access rules (doc 01): a generic User-Agent, one request at a time, a pause.
@@ -49,10 +64,12 @@ def fetch(
     for i, row in enumerate(rows):
         if i:
             time.sleep(PAUSE_SECONDS)
+        # Annual reports have no release; one per department and year
+        release = row.get("release") or row["group_code"]
         path = download(
             client,
             row["url"],
-            landing_dir / f"{sources.stem}_{row['fy']}_{row['release']}",
+            landing_dir / f"{sources.stem}_{row['fy']}_{release}",
             int(row["bytes"]),
             row["sha256"] or None,
         )

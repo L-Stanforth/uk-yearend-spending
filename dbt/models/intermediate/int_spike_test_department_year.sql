@@ -4,14 +4,15 @@
 -- department-years here (ADR 0006 section 4, ADR 0012); the others change where the values come from.
 {% set month_columns = ['apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec', 'jan', 'feb', 'mar'] %}
 
-WITH variants (variant, uses_final_return, pay_excludes_esa_p2, keeps_provision_utilisation) AS (
+WITH variants (variant, uses_final_return, pay_excludes_esa_p2, keeps_provision_utilisation, excludes_unclassified_income) AS (
     VALUES
-        ('headline', FALSE, FALSE, FALSE),
-        ('without_dhsc_and_dfe', FALSE, FALSE, FALSE),
-        ('without_dft_2019_20', FALSE, FALSE, FALSE),
-        ('final_return', TRUE, FALSE, FALSE),
-        ('pay_excluding_esa_p2', FALSE, TRUE, FALSE),
-        ('provision_utilisation_kept_in', FALSE, FALSE, TRUE)
+        ('headline', FALSE, FALSE, FALSE, FALSE),
+        ('without_dhsc_and_dfe', FALSE, FALSE, FALSE, FALSE),
+        ('without_dft_2019_20', FALSE, FALSE, FALSE, FALSE),
+        ('final_return', TRUE, FALSE, FALSE, FALSE),
+        ('pay_excluding_esa_p2', FALSE, TRUE, FALSE, FALSE),
+        ('provision_utilisation_kept_in', FALSE, FALSE, TRUE, FALSE),
+        ('unclassified_income_excluded', FALSE, FALSE, FALSE, TRUE)
 ),
 
 variant_rows AS (
@@ -25,6 +26,9 @@ variant_rows AS (
             WHEN variants.uses_final_return THEN outturn.amount_final_gbp
             WHEN variants.keeps_provision_utilisation
                 THEN outturn.amount_first_reported_gbp + outturn.amount_first_reported_utilisation_gbp
+            -- Published RDEL outturn leaves these income rows out (ADR 0015)
+            WHEN variants.excludes_unclassified_income
+                THEN outturn.amount_first_reported_gbp - outturn.amount_first_reported_unclassified_income_gbp
             ELSE outturn.amount_first_reported_gbp
         END AS amount_gbp,
         -- Bought-in staff move from pay to non-pay, so the RDEL slice is unchanged

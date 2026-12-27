@@ -1,0 +1,63 @@
+pesa_department,group_code,oscar_pesa_group_code,note
+Adjustment for Budget Exchange,,,not a department: plans years only
+Business and Trade,UKT013,,
+Cabinet Office,CAB010,,
+"Culture, Media and Sport",DCM048,,
+Defence,MOD017,,
+Education,DFE022,,
+Energy Security and Net Zero,DEC066,,
+"Environment, Food and Rural Affairs",EFR003,,
+"Foreign, Commonwealth and Development Office",DID030,,
+Growth Mission Fund,,,not a department: plans years only
+HM Revenue and Customs,HMR041,,
+HM Treasury,HMT087,,
+Health and Social Care,DOH033,,
+Home Office,HOF034,,
+Home Office,NCA073,,PESA's Home Office includes the National Crime Agency
+Justice,MOJ047,,
+Law Officers' Departments,CPS016,,
+Law Officers' Departments,HGT089,,
+Law Officers' Departments,SFO019,,
+MHCLG - Housing and Communities,CLG085,PESA_COM,MHCLG is one OSCAR group; its rows' PESA group splits it
+MHCLG - Local Government,CLG085,PESA_LGV,MHCLG is one OSCAR group; its rows' PESA group splits it
+Northern Ireland Executive,NIE099,,
+OBR allowance for shortfall,,,not a department: plans years only
+Provision for intra-governmental leases,,,not a department: plans years only
+Reserves,,,not a department: plans years only
+"Science, Innovation and Technology",BIS084,,
+Scottish Government,SCT075,,
+Scottish Government Block Grant Adjustments,,,memo row: already in Scottish Government
+Single Intelligence Account,,,no departmental group in the OSCAR annual files
+Small and Independent Bodies,CHC009,,
+Small and Independent Bodies,CMA076,,
+Small and Independent Bodies,DNS049,,
+Small and Independent Bodies,ECG025,,
+Small and Independent Bodies,ELC011,,
+Small and Independent Bodies,FSA026,,
+Small and Independent Bodies,GAD031,,
+Small and Independent Bodies,HML078,,
+Small and Independent Bodies,HOA038,,
+Small and Independent Bodies,HOC036,,
+Small and Independent Bodies,HOL037,,
+Small and Independent Bodies,IPS069,,
+Small and Independent Bodies,LGB071,,
+Small and Independent Bodies,NAO050,,
+Small and Independent Bodies,NIO097,,
+Small and Independent Bodies,OFQ070,,
+Small and Independent Bodies,OGE020,,
+Small and Independent Bodies,ONS005,,
+Small and Independent Bodies,OPC060,,
+Small and Independent Bodies,ORR088,,
+Small and Independent Bodies,OSE072,,
+Small and Independent Bodies,PRR079,,
+Small and Independent Bodies,SCO042,,
+Small and Independent Bodies,TNA067,,
+Small and Independent Bodies,TSC068,,
+Small and Independent Bodies,WOF091,,
+Small and Independent Bodies,WSR057,,
+Total capital DEL,,,total row
+Total resource DEL,,,total row
+Total resource DEL excluding BGAs,,,total row
+Transport,DFT004,,
+Welsh Government,WAG090,,
+Work and Pensions,DWP032,,

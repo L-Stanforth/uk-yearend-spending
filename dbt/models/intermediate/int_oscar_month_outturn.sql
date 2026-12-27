@@ -3,8 +3,8 @@
 -- R13 Period 0 stays fiscal month 0 and is never added to March (ADR 0006 rule 3.4). A group's
 -- return that the null rule nulls (int_oscar_return_dept) contributes nothing, so its months are
 -- null, not zero; so does an R12 in arrears (ADR 0006 rule 3.2). Utilisation of provisions stays out
--- of controllable spend (ADR 0009) but is kept apart, with bought-in staff (ESA-P2), for the spike
--- test's sensitivities.
+-- of controllable spend (ADR 0009) but is kept apart, with bought-in staff (ESA-P2) and the DEL
+-- income rows coded neither resource nor capital (ADR 0015), for the spike test's sensitivities.
 WITH controllable AS (
     SELECT
         resolved.group_code,
@@ -19,6 +19,7 @@ WITH controllable AS (
         calendar.is_first_march_actual,
         flags.is_provision_utilisation,
         flags.esa_group_code = 'ESA-P2' AS is_esa_p2,
+        resolved.control_budget = 'RDEL' AND resolved.economic_budget_code IS DISTINCT FROM 'RESOURCE' AS is_unclassified_income,
         resolved.amount_gbp
     FROM {{ ref('int_oscar_status_resolved') }} AS resolved
     INNER JOIN {{ ref('release_calendar') }} AS calendar
@@ -83,7 +84,10 @@ amounts AS (
         ) AS amount_first_reported_esa_p2_gbp,
         SUM(amount_gbp) FILTER (
             WHERE is_first_march_actual AND is_provision_utilisation
-        ) AS amount_first_reported_utilisation_gbp
+        ) AS amount_first_reported_utilisation_gbp,
+        SUM(amount_gbp) FILTER (
+            WHERE is_first_march_actual AND NOT is_provision_utilisation AND is_unclassified_income
+        ) AS amount_first_reported_unclassified_income_gbp
     FROM controllable
     GROUP BY
         group_code,
@@ -110,7 +114,10 @@ SELECT
     END AS amount_first_reported_esa_p2_gbp,
     CASE
         WHEN reported_months.is_in_first_reported THEN COALESCE(amounts.amount_first_reported_utilisation_gbp, 0)
-    END AS amount_first_reported_utilisation_gbp
+    END AS amount_first_reported_utilisation_gbp,
+    CASE
+        WHEN reported_months.is_in_first_reported THEN COALESCE(amounts.amount_first_reported_unclassified_income_gbp, 0)
+    END AS amount_first_reported_unclassified_income_gbp
 FROM slices
 INNER JOIN reported_months
     ON slices.group_code = reported_months.group_code

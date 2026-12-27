@@ -66,3 +66,78 @@ models:
       - name: amount_gbp
         description: Pounds to the penny. OSCAR publishes £ thousands, so the parsed amount is multiplied by 1,000.
 
+
+  - name: stg_oscar_annual
+    description: >
+      One row per OSCAR II annual outturn row from the files the source list selects, one per FY
+      from the latest November release, with the columns named as in stg_oscar. Latest-release
+      outturn on current boundaries, used for K24. Version Outturn at month P00 only.
+    columns:
+      - name: file_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: source('bronze', 'source_file')
+                field: file_id
+      - name: fy
+        data_tests:
+          - not_null
+      - name: version_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Outturn"]
+      - name: fiscal_month
+        description: 0, from month P00. The annual files have no monthly figures.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0]
+      - name: group_code
+        description: Departmental group code without the .GROUP suffix.
+        data_tests:
+          - not_null
+      - name: pesa_group_code
+        description: OSCAR's own PESA group. It splits MHCLG (CLG085) into PESA's local government and housing and communities lines.
+      - name: control_budget_l1
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["DEL", "AME", "NON-BUDGET"]
+      - name: economic_budget_code
+        description: RESOURCE, CAPITAL, OTHER NON-BUDGET or n/a. n/a marks the DEL income rows coded neither resource nor capital (V7).
+      - name: status_code
+        description: Upper-cased. The annual files add CLOSED, which the status rule treats like the other non-final statuses.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["CONFIRMED", "LOCKED", "DRAFT", "SUBMITTED", "PROPOSED", "CLOSED"]
+      - name: amount_gbp
+        description: Pounds to the penny, from £ thousands.
+        data_tests:
+          - not_null
+
+  - name: stg_reference_pesa
+    description: >
+      One row per figure in the PESA and Public Spending Statistics workbooks the source list
+      selects (K24's targets), with the edition's release month and the value in pounds.
+    columns:
+      - name: release
+        description: The edition's release month from the source list, e.g. 2026-11.
+      - name: table_id
+        description: The sheet name, e.g. Table_2 (PSS) or Table_1_3 (PESA).
+      - name: section
+        description: The last label-only row above the figure, e.g. Resource DEL by departmental group.
+      - name: row_label
+        description: The row label exactly as published.
+      - name: department
+        description: row_label without a footnote marker such as (1) and without surrounding spaces.
+      - name: fy_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["outturn", "plans"]
+      - name: value
+        description: The cell text as stored. A dash is nil.
+      - name: value_gbp
+        description: The value in pounds, from the table's unit (£ million or £ billion). Null where the table states no unit.
