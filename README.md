@@ -74,7 +74,19 @@ npm run sources
 npm run dev
 ```
 
-`npm run build:strict` builds the static site into `site/build/` and fails on any query error. `uv run pytest` also builds it from a release made from the trimmed fixtures (skipped if `site/node_modules` is missing).
+`npm run build:strict` builds the static site into `site/build/` and fails on any query error. `uv run pytest` also builds it from a release made from the trimmed fixtures (skipped locally if `site/node_modules` is missing, but required in CI).
+
+## Continuous integration
+
+Every pull request runs `.github/workflows/ci.yml` ([ADR 0019](docs/decisions/0019-pull-request-ci.md)) on the trimmed fixtures only, so CI never downloads source data. It runs ruff, sqlfluff and pytest, and pytest covers the dbt build on the fixtures, the Deflate64 unzip path, release packaging (T5), the K-ID check (T6) and the Evidence site build. To run the same checks locally:
+
+```zsh
+uv run ruff check . && uv run ruff format --check .
+uv run sqlfluff lint dbt/models dbt/macros dbt/tests site/sources
+uv run pytest
+```
+
+The SQL style lives in `.sqlfluff`: DuckDB dialect, UPPERCASE keywords and functions, and qualified columns wherever a select reads more than one table.
 
 ## Planned stack
 

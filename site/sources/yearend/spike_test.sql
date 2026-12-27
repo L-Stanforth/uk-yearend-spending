@@ -11,8 +11,8 @@ WITH variants (variant, variant_order, variant_label) AS (
 
 SELECT
     spike.variant,
-    coalesce(variants.variant_order, 99) AS variant_order,
-    coalesce(variants.variant_label, spike.variant) AS variant_label,
+    COALESCE(variants.variant_order, 99) AS variant_order,
+    COALESCE(variants.variant_label, spike.variant) AS variant_label,
     spike.group_code,
     spike.gate_year_count,
     spike.gate_years,
@@ -37,5 +37,5 @@ SELECT
     spike.excess_jan,
     spike.excess_feb,
     spike.excess_mar
-FROM read_parquet('${release_dir}/warehouse__mart_spike_test.parquet') AS spike
+FROM READ_PARQUET('${release_dir}/warehouse__mart_spike_test.parquet') AS spike
 LEFT JOIN variants USING (variant)

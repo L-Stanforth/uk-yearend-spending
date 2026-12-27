@@ -9,10 +9,10 @@ WITH gaps AS (
     SELECT
         group_code,
         fy,
-        COUNT(*) AS cost_type_rows,
         {% for column in amount_columns %}
-        SUM(CASE WHEN cost_type = 'all' THEN {{ column }} ELSE -{{ column }} END) AS {{ column }}_gap,
+            SUM(CASE WHEN cost_type = 'all' THEN {{ column }} ELSE -{{ column }} END) AS {{ column }}_gap,
         {% endfor %}
+        COUNT(*) AS cost_type_rows
     FROM {{ ref('mart_phasing') }}
     WHERE control_budget = 'RDEL'
     GROUP BY
@@ -27,5 +27,5 @@ SELECT
 FROM gaps
 WHERE cost_type_rows <> 3
     {% for column in amount_columns %}
-    OR ABS({{ column }}_gap) > 1
+        OR ABS({{ column }}_gap) > 1
     {% endfor %}

@@ -48,7 +48,7 @@ slice_years AS (
         control_budget,
         cost_type,
         {% for month in month_columns %}
-        MAX(amount_final_gbp) FILTER (WHERE fiscal_month = {{ loop.index }}) AS {{ month }}_gbp,
+            MAX(amount_final_gbp) FILTER (WHERE fiscal_month = {{ loop.index }}) AS {{ month }}_gbp,
         {% endfor %}
         -- K02: null if any month from April to February is missing
         CASE
@@ -66,7 +66,7 @@ slice_years AS (
         -- K37: a group that filed its final months without a Period 0 has a Period 0 of zero,
         -- in a year whose final returns have Period 0 rows at all; otherwise K37 is null
         CASE
-            WHEN COUNT(amount_final_gbp) > 0 AND fy IN (SELECT fy FROM period_0_years)
+            WHEN COUNT(amount_final_gbp) > 0 AND fy IN (SELECT period_0_years.fy FROM period_0_years)
                 THEN COALESCE(MAX(amount_final_gbp) FILTER (WHERE fiscal_month = 0), 0)
         END AS period_0_gbp,
         MAX(amount_first_reported_gbp) FILTER (WHERE fiscal_month = 12) AS mar_first_reported_gbp,
@@ -89,7 +89,7 @@ index_floors AS (
         control_budget,
         cost_type,
         {% for month in month_columns %}
-        {{ month }}_gbp,
+            {{ month }}_gbp,
         {% endfor %}
         run_rate_gbp,
         run_rate_median_gbp,
@@ -119,7 +119,7 @@ march_indices AS (
         control_budget,
         cost_type,
         {% for month in month_columns %}
-        {{ month }}_gbp,
+            {{ month }}_gbp,
         {% endfor %}
         run_rate_gbp,
         run_rate_median_gbp,
@@ -142,6 +142,17 @@ march_indices AS (
                 THEN mar_first_reported_gbp / run_rate_first_reported_gbp
         END AS march_index_first_reported
     FROM index_floors
+),
+
+arrears AS (
+    SELECT
+        group_code,
+        fy,
+        BOOL_OR(is_arrears) AS is_arrears
+    FROM {{ ref('int_oscar_return_dept') }}
+    GROUP BY
+        group_code,
+        fy
 )
 
 SELECT
@@ -154,7 +165,7 @@ SELECT
     indices.fy IN ('2020-21', '2021-22') AS is_covid_regime,
     arrears.is_arrears,
     {% for month in month_columns %}
-    indices.{{ month }}_gbp,
+        indices.{{ month }}_gbp,
     {% endfor %}
     indices.run_rate_gbp,
     indices.run_rate_median_gbp,
@@ -173,7 +184,10 @@ SELECT
     -- K06: the denominator is |S(12)|, so a net-credit March keeps the sign of the revision
     indices.mar_gbp - indices.mar_first_reported_gbp AS march_revision_gbp,
     ABS(indices.mar_gbp) AS abs_mar_gbp,
-    (indices.mar_gbp - indices.mar_first_reported_gbp) / NULLIF(ABS(indices.mar_gbp), 0) AS march_revision_share,
+    (
+        (indices.mar_gbp - indices.mar_first_reported_gbp)
+        / NULLIF(ABS(indices.mar_gbp), 0)
+    ) AS march_revision_share,
     -- K33 / K33b: K32 - K31, held on the RDEL all row because it compares two rows
     CASE
         WHEN indices.control_budget = 'RDEL' AND indices.cost_type = 'all'
@@ -182,8 +196,10 @@ SELECT
     END AS non_pay_specific_march_excess,
     CASE
         WHEN indices.control_budget = 'RDEL' AND indices.cost_type = 'all'
-            THEN MAX(CASE WHEN indices.cost_type = 'non-pay' THEN indices.march_index_first_reported END) OVER group_year
-                - MAX(CASE WHEN indices.cost_type = 'pay' THEN indices.march_index_first_reported END) OVER group_year
+            THEN MAX(CASE WHEN indices.cost_type = 'non-pay' THEN indices.march_index_first_reported END)
+                    OVER group_year
+                - MAX(CASE WHEN indices.cost_type = 'pay' THEN indices.march_index_first_reported END)
+                    OVER group_year
     END AS non_pay_specific_march_excess_first_reported,
     -- K37: null when the denominator is <= 0, the same ratio rule
     indices.period_0_gbp,
@@ -196,16 +212,7 @@ FROM march_indices AS indices
 LEFT JOIN {{ ref('included_groups') }} AS included
     ON indices.fy = included.fy
     AND indices.group_code = included.group_code
-LEFT JOIN (
-    SELECT
-        group_code,
-        fy,
-        BOOL_OR(is_arrears) AS is_arrears
-    FROM {{ ref('int_oscar_return_dept') }}
-    GROUP BY
-        group_code,
-        fy
-) AS arrears
+LEFT JOIN arrears
     ON indices.fy = arrears.fy
     AND indices.group_code = arrears.group_code
 WINDOW group_year AS (PARTITION BY indices.group_code, indices.fy, indices.control_budget)

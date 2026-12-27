@@ -4,7 +4,10 @@ SELECT DISTINCT
     outturn.group_code,
     outturn.pesa_group_code
 FROM {{ ref('int_oscar_annual_outturn') }} AS outturn
-LEFT JOIN {{ ref('pesa_department_map') }} AS map
-    ON outturn.group_code = map.group_code
-    AND (map.oscar_pesa_group_code IS NULL OR outturn.pesa_group_code = map.oscar_pesa_group_code)
-WHERE map.group_code IS NULL
+LEFT JOIN {{ ref('pesa_department_map') }} AS department_map
+    ON outturn.group_code = department_map.group_code
+    AND (
+        department_map.oscar_pesa_group_code IS NULL
+        OR outturn.pesa_group_code = department_map.oscar_pesa_group_code
+    )
+WHERE department_map.group_code IS NULL

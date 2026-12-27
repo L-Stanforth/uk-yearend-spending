@@ -5,16 +5,16 @@ WITH names AS (
         fy,
         group_name,
         is_named_10,
-        group_name <> upper(group_name) AS is_mixed_case
-    FROM read_parquet('${release_dir}/warehouse__included_groups.parquet')
+        group_name <> UPPER(group_name) AS is_mixed_case
+    FROM READ_PARQUET('${release_dir}/warehouse__included_groups.parquet')
     WHERE is_included
 ),
 
 mixed_case AS (
     SELECT
         group_code,
-        upper(group_name) || ' (GROUP)' AS shouted_name,
-        max(group_name) AS group_name
+        UPPER(group_name) || ' (GROUP)' AS shouted_name,
+        MAX(group_name) AS group_name
     FROM names
     WHERE is_mixed_case
     GROUP BY ALL
@@ -26,7 +26,7 @@ SELECT
     names.is_named_10,
     CASE
         WHEN names.is_mixed_case THEN names.group_name
-        ELSE coalesce(mixed_case.group_name, replace(names.group_name, ' (GROUP)', ''))
+        ELSE COALESCE(mixed_case.group_name, REPLACE(names.group_name, ' (GROUP)', ''))
     END AS department
 FROM names
 LEFT JOIN mixed_case

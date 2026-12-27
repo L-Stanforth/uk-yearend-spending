@@ -13,10 +13,10 @@ SELECT
     file_id,
     row_number,
     -- Written 202526 here, as in the in-year files
-    left(YEAR_SHORT_NAME, 4) || '-' || right(YEAR_SHORT_NAME, 2) AS fy,
+    LEFT(YEAR_SHORT_NAME, 4) || '-' || RIGHT(YEAR_SHORT_NAME, 2) AS fy,
     VERSION_CODE AS version_code,
-    CAST(substr(MONTH_SHORT_NAME, 2) AS INTEGER) AS fiscal_month,
-    regexp_replace(DEPARTMENT_GROUP_CODE, '\.GROUP$', '') AS group_code,
+    CAST(SUBSTR(MONTH_SHORT_NAME, 2) AS INTEGER) AS fiscal_month,
+    REGEXP_REPLACE(DEPARTMENT_GROUP_CODE, '\.GROUP$', '') AS group_code,
     PESA_GROUP_CODE AS pesa_group_code,
     ORGANISATION_CODE AS organisation_code,
     COUNTER_ORGANISATION_CODE AS counter_organisation_code,
@@ -32,4 +32,4 @@ SELECT
     -- £ thousands as decimal text, rounded once to the penny as in stg_oscar
     CAST(CAST(AMOUNT AS DECIMAL(38, 20)) * 1000 AS DECIMAL(18, 2)) AS amount_gbp
 FROM {{ source('bronze', 'oscar2_annual_raw') }}
-WHERE file_id IN (SELECT file_id FROM selected_files)
+WHERE file_id IN (SELECT selected_files.file_id FROM selected_files)

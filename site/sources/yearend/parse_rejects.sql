@@ -10,4 +10,4 @@ SELECT
     rows_explained,
     rows_unexplained,
     reject_rate
-FROM read_parquet('${release_dir}/warehouse__mart_parse_rejects.parquet')
+FROM READ_PARQUET('${release_dir}/warehouse__mart_parse_rejects.parquet')

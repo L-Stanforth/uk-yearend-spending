@@ -8,8 +8,10 @@ WITH phasing AS (
         phasing.fy,
         BOOL_OR(phasing.is_covid_regime) AS is_covid_regime,
         BOOL_OR(phasing.is_arrears) AS is_arrears,
-        MAX(phasing.march_index_first_reported) FILTER (WHERE phasing.cost_type = 'pay') AS headline_pay_index,
-        MAX(phasing.march_index_first_reported) FILTER (WHERE phasing.cost_type = 'non-pay') AS headline_non_pay_index,
+        MAX(phasing.march_index_first_reported) FILTER (WHERE phasing.cost_type = 'pay')
+            AS headline_pay_index,
+        MAX(phasing.march_index_first_reported) FILTER (WHERE phasing.cost_type = 'non-pay')
+            AS headline_non_pay_index,
         MAX(phasing.march_index) FILTER (WHERE phasing.cost_type = 'pay') AS final_return_pay_index,
         MAX(phasing.march_index) FILTER (WHERE phasing.cost_type = 'non-pay') AS final_return_non_pay_index
     FROM {{ ref('mart_phasing') }} AS phasing
@@ -28,8 +30,14 @@ compared AS (
         spike.group_code IS NOT NULL AS is_in_spike_test,
         spike.pay_march_index,
         spike.non_pay_march_index,
-        CASE WHEN variants.variant = 'headline' THEN phasing.headline_pay_index ELSE phasing.final_return_pay_index END AS expected_pay_index,
-        CASE WHEN variants.variant = 'headline' THEN phasing.headline_non_pay_index ELSE phasing.final_return_non_pay_index END AS expected_non_pay_index,
+        CASE
+            WHEN variants.variant = 'headline' THEN phasing.headline_pay_index
+            ELSE phasing.final_return_pay_index
+        END AS expected_pay_index,
+        CASE
+            WHEN variants.variant = 'headline' THEN phasing.headline_non_pay_index
+            ELSE phasing.final_return_non_pay_index
+        END AS expected_non_pay_index,
         COALESCE(spike.gate_exclusion_reason = 'COVID regime', FALSE) AS is_covid_excluded,
         COALESCE(spike.gate_exclusion_reason = 'arrears', FALSE) AS is_arrears_excluded,
         phasing.is_covid_regime,

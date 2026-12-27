@@ -4,7 +4,7 @@ SELECT DISTINCT
     oscar.return_no
 FROM {{ ref('stg_oscar') }} AS oscar
 LEFT JOIN {{ ref('release_calendar') }} AS calendar
-    ON calendar.fy = oscar.fy
-    AND calendar.return_no = oscar.return_no
+    ON oscar.fy = calendar.fy
+    AND oscar.return_no = calendar.return_no
 WHERE oscar.version_kind = 'return'
     AND calendar.fy IS NULL

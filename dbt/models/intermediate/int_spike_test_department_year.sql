@@ -4,7 +4,9 @@
 -- department-years here (ADR 0006 section 4, ADR 0012); the others change where the values come from.
 {% set month_columns = ['apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec', 'jan', 'feb', 'mar'] %}
 
-WITH variants (variant, uses_final_return, pay_excludes_esa_p2, keeps_provision_utilisation, excludes_unclassified_income) AS (
+WITH variants (
+    variant, uses_final_return, pay_excludes_esa_p2, keeps_provision_utilisation, excludes_unclassified_income
+) AS (
     VALUES
         ('headline', FALSE, FALSE, FALSE, FALSE),
         ('without_dhsc_and_dfe', FALSE, FALSE, FALSE, FALSE),
@@ -47,7 +49,11 @@ variant_rows AS (
         AND outturn.control_budget = 'RDEL'
         AND outturn.fiscal_month BETWEEN 1 AND 12
         AND NOT (variants.variant = 'without_dhsc_and_dfe' AND outturn.group_code IN ('DOH033', 'DFE022'))
-        AND NOT (variants.variant = 'without_dft_2019_20' AND outturn.group_code = 'DFT004' AND outturn.fy = '2019-20')
+        AND NOT (
+            variants.variant = 'without_dft_2019_20'
+            AND outturn.group_code = 'DFT004'
+            AND outturn.fy = '2019-20'
+        )
 ),
 
 months AS (
@@ -74,10 +80,10 @@ department_years AS (
         group_code,
         fy,
         {% for month in month_columns %}
-        MAX(pay_gbp) FILTER (WHERE fiscal_month = {{ loop.index }}) AS pay_{{ month }}_gbp,
+            MAX(pay_gbp) FILTER (WHERE fiscal_month = {{ loop.index }}) AS pay_{{ month }}_gbp,
         {% endfor %}
         {% for month in month_columns %}
-        MAX(non_pay_gbp) FILTER (WHERE fiscal_month = {{ loop.index }}) AS non_pay_{{ month }}_gbp,
+            MAX(non_pay_gbp) FILTER (WHERE fiscal_month = {{ loop.index }}) AS non_pay_{{ month }}_gbp,
         {% endfor %}
         CASE
             WHEN COUNT(pay_gbp) FILTER (WHERE fiscal_month <= 11) = 11
@@ -124,6 +130,17 @@ indices AS (
     FROM department_years
 ),
 
+arrears AS (
+    SELECT
+        group_code,
+        fy,
+        BOOL_OR(is_arrears) AS is_arrears
+    FROM {{ ref('int_oscar_return_dept') }}
+    GROUP BY
+        group_code,
+        fy
+),
+
 -- Gate population (ADR 0006 section 4): non-COVID years with a usable first-reported March, minus
 -- arrears and null indices. The first reason that applies is kept.
 gate AS (
@@ -142,16 +159,7 @@ gate AS (
             WHEN indices.non_pay_march_index IS NULL THEN 'non-pay index null'
         END AS gate_exclusion_reason
     FROM indices
-    LEFT JOIN (
-        SELECT
-            group_code,
-            fy,
-            BOOL_OR(is_arrears) AS is_arrears
-        FROM {{ ref('int_oscar_return_dept') }}
-        GROUP BY
-            group_code,
-            fy
-    ) AS arrears
+    LEFT JOIN arrears
         ON indices.group_code = arrears.group_code
         AND indices.fy = arrears.fy
 )
@@ -161,10 +169,10 @@ SELECT
     department_years.group_code,
     department_years.fy,
     {% for month in month_columns %}
-    department_years.pay_{{ month }}_gbp,
+        department_years.pay_{{ month }}_gbp,
     {% endfor %}
     {% for month in month_columns %}
-    department_years.non_pay_{{ month }}_gbp,
+        department_years.non_pay_{{ month }}_gbp,
     {% endfor %}
     department_years.pay_run_rate_gbp,
     department_years.non_pay_run_rate_gbp,

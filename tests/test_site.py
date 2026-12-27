@@ -20,8 +20,9 @@ SITE_FILES = [
 ]
 NPM = shutil.which("npm")
 
+# On CI (GitHub sets CI=true) a missing toolchain fails the test instead of skipping it
 pytestmark = pytest.mark.skipif(
-    NPM is None or not (SITE / "node_modules").is_dir(),
+    not os.environ.get("CI") and (NPM is None or not (SITE / "node_modules").is_dir()),
     reason="needs npm on PATH and site/node_modules (run npm ci in site/)",
 )
 

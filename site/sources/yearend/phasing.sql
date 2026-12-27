@@ -33,7 +33,8 @@ SELECT
     CASE
         WHEN march_index IS NOT NULL THEN NULL
         WHEN run_rate_gbp IS NULL OR mar_gbp IS NULL THEN 'n/a: months missing'
-        WHEN cost_type <> 'all' AND (run_rate_gbp <= 0 OR mar_gbp > 0) THEN 'n/a: ' || cost_type || ' too small'
+        WHEN cost_type <> 'all' AND (run_rate_gbp <= 0 OR mar_gbp > 0)
+            THEN 'n/a: ' || cost_type || ' too small'
         WHEN mar_gbp <= 0 THEN 'n/a: net credit in March'
         ELSE 'n/a: run rate ≤ 0'
     END AS march_index_note,
@@ -46,5 +47,5 @@ SELECT
         WHEN mar_first_reported_gbp <= 0 THEN 'n/a: net credit in March'
         ELSE 'n/a: run rate ≤ 0'
     END AS march_index_first_reported_note
-FROM read_parquet('${release_dir}/warehouse__mart_phasing.parquet')
+FROM READ_PARQUET('${release_dir}/warehouse__mart_phasing.parquet')
 WHERE is_included

@@ -13,42 +13,42 @@ WITH oscar1_versions AS (
 )
 
 SELECT
-    file_id,
-    row_number,
-    source_era,
+    oscar.file_id,
+    oscar.row_number,
+    oscar.source_era,
     fy,
     version_code,
-    version_kind,
-    return_no,
-    month_name,
-    fiscal_month,
-    group_code,
-    bx_validation_group_code,
-    organisation_code,
-    organisation_name,
-    organisation_type_code,
-    counter_organisation_code,
-    segment_code,
-    control_budget_l0,
-    control_budget_l1,
-    control_budget,
-    economic_budget_code,
-    account_code,
-    economic_category_code,
-    pesa_economic_group_code,
-    esa_group_code,
-    status_code,
-    type_code,
-    data_id,
-    effective_at,
-    amount_gbp,
-    status_code NOT IN ('CONFIRMED', 'LOCKED') AS is_status_fallback
-FROM {{ ref('stg_oscar') }}
+    oscar.version_kind,
+    oscar.return_no,
+    oscar.month_name,
+    oscar.fiscal_month,
+    oscar.group_code,
+    oscar.bx_validation_group_code,
+    oscar.organisation_code,
+    oscar.organisation_name,
+    oscar.organisation_type_code,
+    oscar.counter_organisation_code,
+    oscar.segment_code,
+    oscar.control_budget_l0,
+    oscar.control_budget_l1,
+    oscar.control_budget,
+    oscar.economic_budget_code,
+    oscar.account_code,
+    oscar.economic_category_code,
+    oscar.pesa_economic_group_code,
+    oscar.esa_group_code,
+    oscar.status_code,
+    oscar.type_code,
+    oscar.data_id,
+    oscar.effective_at,
+    oscar.amount_gbp,
+    oscar.status_code NOT IN ('CONFIRMED', 'LOCKED') AS is_status_fallback
+FROM {{ ref('stg_oscar') }} AS oscar
 LEFT JOIN oscar1_versions USING (fy, version_code)
-WHERE source_era = 'oscar1'
-    OR is_in_oscar1 IS NULL
+WHERE oscar.source_era = 'oscar1'
+    OR oscar1_versions.is_in_oscar1 IS NULL
 QUALIFY
-    status_code IN ('CONFIRMED', 'LOCKED')
-    OR NOT BOOL_OR(status_code IN ('CONFIRMED', 'LOCKED')) OVER (
+    oscar.status_code IN ('CONFIRMED', 'LOCKED')
+    OR NOT BOOL_OR(oscar.status_code IN ('CONFIRMED', 'LOCKED')) OVER (
         PARTITION BY {{ oscar_status_key() }}
     )

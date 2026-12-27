@@ -23,7 +23,7 @@ final_return AS (
         ON resolved.fy = calendar.fy
         AND resolved.return_no = calendar.return_no
     WHERE calendar.is_final
-        AND resolved.fy IN (SELECT fy FROM seeded_years)
+        AND resolved.fy IN (SELECT seeded_years.fy FROM seeded_years)
 ),
 
 annual AS (
@@ -39,8 +39,8 @@ annual AS (
         account_code,
         amount_gbp
     FROM {{ ref('stg_oscar_annual') }}
-    WHERE fy IN (SELECT fy FROM seeded_years)
-        AND fy NOT IN (SELECT fy FROM final_return)
+    WHERE fy IN (SELECT seeded_years.fy FROM seeded_years)
+        AND fy NOT IN (SELECT final_return.fy FROM final_return)
     QUALIFY
         status_code IN ('CONFIRMED', 'LOCKED')
         OR NOT BOOL_OR(status_code IN ('CONFIRMED', 'LOCKED')) OVER (
@@ -54,9 +54,11 @@ oscar AS (
         oscar_rows.group_code,
         ANY_VALUE(oscar_rows.oscar_source) AS oscar_source,
         COALESCE(SUM(oscar_rows.amount_gbp) FILTER (
-            WHERE oscar_rows.control_budget = 'RDEL'
+            WHERE (
+                oscar_rows.control_budget = 'RDEL'
                 AND NOT flags.is_non_cash
                 AND NOT flags.is_provision_utilisation
+            )
         ), 0) AS oscar_rdel_pay_gbp,
         COALESCE(SUM(oscar_rows.amount_gbp) FILTER (
             WHERE oscar_rows.control_budget IN ('RDEL', 'AME')
@@ -89,25 +91,25 @@ oscar AS (
 )
 
 SELECT
-    accounts.group_code,
-    accounts.department,
-    accounts.fy,
+    pay_accounts.group_code,
+    pay_accounts.department,
+    pay_accounts.fy,
     oscar.oscar_source,
     oscar.oscar_rdel_pay_gbp,
-    accounts.staff_costs_gbp AS accounts_staff_costs_gbp,
-    oscar.oscar_rdel_pay_gbp / NULLIF(accounts.staff_costs_gbp, 0) AS k35_ratio,
+    pay_accounts.staff_costs_gbp AS accounts_staff_costs_gbp,
+    oscar.oscar_rdel_pay_gbp / NULLIF(pay_accounts.staff_costs_gbp, 0) AS k35_ratio,
     -- Compared without dividing, so a ratio of exactly 0.9 or 1.1 is inside
-    ABS(oscar.oscar_rdel_pay_gbp - accounts.staff_costs_gbp) <= 0.10 * ABS(accounts.staff_costs_gbp)
+    ABS(oscar.oscar_rdel_pay_gbp - pay_accounts.staff_costs_gbp) <= 0.10 * ABS(pay_accounts.staff_costs_gbp)
         AS is_within_tolerance,
     oscar.oscar_rdel_ame_pay_gbp,
-    accounts.expected_difference,
-    accounts.figure_as_printed,
-    accounts.unit,
-    accounts.source_title,
-    accounts.url,
-    accounts.pdf_page,
-    accounts.printed_page
-FROM {{ ref('pay_accounts_check') }} AS accounts
+    pay_accounts.expected_difference,
+    pay_accounts.figure_as_printed,
+    pay_accounts.unit,
+    pay_accounts.source_title,
+    pay_accounts.url,
+    pay_accounts.pdf_page,
+    pay_accounts.printed_page
+FROM {{ ref('pay_accounts_check') }} AS pay_accounts
 LEFT JOIN oscar
-    ON accounts.group_code = oscar.group_code
-    AND accounts.fy = oscar.fy
+    ON pay_accounts.group_code = oscar.group_code
+    AND pay_accounts.fy = oscar.fy

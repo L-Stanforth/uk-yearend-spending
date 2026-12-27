@@ -29,10 +29,10 @@ oscar1 AS (
         -- Plans and the R13 year-end adjustments sit in Period 0; April is fiscal month 1
         CASE
             WHEN MONTH_SHORT_NAME LIKE 'Period 0%' THEN 0
-            ELSE list_position(
-                ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'],
-                left(MONTH_SHORT_NAME, 3)
-            )
+            ELSE LIST_POSITION(
+                    ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'],
+                    LEFT(MONTH_SHORT_NAME, 3)
+                )
         END AS fiscal_month,
         CASE CONTROL_BUDGET_L0_LONG_NAME
             WHEN 'DEPARTMENTAL EXPENDITURE LIMITS' THEN 'DEL'
@@ -60,7 +60,7 @@ oscar1 AS (
         TYPE_CODE,
         DATA_ID
     FROM {{ source('bronze', 'oscar1_raw') }}
-    WHERE file_id IN (SELECT file_id FROM selected_files)
+    WHERE file_id IN (SELECT selected_files.file_id FROM selected_files)
 ),
 
 inyear AS (
@@ -69,12 +69,12 @@ inyear AS (
         row_number,
         'oscar2_inyear' AS source_era,
         -- Written 202122 here, 2021-22 in OSCAR I
-        left(YEAR_SHORT_NAME, 4) || '-' || right(YEAR_SHORT_NAME, 2) AS fy,
+        LEFT(YEAR_SHORT_NAME, 4) || '-' || RIGHT(YEAR_SHORT_NAME, 2) AS fy,
         -- The return number is only in the file name (R00); OSCAR I and the release calendar write R0
-        'R' || CAST(CAST(substr(return_code, 2) AS INTEGER) AS VARCHAR) AS version_code,
+        'R' || CAST(CAST(SUBSTR(return_code, 2) AS INTEGER) AS VARCHAR) AS version_code,
         MONTH_SHORT_NAME AS month_name,
         -- P01 to P12; there is no Period 0
-        CAST(substr(MONTH_SHORT_NAME, 2) AS INTEGER) AS fiscal_month,
+        CAST(SUBSTR(MONTH_SHORT_NAME, 2) AS INTEGER) AS fiscal_month,
         -- L1 holds what OSCAR I's L0 does (DEL), and L0 the admin and programme split
         CASE CONTROL_BUDGET_L1_LONG_NAME
             WHEN 'DEL' THEN 'DEL'
@@ -102,7 +102,7 @@ inyear AS (
         TYPE_CODE,
         DATA_ID
     FROM {{ source('bronze', 'oscar2_inyear_raw') }}
-    WHERE file_id IN (SELECT file_id FROM selected_files)
+    WHERE file_id IN (SELECT selected_files.file_id FROM selected_files)
 ),
 
 both_eras AS (
@@ -119,12 +119,12 @@ SELECT
     version_code,
     CASE
         WHEN version_code = 'PLANS' THEN 'plan'
-        WHEN regexp_full_match(version_code, 'R[0-9]+') THEN 'return'
+        WHEN REGEXP_FULL_MATCH(version_code, 'R[0-9]+') THEN 'return'
     END AS version_kind,
-    TRY_CAST(regexp_extract(version_code, '^R([0-9]+)$', 1) AS INTEGER) AS return_no,
+    TRY_CAST(REGEXP_EXTRACT(version_code, '^R([0-9]+)$', 1) AS INTEGER) AS return_no,
     month_name,
     fiscal_month,
-    regexp_replace(DEPARTMENT_GROUP_CODE, '\.GROUP$', '') AS group_code,
+    REGEXP_REPLACE(DEPARTMENT_GROUP_CODE, '\.GROUP$', '') AS group_code,
     BX_VALIDATION_GROUP_CODE AS bx_validation_group_code,
     ORGANISATION_CODE AS organisation_code,
     ORGANISATION_LONG_NAME AS organisation_name,

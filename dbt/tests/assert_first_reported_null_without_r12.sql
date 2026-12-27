@@ -15,7 +15,7 @@ SELECT
     control_budget,
     cost_type
 FROM {{ ref('mart_phasing') }}
-WHERE fy NOT IN (SELECT fy FROM years_with_first_reported)
+WHERE fy NOT IN (SELECT years_with_first_reported.fy FROM years_with_first_reported)
     AND (
         mar_first_reported_gbp IS NOT NULL
         OR run_rate_first_reported_gbp IS NOT NULL

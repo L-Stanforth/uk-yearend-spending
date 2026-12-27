@@ -19,7 +19,10 @@ WITH controllable AS (
         calendar.is_first_march_actual,
         flags.is_provision_utilisation,
         flags.esa_group_code = 'ESA-P2' AS is_esa_p2,
-        resolved.control_budget = 'RDEL' AND resolved.economic_budget_code IS DISTINCT FROM 'RESOURCE' AS is_unclassified_income,
+        (
+            resolved.control_budget = 'RDEL'
+            AND resolved.economic_budget_code IS DISTINCT FROM 'RESOURCE'
+        ) AS is_unclassified_income,
         resolved.amount_gbp
     FROM {{ ref('int_oscar_status_resolved') }} AS resolved
     INNER JOIN {{ ref('release_calendar') }} AS calendar
@@ -78,7 +81,8 @@ amounts AS (
         cost_type,
         fiscal_month,
         SUM(amount_gbp) FILTER (WHERE is_final AND NOT is_provision_utilisation) AS amount_final_gbp,
-        SUM(amount_gbp) FILTER (WHERE is_first_march_actual AND NOT is_provision_utilisation) AS amount_first_reported_gbp,
+        SUM(amount_gbp) FILTER (WHERE is_first_march_actual AND NOT is_provision_utilisation)
+            AS amount_first_reported_gbp,
         SUM(amount_gbp) FILTER (
             WHERE is_first_march_actual AND NOT is_provision_utilisation AND is_esa_p2
         ) AS amount_first_reported_esa_p2_gbp,
@@ -113,10 +117,12 @@ SELECT
         WHEN reported_months.is_in_first_reported THEN COALESCE(amounts.amount_first_reported_esa_p2_gbp, 0)
     END AS amount_first_reported_esa_p2_gbp,
     CASE
-        WHEN reported_months.is_in_first_reported THEN COALESCE(amounts.amount_first_reported_utilisation_gbp, 0)
+        WHEN reported_months.is_in_first_reported
+            THEN COALESCE(amounts.amount_first_reported_utilisation_gbp, 0)
     END AS amount_first_reported_utilisation_gbp,
     CASE
-        WHEN reported_months.is_in_first_reported THEN COALESCE(amounts.amount_first_reported_unclassified_income_gbp, 0)
+        WHEN reported_months.is_in_first_reported
+            THEN COALESCE(amounts.amount_first_reported_unclassified_income_gbp, 0)
     END AS amount_first_reported_unclassified_income_gbp
 FROM slices
 INNER JOIN reported_months

@@ -48,7 +48,7 @@ compared AS (
         COALESCE(SUM(amount_gbp) FILTER (WHERE source_era = 'oscar1'), 0) AS amount_oscar1_gbp,
         COALESCE(SUM(amount_gbp) FILTER (WHERE source_era = 'oscar2_inyear'), 0) AS amount_inyear_gbp
     FROM final_return
-    WHERE fy IN (SELECT fy FROM years_in_both_eras)
+    WHERE fy IN (SELECT years_in_both_eras.fy FROM years_in_both_eras)
     GROUP BY
         fy,
         group_code,
@@ -66,8 +66,10 @@ SELECT
     compared.amount_inyear_gbp,
     compared.amount_inyear_gbp - compared.amount_oscar1_gbp AS difference_gbp,
     GREATEST(50000000, 0.01 * ABS(compared.amount_oscar1_gbp)) AS tolerance_gbp,
-    ABS(compared.amount_inyear_gbp - compared.amount_oscar1_gbp)
-        <= GREATEST(50000000, 0.01 * ABS(compared.amount_oscar1_gbp)) AS is_within_tolerance
+    (
+        ABS(compared.amount_inyear_gbp - compared.amount_oscar1_gbp)
+        <= GREATEST(50000000, 0.01 * ABS(compared.amount_oscar1_gbp))
+    ) AS is_within_tolerance
 FROM compared
 LEFT JOIN {{ ref('included_groups') }} AS included
     ON compared.fy = included.fy

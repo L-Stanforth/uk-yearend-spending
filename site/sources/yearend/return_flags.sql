@@ -7,5 +7,5 @@ SELECT
     is_all_zero,
     is_null_return,
     is_arrears
-FROM read_parquet('${release_dir}/warehouse__int_oscar_return_dept.parquet')
+FROM READ_PARQUET('${release_dir}/warehouse__int_oscar_return_dept.parquet')
 WHERE is_null_return OR is_arrears

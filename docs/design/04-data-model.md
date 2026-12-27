@@ -183,10 +183,13 @@ The heaviest step is the one-off stream parse of OSCAR I. Its output persists in
 | Metric marts (dbt) | K24 reconciliation (latest release vs latest published outturn), unexplained breaches only | Data test, severity `warn` |
 | Metric marts (dbt) | Cash comparison shown only where K28 ≥ 50% | Custom test |
 | Seeds (dbt) | Top-50 sector review covers 100% (K26) | Data test |
+| Lint (CI) | ruff on Python; sqlfluff on every dbt and site SQL file, with rules set to the house style in `.sqlfluff` ([ADR 0019](../decisions/0019-pull-request-ci.md)) | CI step |
 | Release (CI) | **T5:** the packaging step fails if any table outside the allowlist of non-personal tables is included (no supplier names, no £25k line-level data). Every bronze table and warehouse relation must be classified in `release/allowlist.csv` (`publish`, `rebuild` for views, `never`), and the written folder is scanned against the manifest before it's renamed into place ([ADR 0017](../decisions/0017-release-packaging-and-kpi-check.md)) | Build test (`tests/test_release.py`) |
 | Docs (CI) | **T6:** after `dbt parse`, the K-IDs in model column `meta` match the catalogue in doc 03, both ways; catalogue IDs not built yet are listed in `NOT_YET_BUILT`, which fails while it holds a built ID ([ADR 0017](../decisions/0017-release-packaging-and-kpi-check.md)) | Script check (`uk_yearend_spending.kpi_meta`) |
 | Semantic layer (CI) | `mf validate-configs` passes; every ratio KPI in doc 03 has a metric; `mf query` results equal the mart columns on the fixtures | Script check |
-| Evidence (CI) | Site builds and every page's queries run on fixtures | Build test |
+| Evidence (CI) | Site builds and every page's queries run on fixtures; fails rather than skips in CI when Node or `site/node_modules` is missing | Build test (`tests/test_site.py`) |
+
+Every pull request runs these on the fixtures in one GitHub Actions job, `.github/workflows/ci.yml` ([ADR 0019](../decisions/0019-pull-request-ci.md)); the semantic layer row joins it in stage 2.
 
 **Test fixtures** (ADR 0004 D6): trimmed real £25k files covering every header, encoding and format variant, a trimmed OSCAR I extract (pipe text, including `TYPE_BUDEX`, Locked and lower/upper-case status rows), a trimmed forecast XLSX pair (to test the null rule and the calendar), a trimmed R11/R12/R13 set with an arrears department and an entirely Locked R13 department, and a trimmed ONS / GIAS sample for sector matching.
 

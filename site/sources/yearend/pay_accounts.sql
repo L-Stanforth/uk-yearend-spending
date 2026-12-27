@@ -14,4 +14,4 @@ SELECT
     url,
     pdf_page,
     printed_page
-FROM read_parquet('${release_dir}/warehouse__mart_pay_accounts.parquet')
+FROM READ_PARQUET('${release_dir}/warehouse__mart_pay_accounts.parquet')

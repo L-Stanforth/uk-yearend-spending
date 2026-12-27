@@ -15,4 +15,4 @@ SELECT
     tolerance_gbp::DOUBLE / 1e6 AS tolerance_m,
     is_within_tolerance,
     known_difference
-FROM read_parquet('${release_dir}/warehouse__mart_reconciliation.parquet')
+FROM READ_PARQUET('${release_dir}/warehouse__mart_reconciliation.parquet')

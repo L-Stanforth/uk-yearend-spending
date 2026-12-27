@@ -5,16 +5,16 @@
 -- as zero, so a department missing from OSCAR shows as a breach.
 WITH pesa AS (
     SELECT
-        tables.release,
-        tables.control_budget,
+        pesa_table_map.release,
+        pesa_table_map.control_budget,
         pesa.department,
         pesa.fy,
         pesa.value_gbp
     FROM {{ ref('stg_reference_pesa') }} AS pesa
-    INNER JOIN {{ ref('pesa_tables') }} AS tables
-        ON pesa.release = tables.release
-        AND pesa.table_id = tables.table_id
-        AND pesa.section = tables.section
+    INNER JOIN {{ ref('pesa_tables') }} AS pesa_table_map
+        ON pesa.release = pesa_table_map.release
+        AND pesa.table_id = pesa_table_map.table_id
+        AND pesa.section = pesa_table_map.section
     WHERE pesa.fy_status = 'outturn'
 ),
 
@@ -56,7 +56,7 @@ comparisons AS (
         fy,
         control_budget
     FROM pesa
-    WHERE department IN (SELECT department FROM mapped)
+    WHERE department IN (SELECT mapped.department FROM mapped)
     UNION
     SELECT
         publications.release,
@@ -76,7 +76,7 @@ named_10 AS (
 departments AS (
     SELECT
         mapped.department,
-        string_agg(DISTINCT mapped.group_code, '|' ORDER BY mapped.group_code) AS group_codes,
+        STRING_AGG(DISTINCT mapped.group_code, '|' ORDER BY mapped.group_code) AS group_codes,
         BOOL_OR(named_10.group_code IS NOT NULL) AS is_named_10
     FROM mapped
     LEFT JOIN named_10
@@ -112,7 +112,7 @@ compared AS (
         ON comparisons.department = oscar.department
         AND comparisons.fy = oscar.fy
         AND comparisons.control_budget = oscar.control_budget
-    WHERE comparisons.fy IN (SELECT fy FROM {{ ref('int_oscar_annual_outturn') }})
+    WHERE comparisons.fy IN (SELECT annual.fy FROM {{ ref('int_oscar_annual_outturn') }} AS annual)
 )
 
 SELECT
@@ -124,13 +124,16 @@ SELECT
     compared.is_named_10,
     compared.fy,
     compared.control_budget,
-    oscar_gbp,
-    oscar_unconfirmed_gbp,
-    pesa_gbp,
-    oscar_gbp - pesa_gbp AS difference_gbp,
-    CASE WHEN pesa_gbp <> 0 THEN 100 * (oscar_gbp - pesa_gbp) / ABS(pesa_gbp) END AS difference_pct,
-    tolerance_gbp,
-    ABS(oscar_gbp - pesa_gbp) <= tolerance_gbp AS is_within_tolerance,
+    compared.oscar_gbp,
+    compared.oscar_unconfirmed_gbp,
+    compared.pesa_gbp,
+    compared.oscar_gbp - compared.pesa_gbp AS difference_gbp,
+    CASE
+        WHEN compared.pesa_gbp <> 0
+            THEN 100 * (compared.oscar_gbp - compared.pesa_gbp) / ABS(compared.pesa_gbp)
+    END AS difference_pct,
+    compared.tolerance_gbp,
+    ABS(compared.oscar_gbp - compared.pesa_gbp) <= compared.tolerance_gbp AS is_within_tolerance,
     known.explanation AS known_difference
 FROM compared
 LEFT JOIN {{ ref('k24_known_differences') }} AS known
