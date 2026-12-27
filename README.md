@@ -65,6 +65,18 @@ Every metric column in the dbt models carries its KPI ID in `meta`. After `dbt p
 uv run python -m uk_yearend_spending.kpi_meta
 ```
 
+The dbt project also defines the KPIs as a [MetricFlow](https://docs.getdbt.com/docs/build/about-metricflow) semantic layer (`dbt/models/semantic/`, [ADR 0014](docs/decisions/0014-metricflow-semantic-layer.md), [ADR 0020](docs/decisions/0020-metricflow-metrics-and-parity-check.md)). Every ratio KPI is a ratio of the mart's own numerator and denominator, counted only where the mart's ratio is defined. Query it from `dbt/` after a build, for example the pay and non-pay March indices by year:
+
+```zsh
+uv run mf query --metrics pay_march_index,non_pay_march_index --group-by metric_time__day
+```
+
+This checks every KPI metric against its mart column, at the mart's grain and pooled by year:
+
+```zsh
+uv run python -m uk_yearend_spending.semantic
+```
+
 The public site is a [Legacy Evidence](https://legacy-docs.evidence.dev) project in `site/` ([ADR 0018](docs/decisions/0018-legacy-evidence-for-the-public-site.md)). It reads the pinned data release (`data-2026-11`, set in `site/package.json`) straight from its Parquet files. It needs Node.js; Evidence's usage telemetry is switched off in `site/evidence.settings.json`:
 
 ```zsh
@@ -78,7 +90,7 @@ npm run dev
 
 ## Continuous integration
 
-Every pull request runs `.github/workflows/ci.yml` ([ADR 0019](docs/decisions/0019-pull-request-ci.md)) on the trimmed fixtures only, so CI never downloads source data. It runs ruff, sqlfluff and pytest, and pytest covers the dbt build on the fixtures, the Deflate64 unzip path, release packaging (T5), the K-ID check (T6) and the Evidence site build. To run the same checks locally:
+Every pull request runs `.github/workflows/ci.yml` ([ADR 0019](docs/decisions/0019-pull-request-ci.md)) on the trimmed fixtures only, so CI never downloads source data. It runs ruff, sqlfluff and pytest, and pytest covers the dbt build on the fixtures, the Deflate64 unzip path, release packaging (T5), the K-ID check (T6), the MetricFlow parity check and the Evidence site build. To run the same checks locally:
 
 ```zsh
 uv run ruff check . && uv run ruff format --check .

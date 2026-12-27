@@ -20,6 +20,7 @@ class FixtureWarehouse:
 
     bronze: Path
     warehouse: Path
+    target: Path
     dbt_success: bool
     loaded: LoadResult
     loaded_2021_22: LoadResult
@@ -115,6 +116,7 @@ def fixture_warehouse(tmp_path_factory: pytest.TempPathFactory) -> FixtureWareho
     return FixtureWarehouse(
         bronze=bronze,
         warehouse=warehouse,
+        target=tmp_path / "target",
         dbt_success=result.success,
         loaded=loaded,
         loaded_2021_22=loaded_2021_22,

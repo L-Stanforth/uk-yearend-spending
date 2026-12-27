@@ -1,0 +1,338 @@
+# MetricFlow semantic layer over the metric marts (ADR 0014, ADR 0020). Metric logic stays in the
+# marts: every ratio here is the ratio of the mart's own numerator and denominator, and each
+# measure counts only rows where the mart's ratio is defined, so the mart's null rules hold here
+# too and a pooled ratio is a ratio of sums over valid rows. Each KPI metric's meta states, apart
+# from the MetricFlow definition, the mart column it must equal at the mart's grain, the rows it
+# covers and, for a ratio, the mart's numerator and denominator; uk_yearend_spending.semantic
+# checks the metric against them at the mart's grain and pooled by FY.
+
+models:
+  - name: metricflow_time_spine
+    description: One row per day from 1 April 2016 to 31 March 2027, the time spine MetricFlow needs.
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        granularity: day
+
+semantic_models:
+  - name: phasing
+    description: mart_phasing, one row per departmental group, control budget, cost type and FY.
+    model: ref('mart_phasing')
+    defaults:
+      agg_time_dimension: fy_start
+    entities:
+      - name: phasing_row
+        type: primary
+        expr: "group_code || '|' || fy || '|' || control_budget || '|' || cost_type"
+    dimensions:
+      # MetricFlow's time dimensions are calendar dates, so a financial year is its 1 April
+      - name: fy_start
+        type: time
+        expr: "CAST(LEFT(fy, 4) || '-04-01' AS DATE)"
+        type_params:
+          time_granularity: day
+      - name: fy
+        type: categorical
+      - name: group_code
+        type: categorical
+      - name: control_budget
+        type: categorical
+      - name: cost_type
+        type: categorical
+      - name: is_included
+        type: categorical
+      - name: is_named_10
+        type: categorical
+      - name: is_covid_regime
+        type: categorical
+      - name: is_arrears
+        type: categorical
+    measures:
+      - name: march_excess_gbp
+        agg: sum
+      - name: march_index_numerator_gbp
+        agg: sum
+        expr: "CASE WHEN march_index IS NOT NULL THEN mar_gbp END"
+      - name: march_index_denominator_gbp
+        agg: sum
+        expr: "CASE WHEN march_index IS NOT NULL THEN run_rate_gbp END"
+      - name: march_index_first_reported_numerator_gbp
+        agg: sum
+        expr: "CASE WHEN march_index_first_reported IS NOT NULL THEN mar_first_reported_gbp END"
+      - name: march_index_first_reported_denominator_gbp
+        agg: sum
+        expr: "CASE WHEN march_index_first_reported IS NOT NULL THEN run_rate_first_reported_gbp END"
+      - name: march_share_numerator_gbp
+        agg: sum
+        expr: "CASE WHEN march_share IS NOT NULL THEN mar_gbp END"
+      - name: march_share_denominator_gbp
+        agg: sum
+        expr: "CASE WHEN march_share IS NOT NULL THEN apr_to_mar_gbp END"
+      - name: march_revision_numerator_gbp
+        agg: sum
+        expr: "CASE WHEN march_revision_share IS NOT NULL THEN march_revision_gbp END"
+      - name: march_revision_denominator_gbp
+        agg: sum
+        expr: "CASE WHEN march_revision_share IS NOT NULL THEN abs_mar_gbp END"
+      - name: period_0_numerator_gbp
+        agg: sum
+        expr: "CASE WHEN period_0_share IS NOT NULL THEN period_0_gbp END"
+      - name: period_0_denominator_gbp
+        agg: sum
+        expr: "CASE WHEN period_0_share IS NOT NULL THEN apr_to_mar_and_period_0_gbp END"
+
+  - name: pay_accounts
+    description: mart_pay_accounts, one row per named department and seeded FY.
+    model: ref('mart_pay_accounts')
+    defaults:
+      agg_time_dimension: fy_start
+    entities:
+      - name: pay_accounts_row
+        type: primary
+        expr: "group_code || '|' || fy"
+    dimensions:
+      - name: fy_start
+        type: time
+        expr: "CAST(LEFT(fy, 4) || '-04-01' AS DATE)"
+        type_params:
+          time_granularity: day
+      - name: fy
+        type: categorical
+      - name: group_code
+        type: categorical
+      - name: department
+        type: categorical
+    measures:
+      - name: pay_accounts_numerator_gbp
+        agg: sum
+        expr: "CASE WHEN k35_ratio IS NOT NULL THEN oscar_rdel_pay_gbp END"
+      - name: pay_accounts_denominator_gbp
+        agg: sum
+        expr: "CASE WHEN k35_ratio IS NOT NULL THEN accounts_staff_costs_gbp END"
+
+metrics:
+  # Numerators and denominators. A phasing row is one of three cost types, so every phasing
+  # metric below filters on cost_type: summing across them would count the slice three times.
+  - name: march_index_numerator_gbp
+    label: March, where the March index is defined (£)
+    type: simple
+    type_params:
+      measure: march_index_numerator_gbp
+  - name: march_index_denominator_gbp
+    label: Run rate, where the March index is defined (£)
+    type: simple
+    type_params:
+      measure: march_index_denominator_gbp
+  - name: march_index_first_reported_numerator_gbp
+    label: First-reported March, where its index is defined (£)
+    type: simple
+    type_params:
+      measure: march_index_first_reported_numerator_gbp
+  - name: march_index_first_reported_denominator_gbp
+    label: First-reported run rate, where its index is defined (£)
+    type: simple
+    type_params:
+      measure: march_index_first_reported_denominator_gbp
+  - name: march_share_numerator_gbp
+    label: March, where the March share is defined (£)
+    type: simple
+    type_params:
+      measure: march_share_numerator_gbp
+  - name: march_share_denominator_gbp
+    label: April to March, where the March share is defined (£)
+    type: simple
+    type_params:
+      measure: march_share_denominator_gbp
+  - name: march_revision_numerator_gbp
+    label: March revision, final minus first-reported (£)
+    type: simple
+    type_params:
+      measure: march_revision_numerator_gbp
+  - name: march_revision_denominator_gbp
+    label: Absolute final March (£)
+    type: simple
+    type_params:
+      measure: march_revision_denominator_gbp
+  - name: period_0_numerator_gbp
+    label: Period 0, where its share is defined (£)
+    type: simple
+    type_params:
+      measure: period_0_numerator_gbp
+  - name: period_0_denominator_gbp
+    label: April to March plus Period 0, where its share is defined (£)
+    type: simple
+    type_params:
+      measure: period_0_denominator_gbp
+  - name: pay_accounts_numerator_gbp
+    label: OSCAR RDEL pay, where the K35 ratio is defined (£)
+    type: simple
+    type_params:
+      measure: pay_accounts_numerator_gbp
+  - name: pay_accounts_denominator_gbp
+    label: Staff costs in the annual report and accounts (£)
+    type: simple
+    type_params:
+      measure: pay_accounts_denominator_gbp
+
+  # KPIs
+  - name: march_excess_gbp
+    label: March excess over run rate (K04, £)
+    type: simple
+    type_params:
+      measure: march_excess_gbp
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    config:
+      meta:
+        kpi: K04
+        model: mart_phasing
+        column: march_excess_gbp
+        rows: "cost_type = 'all'"
+  - name: march_index
+    label: March index (K03)
+    type: ratio
+    type_params:
+      numerator: march_index_numerator_gbp
+      denominator: march_index_denominator_gbp
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    config:
+      meta:
+        kpi: K03
+        model: mart_phasing
+        column: march_index
+        numerator: mar_gbp
+        denominator: run_rate_gbp
+        rows: "cost_type = 'all'"
+  - name: march_index_first_reported
+    label: First-reported March index (K03b)
+    type: ratio
+    type_params:
+      numerator: march_index_first_reported_numerator_gbp
+      denominator: march_index_first_reported_denominator_gbp
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    config:
+      meta:
+        kpi: K03b
+        model: mart_phasing
+        column: march_index_first_reported
+        numerator: mar_first_reported_gbp
+        denominator: run_rate_first_reported_gbp
+        rows: "cost_type = 'all'"
+  - name: pay_march_index
+    label: Pay March index (K31)
+    type: ratio
+    type_params:
+      numerator: march_index_numerator_gbp
+      denominator: march_index_denominator_gbp
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'pay'"
+    config:
+      meta:
+        kpi: K31
+        model: mart_phasing
+        column: march_index
+        numerator: mar_gbp
+        denominator: run_rate_gbp
+        rows: "cost_type = 'pay'"
+  - name: pay_march_index_first_reported
+    label: First-reported pay March index (K31b)
+    type: ratio
+    type_params:
+      numerator: march_index_first_reported_numerator_gbp
+      denominator: march_index_first_reported_denominator_gbp
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'pay'"
+    config:
+      meta:
+        kpi: K31b
+        model: mart_phasing
+        column: march_index_first_reported
+        numerator: mar_first_reported_gbp
+        denominator: run_rate_first_reported_gbp
+        rows: "cost_type = 'pay'"
+  - name: non_pay_march_index
+    label: Non-pay March index (K32)
+    type: ratio
+    type_params:
+      numerator: march_index_numerator_gbp
+      denominator: march_index_denominator_gbp
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'non-pay'"
+    config:
+      meta:
+        kpi: K32
+        model: mart_phasing
+        column: march_index
+        numerator: mar_gbp
+        denominator: run_rate_gbp
+        rows: "cost_type = 'non-pay'"
+  - name: non_pay_march_index_first_reported
+    label: First-reported non-pay March index (K32b)
+    type: ratio
+    type_params:
+      numerator: march_index_first_reported_numerator_gbp
+      denominator: march_index_first_reported_denominator_gbp
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'non-pay'"
+    config:
+      meta:
+        kpi: K32b
+        model: mart_phasing
+        column: march_index_first_reported
+        numerator: mar_first_reported_gbp
+        denominator: run_rate_first_reported_gbp
+        rows: "cost_type = 'non-pay'"
+  - name: march_share
+    label: March share of the year (K05)
+    type: ratio
+    type_params:
+      numerator: march_share_numerator_gbp
+      denominator: march_share_denominator_gbp
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    config:
+      meta:
+        kpi: K05
+        model: mart_phasing
+        column: march_share
+        numerator: mar_gbp
+        denominator: apr_to_mar_gbp
+        rows: "cost_type = 'all'"
+  - name: march_revision_share
+    label: March revision share (K06)
+    type: ratio
+    type_params:
+      numerator: march_revision_numerator_gbp
+      denominator: march_revision_denominator_gbp
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    config:
+      meta:
+        kpi: K06
+        model: mart_phasing
+        column: march_revision_share
+        numerator: march_revision_gbp
+        denominator: abs_mar_gbp
+        rows: "cost_type = 'all'"
+  - name: period_0_share
+    label: Period 0 share of the year (K37)
+    type: ratio
+    type_params:
+      numerator: period_0_numerator_gbp
+      denominator: period_0_denominator_gbp
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    config:
+      meta:
+        kpi: K37
+        model: mart_phasing
+        column: period_0_share
+        numerator: period_0_gbp
+        denominator: apr_to_mar_and_period_0_gbp
+        rows: "cost_type = 'all'"
+  - name: pay_accounts_ratio
+    label: OSCAR pay vs annual accounts (K35)
+    type: ratio
+    type_params:
+      numerator: pay_accounts_numerator_gbp
+      denominator: pay_accounts_denominator_gbp
+    config:
+      meta:
+        kpi: K35
+        model: mart_pay_accounts
+        column: k35_ratio
+        numerator: oscar_rdel_pay_gbp
+        denominator: accounts_staff_costs_gbp
