@@ -1,0 +1,35 @@
+layer,name,decision,note
+bronze,oscar1_raw,publish,OSCAR I extract rows
+bronze,oscar2_annual_raw,publish,OSCAR II annual outturn rows
+bronze,oscar2_inyear_raw,publish,OSCAR II in-year return rows
+bronze,reference_pesa_raw,publish,PESA outturn tables
+bronze,rejects,publish,OSCAR rows whose field count didn't match the header
+bronze,source_file,publish,one manifest row per loaded file
+bronze,spend_line_raw,never,"supplier-level or £25k line-level, ADR 0007"
+bronze,spend_reject,never,"supplier-level or £25k line-level, ADR 0007"
+warehouse,account_flags,publish,dbt seed
+warehouse,explained_rejects,publish,dbt seed
+warehouse,included_groups,publish,dbt seed
+warehouse,k24_known_differences,publish,dbt seed
+warehouse,pay_accounts_check,publish,dbt seed
+warehouse,pesa_department_map,publish,dbt seed
+warehouse,pesa_tables,publish,dbt seed
+warehouse,release_calendar,publish,dbt seed
+warehouse,stg_oscar,rebuild,dbt view over bronze
+warehouse,stg_oscar_annual,rebuild,dbt view over bronze
+warehouse,stg_reference_pesa,rebuild,dbt view over bronze
+warehouse,int_oscar_annual_outturn,publish,dbt intermediate model
+warehouse,int_oscar_era_cross_check,publish,dbt intermediate model
+warehouse,int_oscar_month_outturn,publish,dbt intermediate model
+warehouse,int_oscar_return_dept,publish,dbt intermediate model
+warehouse,int_oscar_status_resolved,publish,dbt intermediate model
+warehouse,int_spike_test_department_year,publish,dbt intermediate model
+warehouse,mart_parse_rejects,publish,metric mart (K27)
+warehouse,mart_pay_accounts,publish,metric mart (K35)
+warehouse,mart_phasing,publish,metric mart
+warehouse,mart_reconciliation,publish,metric mart (K24)
+warehouse,mart_spike_test,publish,metric mart
+warehouse,spend_line_raw,never,"supplier-level or £25k line-level, ADR 0007"
+warehouse,stg_spend_line,never,"supplier-level or £25k line-level, ADR 0007"
+warehouse,dim_supplier,never,"supplier-level or £25k line-level, ADR 0007"
+warehouse,fct_spend_line,never,"supplier-level or £25k line-level, ADR 0007"

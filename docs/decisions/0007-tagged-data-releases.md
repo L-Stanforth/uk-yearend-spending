@@ -1,6 +1,6 @@
 # 0007. Tagged data releases instead of a monthly refresh (until stage 3)
 
-Date: 21/12/2026. Status: accepted. Amends [ADR 0004](0004-tooling-and-semantic-layer.md) D5. Decided in the Phase 1 engineering re-review (findings A1, O4 and O5, answered 21/12/2026).
+Date: 21/12/2026. Status: accepted. Amends [ADR 0004](0004-tooling-and-semantic-layer.md) D5. Amended by [ADR 0017](0017-release-packaging-and-kpi-check.md) (how a release is packaged; views are rebuilt, not shipped). Decided in the Phase 1 engineering re-review (findings A1, O4 and O5, answered 21/12/2026).
 
 ## Context
 ADR 0004 D5 chose a small Python CLI run by a **monthly** scheduled GitHub Action to refresh the data and redeploy the site. The engineering re-review found two problems with that.

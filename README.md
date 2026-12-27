@@ -51,6 +51,20 @@ The seeds in `dbt/seeds/` (the release calendar, account flags and included grou
 uv run python scripts/build_seeds.py
 ```
 
+Built data is published as a tagged data release ([ADR 0007](docs/decisions/0007-tagged-data-releases.md), [ADR 0017](docs/decisions/0017-release-packaging-and-kpi-check.md)). After `dbt build` passes, package it from the repo root:
+
+```zsh
+uv run python -m uk_yearend_spending.release --tag data-2026-11
+```
+
+That writes `data/release/<tag>/`: one flat folder of Parquet files and a `manifest.csv` with each file's rows, size and sha256, ready to upload as GitHub Release assets. Every bronze table and dbt relation must be listed in `release/allowlist.csv` as `publish`, `rebuild` or `never`, or the build stops (test T5), so nothing with supplier names or £25k line-level data can ship by accident. An existing tag is never overwritten.
+
+Every metric column in the dbt models carries its KPI ID in `meta`. After `dbt parse`, this checks the IDs against the catalogue in [doc 03](docs/design/03-kpi-definitions.md), both ways (test T6):
+
+```zsh
+uv run python -m uk_yearend_spending.kpi_meta
+```
+
 ## Planned stack
 
 Python (uv, httpx) for ingestion, DuckDB and Parquet for storage, dbt for transformations, tests and the metric layer, an Evidence.dev site on GitHub Pages, and a MetricFlow semantic layer in the dbt project. GitHub Actions for CI. Everything is free and runs locally.
