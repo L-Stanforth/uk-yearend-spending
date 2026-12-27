@@ -15,6 +15,7 @@ warehouse,pay_accounts_check,publish,dbt seed
 warehouse,pesa_department_map,publish,dbt seed
 warehouse,pesa_tables,publish,dbt seed
 warehouse,release_calendar,publish,dbt seed
+warehouse,supplementary_estimates,publish,dbt seed
 warehouse,stg_oscar,rebuild,dbt view over bronze
 warehouse,stg_oscar_annual,rebuild,dbt view over bronze
 warehouse,stg_reference_pesa,rebuild,dbt view over bronze
@@ -23,6 +24,7 @@ warehouse,int_oscar_annual_outturn,publish,dbt intermediate model
 warehouse,int_oscar_era_cross_check,publish,dbt intermediate model
 warehouse,int_oscar_month_outturn,publish,dbt intermediate model
 warehouse,int_oscar_return_dept,publish,dbt intermediate model
+warehouse,int_oscar_return_implausible,publish,dbt intermediate model
 warehouse,int_oscar_status_resolved,publish,dbt intermediate model
 warehouse,int_spike_test_department_year,publish,dbt intermediate model
 warehouse,mart_parse_rejects,publish,metric mart (K27)

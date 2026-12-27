@@ -151,7 +151,7 @@ Reported with: the outcome without DHSC and DfE (their pay may not include NHS t
 
 ### Q2: Budget vs actual (FY 2016-17 – 2021-22, plus any seeded years)
 
-**K09 Final plan.** OSCAR I Version = `PLANS`, status per section 1, control totals RDEL excl. depreciation and CDEL, as at **Supplementary Estimates** (the latest effective date on or before the Supplementary Estimates date for that year). **Includes** the `TYPE_BUDEX` records, which reduce the plan by the carry-forward taken. For seeded years (if built), the value comes from the cited plans seed.
+**K09 Final plan.** OSCAR I Version = `PLANS`, status per section 1, control totals RDEL excl. depreciation and CDEL, as at **Supplementary Estimates** (the latest effective date on or before the Supplementary Estimates publication date for that year, from the `supplementary_estimates` seed). **Includes** the `TYPE_BUDEX` records, which reduce the plan by the carry-forward taken. For seeded years (if built), the value comes from the cited plans seed.
 
 **K10 Outturn.** Version = `R13` from the **same OSCAR I extract** as K09: the year's first extract, so plan and outturn share the same department boundaries (V7).
 
@@ -168,9 +168,9 @@ This shows how much of the allowed carry-forward a department used, and how much
 
 ### Q3: Forecast accuracy
 
-**Release calendar (V4).** A seed maps each forecast return (per year and era) to the number of months of outturn it contains, from HM Treasury's guide (the June return holds 2 months of outturn, then one more each month). Arrears department-years are derived from the data (R12 March = R11 March), not seeded. The **horizon** `h(r) = 12 − months of outturn`. `r_SE` is the last return before the Supplementary Estimates deadline. All of it is validated against the data in the build.
+**Release calendar (V4).** A seed maps each forecast return (per year and era) to the number of months of outturn it contains, from HM Treasury's guide (the June return holds 2 months of outturn, then one more each month). Arrears department-years are derived from the data (R12 March = R11 March), not seeded. The **horizon** `h(r) = 12 − months of outturn`. `r_SE` is the last return before the Supplementary Estimates deadline: R8, the December return, in every year ([ADR 0021](../decisions/0021-r-se-and-supplementary-estimates-dates.md)). All of it is validated against the data in the build.
 
-**K14 Forecast full-year spend.** `F(r) = Σ` controllable spend over months 1–12 in return *r*. Null under the missing-return rule.
+**K14 Forecast full-year spend.** `F(r) = Σ` controllable spend over months 1–12 in return *r*. Null under the missing-return rule, and for a forecast return (R0–R11) whose full-year total is more than 10× or under a tenth of both returns it's compared with, with at least £100m among them: a data-entry error, not a forecast ([ADR 0022](../decisions/0022-implausible-forecast-returns.md)).
 
 **K15 Forecast error.** `E(r) = (F(r) − A) / A`, where `A = F(final return)` = Σ final-return months 1–12 (ADR 0003 C3). Negative = under-forecast. Absolute error `|E(r)|`.
 
@@ -216,6 +216,7 @@ This shows how much of the allowed carry-forward a department used, and how much
 | — | Status fallback use | OSCAR rows taken from Submitted/Draft because no Confirmed/Locked row existed | Listed, expected rare |
 | K35 | Pay vs accounts | OSCAR group RDEL staff costs (final, annual) ÷ staff costs in the departmental group's annual report and accounts, seeded for 2018-19 and 2023-24 (the bottom line of the group's audited staff costs table; 2023-24 from the annual file, on current boundaries) | ±10%, severity warn. Department-years with a measured expected difference are listed, not tested: DfE (academies outside its accounts) and DfT 2018-19 (Network Rail's pay in AME). DHSC is tested ([ADR 0016](../decisions/0016-pay-vs-accounts-check.md)) |
 | — | Null returns | Department × in-year return combinations nulled by the missing-return rule | Listed |
+| — | Implausible returns | Department × forecast return × control total combinations nulled by the implausible-return rule (13 in the November 2026 data; [ADR 0022](../decisions/0022-implausible-forecast-returns.md)) | Listed |
 | — | Arrears department-years | Department-years whose March wasn't yet actual in R12 (first-reported metrics null) | Listed |
 
 ## 5. Method choices
@@ -224,7 +225,7 @@ Accepted in [ADR 0003](../decisions/0003-kpi-method-choices.md): C2 (mean run ra
 
 ## 6. To verify during the build
 
-- The release calendar: return Rn holds actuals for months 1–n (HM Treasury's period-version workbook, confirmed 21/12/2026). Still to check per year: `r_SE` and department arrears.
+- The release calendar: return Rn holds actuals for months 1–n (HM Treasury's period-version workbook, confirmed 21/12/2026). Department arrears are derived per year; `r_SE` is checked per year against the carry-forward records (ADR 0021).
 - That OSCAR I extracts for 2016-17 – 2018-19 hold a usable R12 (2019-20 holds R0–R13; 2016-17 was seen with R8–R13).
 - Which forecast returns exist each year (OSCAR I from 2016-17; in-year files 2021-22 – 2025-26).
 - A published table of final plans for 2022-23 – 2025-26 (Supplementary Estimates or PESA). If none is reliable, Q2 stays at 2016-17 – 2021-22.

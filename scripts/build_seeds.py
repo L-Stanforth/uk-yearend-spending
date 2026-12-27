@@ -89,7 +89,11 @@ log = logging.getLogger(__name__)
 
 
 def release_calendar() -> list[dict]:
-    """One row per FY x return R0-R13. R12 is the first with March as an actual; R13 is final."""
+    """One row per FY x return R0-R13. R12 is the first with March as an actual; R13 is final.
+
+    r_SE is R8, the December return: the last one submitted before the January
+    Supplementary Estimates cut-off in every year that dates its returns (ADR 0021).
+    """
     return [
         {
             "fy": f"{year}-{(year + 1) % 100:02d}",
@@ -98,7 +102,7 @@ def release_calendar() -> list[dict]:
             "months_outturn": min(n, 12),
             "is_first_march_actual": n == 12,
             "is_final": n == 13,
-            "is_r_se": None,
+            "is_r_se": n == 8,
         }
         for year in range(FIRST_FY, LAST_FY + 1)
         for n in range(14)

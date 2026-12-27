@@ -121,6 +121,12 @@ Measured, from HM Treasury's [OSCAR annual release November 2026](https://www.go
 - **Format (measured, 24/12/2026):** the November workbook has 10 sheets (Table_1 to Table_7, Table_8_(a) to (c)); PESA's Chapter 1 has 16 (Table_1_1 to Table_1_14, with 1.13 split in three). Each sheet has its title in A1 and its unit at the end of row 2 (£ million; Table 8 £ billion; Table_7 states none). Years run across row 4, with outturn or plans in row 5. Section headings are label-only rows, footnotes sit at the bottom, and only titles and footnotes are merged. Labels keep footnote markers ("Scottish Government (1)") and trailing spaces; a dash means nil. PESA's Table 1.3 repeats its department labels in a DEL and an AME section.
 - **Boundaries:** Resource DEL is shown as one total, because the depreciation ringfence moved to resource AME (footnote 1). The published outturn counts only Confirmed and Locked returns and leaves out DEL income rows coded neither resource nor capital (Home Office visa income), so K24 builds OSCAR's side the same way ([ADR 0015](../decisions/0015-reconciliation-rules.md)). The OSCAR 2024-25 annual file has no Scottish Government outturn beyond its `TYPE_BRC` rows.
 
+## Reference source: Supplementary Estimates (HM Treasury)
+
+- **What it is (measured, 27/12/2026, via the GOV.UK Search and Content APIs):** each February HM Treasury publishes the year's Supplementary Estimates, the last change Parliament votes to each department's budget before year end ([Supplementary Estimates 2021-22](https://www.gov.uk/government/publications/supplementary-estimates-2021-22), for example). It's the point at which a department must declare any Budget Exchange carry-forward.
+- **What I use:** only the publication date (`first_published_at`) for each plan year, 2016-17 to 2021-22, in the `supplementary_estimates` seed: 09/02/2017, 07/02/2018, 11/02/2019, 12/02/2020, 22/02/2021 and 22/02/2022. K09 takes the plan as at that date. None of the documents' figures are used.
+- **What the data shows:** OSCAR I's carry-forward (`TYPE_BUDEX`) plan records are dated in mid to late January, before each publication date, and the December return (R8) is the last return submitted before them. That makes R8 the `r_SE` return ([ADR 0021](../decisions/0021-r-se-and-supplementary-estimates-dates.md)).
+
 ## Context sources
 
 - **Why departments might rush: Budget Exchange.** Departments can carry a forecast underspend into the next year, but only within a limit set by department size (measured, from [Consolidated Budgeting Guidance 2025-26](https://www.gov.uk/government/publications/consolidated-budgeting-guidance-2025-to-2026/consolidated-budgeting-guidance-2025-26)):
@@ -137,7 +143,7 @@ Measured, from HM Treasury's [OSCAR annual release November 2026](https://www.go
 
 ## Licence and terms
 
-- All sources, PESA and Public Spending Statistics included: **Open Government Licence v3.0**. The README must carry the attribution statement "Contains public sector information licensed under the Open Government Licence v3.0."
+- All sources, PESA, Public Spending Statistics and the Supplementary Estimates included: **Open Government Licence v3.0**. The README must carry the attribution statement "Contains public sector information licensed under the Open Government Licence v3.0."
 - GOV.UK Search and Content APIs: public, no key. I didn't find a published rate limit (to verify). Ingestion will make one request at a time, with a short delay and a generic User-Agent.
 - No scraping of HTML pages is needed. File discovery goes through the APIs, and downloads come from `assets.publishing.service.gov.uk`.
 
