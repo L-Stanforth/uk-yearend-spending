@@ -1,0 +1,583 @@
+fy,group_code,group_name,bx_validation_group,is_included,is_named_10,exclusion_reason
+2016-17,AFS902,Armed Forces Pension and Compensation Schemes,,false,false,no BX group
+2016-17,ARA035,Assets Recovery Agency,BX3,false,false,no in-year RDEL returns
+2016-17,BIS084,"Department for Business, Energy and Industrial Strategy",BX1,true,false,
+2016-17,CAB010,Cabinet Office,BX3,true,true,
+2016-17,CES014,Crown Estate Office,BX3,false,false,no in-year RDEL returns
+2016-17,CEX086,HMT Central Exchequer,,false,false,no BX group
+2016-17,CHC009,Charity Commission,BX3,true,false,
+2016-17,CLG085,Department for Communities and Local Government,BX1,true,false,
+2016-17,CMA076,Competition and Markets Authority,BX3,true,false,
+2016-17,COI051,Central Office of Information,BX3,false,false,no in-year RDEL returns
+2016-17,CPS016,Crown Prosecution Service,BX3,true,false,
+2016-17,DCM048,"Department for Digital, Culture, Media and Sport",BX2,true,false,
+2016-17,DEC066,Department of Energy and Climate Change,BX2,true,false,
+2016-17,DEU077,Department for Exiting the European Union,BX2,true,false,
+2016-17,DFE022,Department for Education,BX1,true,true,
+2016-17,DFT004,Department for Transport,BX2,true,true,
+2016-17,DID030,"Foreign, Commonwealth and Development Office",BX2,true,false,
+2016-17,DNS049,National Savings and Investments,BX3,true,false,
+2016-17,DOF061,Deputy Prime Minister's Office,BX3,false,false,no in-year RDEL returns
+2016-17,DOH033,Department of Health,BX1,true,true,
+2016-17,DWP032,Department for Work and Pensions,BX2,true,true,
+2016-17,ECG025,Export Credits Guarantee Department,BX3,true,false,
+2016-17,EFR003,"Department for Environment, Food and Rural Affairs",BX2,true,false,
+2016-17,ELC011,Electoral Commission,BX3,false,false,parliamentary
+2016-17,FCO027,Foreign and Commonwealth Office,BX3,true,false,
+2016-17,FSA026,Food Standards Agency,BX3,true,false,
+2016-17,GAD031,Government Actuary's Department,BX3,true,false,
+2016-17,HGT089,HM Procurator General and Treasury Solicitor,BX3,true,false,
+2016-17,HMR041,HM Revenue and Customs,BX2,true,true,
+2016-17,HMT087,HM Treasury,BX3,true,true,
+2016-17,HOA038,House of Commons: Administration,BX3,false,false,parliamentary
+2016-17,HOC036,House of Commons: Members,BX3,false,false,parliamentary
+2016-17,HOF034,Home Office,BX2,true,true,
+2016-17,HOL037,House of Lords,BX3,false,false,parliamentary
+2016-17,IPS069,Independent Parliamentary Standards Authority,BX3,false,false,parliamentary
+2016-17,JPS908,Ministry of Justice: Judicial Pensions Scheme,,false,false,no BX group
+2016-17,LGB071,Local Government Boundary Commission for England,BX3,false,false,parliamentary
+2016-17,LGE101,Local Government England,,false,false,no BX group
+2016-17,LGN102,Local Government Northern Ireland,,false,false,no BX group
+2016-17,LGS103,Local Government Scotland,,false,false,no BX group
+2016-17,LGW104,Local Government Wales,,false,false,no BX group
+2016-17,MOD017,Ministry of Defence,BX1,true,true,
+2016-17,MOJ047,Ministry of Justice,BX2,true,true,
+2016-17,NAO050,National Audit Office,BX3,false,false,parliamentary
+2016-17,NCA073,National Crime Agency,BX2,true,false,
+2016-17,NHP903,National Health Service Pension Scheme,,false,false,no BX group
+2016-17,NIE099,Northern Ireland Executive,,false,false,devolved
+2016-17,NIO097,Northern Ireland Office,BX3,true,false,
+2016-17,OFQ070,Office of Qualifications and Examinations Regulation,BX3,true,false,
+2016-17,OGE020,Office of Gas and Electricity Markets,BX3,true,false,
+2016-17,ONS005,The Statistics Board,BX3,true,false,
+2016-17,OPC060,Office of the Parliamentary Commissioner for Administration and the Health Service Commissioner for England,BX3,false,false,parliamentary
+2016-17,ORR088,Office of Rail and Road,BX3,true,false,
+2016-17,OSE072,"Office for Standards In Education, Children's Services and Skills",BX3,true,false,
+2016-17,OSS907,"Foreign, Commonwealth and Development Office: Overseas Superannuation",,false,false,no BX group
+2016-17,PCS901,Cabinet Office: Civil Superannuation,,false,false,no BX group
+2016-17,PSC006,Postal Services Commission,BX3,false,false,no in-year RDEL returns
+2016-17,RMP915,Royal Mail Statutory Pension Scheme,,false,false,no BX group
+2016-17,SCO042,Scotland Office and Office of the Advocate General,BX3,true,false,
+2016-17,SCT075,Scottish Government,,false,false,devolved
+2016-17,SFO019,Serious Fraud Office,BX3,true,false,
+2016-17,TNA067,The National Archives,BX3,true,false,
+2016-17,TPS904,Teachers' Pension Scheme (England and Wales),,false,false,no BX group
+2016-17,TSC068,United Kingdom Supreme Court,BX3,true,false,
+2016-17,UKP905,United Kingdom Atomic Energy Authority Pension Schemes,,false,false,no BX group
+2016-17,UKT013,Department for International Trade,BX3,true,false,
+2016-17,WAG090,Welsh Assembly Government,,false,false,devolved
+2016-17,WOF091,Wales Office,BX3,true,false,
+2016-17,WSR057,Water Services Regulation Authority,BX3,true,false,
+2017-18,AFS902,Armed Forces Pension and Compensation Schemes,,false,false,no BX group
+2017-18,BIS084,"Department for Business, Energy and Industrial Strategy",BX1,true,false,
+2017-18,CAB010,Cabinet Office,BX3,true,true,
+2017-18,CES014,Crown Estate Office,BX3,false,false,no in-year RDEL returns
+2017-18,CEX086,HMT Central Exchequer,,false,false,no BX group
+2017-18,CHC009,Charity Commission,BX3,true,false,
+2017-18,CLG085,"Department for Levelling Up, Housing and Communities",BX1,true,false,
+2017-18,CMA076,Competition and Markets Authority,BX3,true,false,
+2017-18,CPS016,Crown Prosecution Service,BX3,true,false,
+2017-18,DCM048,"Department for Digital, Culture, Media and Sport",BX2,true,false,
+2017-18,DEC066,Department of Energy and Climate Change,BX2,false,false,no in-year RDEL returns
+2017-18,DEU077,Department for Exiting the European Union,BX2,true,false,
+2017-18,DFE022,Department for Education,BX1,true,true,
+2017-18,DFT004,Department for Transport,BX2,true,true,
+2017-18,DID030,"Foreign, Commonwealth and Development Office",BX2,true,false,
+2017-18,DNS049,National Savings and Investments,BX3,true,false,
+2017-18,DOF061,Deputy Prime Minister's Office,BX3,false,false,no in-year RDEL returns
+2017-18,DOH033,Department of Health,BX1,true,true,
+2017-18,DWP032,Department for Work and Pensions,BX2,true,true,
+2017-18,ECG025,Export Credits Guarantee Department,BX3,true,false,
+2017-18,EFR003,"Department for Environment, Food and Rural Affairs",BX2,true,false,
+2017-18,ELC011,Electoral Commission,BX3,false,false,parliamentary
+2017-18,FCO027,Foreign and Commonwealth Office,BX3,true,false,
+2017-18,FSA026,Food Standards Agency,BX3,true,false,
+2017-18,GAD031,Government Actuary's Department,BX3,true,false,
+2017-18,HGT089,HM Procurator General and Treasury Solicitor,BX3,true,false,
+2017-18,HMR041,HM Revenue and Customs,BX2,true,true,
+2017-18,HMT087,HM Treasury,BX3,true,true,
+2017-18,HOA038,House of Commons: Administration,BX3,false,false,parliamentary
+2017-18,HOC036,House of Commons: Members,BX3,false,false,parliamentary
+2017-18,HOF034,Home Office,BX2,true,true,
+2017-18,HOL037,House of Lords,BX3,false,false,parliamentary
+2017-18,IPS069,Independent Parliamentary Standards Authority,BX3,false,false,parliamentary
+2017-18,JPS908,Ministry of Justice: Judicial Pensions Scheme,,false,false,no BX group
+2017-18,LGB071,Local Government Boundary Commission for England,BX3,false,false,parliamentary
+2017-18,LGE101,Local Government England,,false,false,no BX group
+2017-18,LGN102,Local Government Northern Ireland,,false,false,no BX group
+2017-18,LGS103,Local Government Scotland,,false,false,no BX group
+2017-18,LGW104,Local Government Wales,,false,false,no BX group
+2017-18,MOD017,Ministry of Defence,BX1,true,true,
+2017-18,MOJ047,Ministry of Justice,BX2,true,true,
+2017-18,NAO050,National Audit Office,BX3,false,false,parliamentary
+2017-18,NCA073,National Crime Agency,BX2,true,false,
+2017-18,NHP903,National Health Service Pension Scheme,,false,false,no BX group
+2017-18,NIE099,Northern Ireland Executive,,false,false,devolved
+2017-18,NIO097,Northern Ireland Office,BX3,true,false,
+2017-18,OFQ070,Office of Qualifications and Examinations Regulation,BX3,true,false,
+2017-18,OGE020,Office of Gas and Electricity Markets,BX3,true,false,
+2017-18,ONS005,The Statistics Board,BX3,true,false,
+2017-18,OPC060,Office of the Parliamentary Commissioner for Administration and the Health Service Commissioner for England,BX3,false,false,parliamentary
+2017-18,ORR088,Office of Rail and Road,BX3,true,false,
+2017-18,OSE072,"Office for Standards In Education, Children's Services and Skills",BX3,true,false,
+2017-18,OSS907,"Foreign, Commonwealth and Development Office: Overseas Superannuation",,false,false,no BX group
+2017-18,PCS901,Cabinet Office: Civil Superannuation,,false,false,no BX group
+2017-18,PSC006,Postal Services Commission,BX3,true,false,
+2017-18,RMP915,Royal Mail Statutory Pension Scheme,,false,false,no BX group
+2017-18,SCO042,Scotland Office and Office of the Advocate General,BX3,true,false,
+2017-18,SCT075,Scottish Government,,false,false,devolved
+2017-18,SFO019,Serious Fraud Office,BX3,true,false,
+2017-18,TNA067,The National Archives,BX3,true,false,
+2017-18,TPS904,Teachers' Pension Scheme (England and Wales),,false,false,no BX group
+2017-18,TSC068,United Kingdom Supreme Court,BX3,true,false,
+2017-18,UKP905,United Kingdom Atomic Energy Authority Pension Schemes,,false,false,no BX group
+2017-18,UKT013,Department for International Trade,BX3,true,false,
+2017-18,WAG090,Welsh Assembly Government,,false,false,devolved
+2017-18,WOF091,Wales Office,BX3,true,false,
+2017-18,WSR057,Water Services Regulation Authority,BX3,true,false,
+2018-19,AFS902,Armed Forces Pension and Compensation Schemes,,false,false,no BX group
+2018-19,BIS084,"Department for Business, Energy and Industrial Strategy",BX1,true,false,
+2018-19,CAB010,Cabinet Office,BX3,true,true,
+2018-19,CES014,Crown Estate Office,BX3,false,false,no in-year RDEL returns
+2018-19,CEX086,HMT Central Exchequer,,false,false,no BX group
+2018-19,CHC009,Charity Commission,BX3,true,false,
+2018-19,CLG085,"Department for Levelling Up, Housing and Communities",BX1,true,false,
+2018-19,CMA076,Competition and Markets Authority,BX3,true,false,
+2018-19,CPS016,Crown Prosecution Service,BX3,true,false,
+2018-19,DCM048,"Department for Digital, Culture, Media and Sport",BX2,true,false,
+2018-19,DEC066,Department of Energy and Climate Change,BX2,false,false,no in-year RDEL returns
+2018-19,DEU077,Department for Exiting the European Union,BX2,true,false,
+2018-19,DFE022,Department for Education,BX1,true,true,
+2018-19,DFT004,Department for Transport,BX2,true,true,
+2018-19,DID030,"Foreign, Commonwealth and Development Office",BX2,true,false,
+2018-19,DNS049,National Savings and Investments,BX3,true,false,
+2018-19,DOF061,Deputy Prime Minister's Office,BX3,false,false,no in-year RDEL returns
+2018-19,DOH033,Department of Health,BX1,true,true,
+2018-19,DWP032,Department for Work and Pensions,BX2,true,true,
+2018-19,ECG025,Export Credits Guarantee Department,BX3,true,false,
+2018-19,EFR003,"Department for Environment, Food and Rural Affairs",BX2,true,false,
+2018-19,ELC011,Electoral Commission,BX3,false,false,parliamentary
+2018-19,FCO027,Foreign and Commonwealth Office,BX3,true,false,
+2018-19,FSA026,Food Standards Agency,BX3,true,false,
+2018-19,GAD031,Government Actuary's Department,BX3,true,false,
+2018-19,HGT089,HM Procurator General and Treasury Solicitor,BX3,true,false,
+2018-19,HMR041,HM Revenue and Customs,BX2,true,true,
+2018-19,HMT087,HM Treasury,BX3,true,true,
+2018-19,HOA038,House of Commons: Administration,BX3,false,false,parliamentary
+2018-19,HOC036,House of Commons: Members,BX3,false,false,parliamentary
+2018-19,HOF034,Home Office,BX2,true,true,
+2018-19,HOL037,House of Lords,BX3,false,false,parliamentary
+2018-19,IPS069,Independent Parliamentary Standards Authority,BX3,false,false,parliamentary
+2018-19,JPS908,Ministry of Justice: Judicial Pensions Scheme,,false,false,no BX group
+2018-19,LGB071,Local Government Boundary Commission for England,BX3,false,false,parliamentary
+2018-19,LGE101,Local Government England,,false,false,no BX group
+2018-19,LGN102,Local Government Northern Ireland,,false,false,no BX group
+2018-19,LGS103,Local Government Scotland,,false,false,no BX group
+2018-19,LGW104,Local Government Wales,,false,false,no BX group
+2018-19,MOD017,Ministry of Defence,BX1,true,true,
+2018-19,MOJ047,Ministry of Justice,BX2,true,true,
+2018-19,NAO050,National Audit Office,BX3,false,false,parliamentary
+2018-19,NCA073,National Crime Agency,BX2,true,false,
+2018-19,NHP903,National Health Service Pension Scheme,,false,false,no BX group
+2018-19,NIE099,Northern Ireland Executive,,false,false,devolved
+2018-19,NIO097,Northern Ireland Office,BX3,true,false,
+2018-19,OFQ070,Office of Qualifications and Examinations Regulation,BX3,true,false,
+2018-19,OGE020,Office of Gas and Electricity Markets,BX3,true,false,
+2018-19,ONS005,The Statistics Board,BX3,true,false,
+2018-19,OPC060,Office of the Parliamentary Commissioner for Administration and the Health Service Commissioner for England,BX3,false,false,parliamentary
+2018-19,ORR088,Office of Rail and Road,BX3,true,false,
+2018-19,OSE072,"Office for Standards In Education, Children's Services and Skills",BX3,true,false,
+2018-19,OSS907,"Foreign, Commonwealth and Development Office: Overseas Superannuation",,false,false,no BX group
+2018-19,PCS901,Cabinet Office: Civil Superannuation,,false,false,no BX group
+2018-19,RMP915,Royal Mail Statutory Pension Scheme,,false,false,no BX group
+2018-19,SCO042,Scotland Office and Office of the Advocate General,BX3,true,false,
+2018-19,SCT075,Scottish Government,,false,false,devolved
+2018-19,SFO019,Serious Fraud Office,BX3,true,false,
+2018-19,TNA067,The National Archives,BX3,true,false,
+2018-19,TPS904,Teachers' Pension Scheme (England and Wales),,false,false,no BX group
+2018-19,TSC068,United Kingdom Supreme Court,BX3,true,false,
+2018-19,UKP905,United Kingdom Atomic Energy Authority Pension Schemes,,false,false,no BX group
+2018-19,UKT013,Department for International Trade,BX3,true,false,
+2018-19,WAG090,Welsh Assembly Government,,false,false,devolved
+2018-19,WOF091,Wales Office,BX3,true,false,
+2018-19,WSR057,Water Services Regulation Authority,BX3,true,false,
+2019-20,AFS902,Armed Forces Pension and Compensation Schemes,,false,false,no BX group
+2019-20,BIS084,"Department for Business, Energy and Industrial Strategy",BX1,true,false,
+2019-20,CAB010,Cabinet Office,BX3,true,true,
+2019-20,CES014,Crown Estate Office,BX3,false,false,no in-year RDEL returns
+2019-20,CEX086,HMT Central Exchequer,,false,false,no BX group
+2019-20,CHC009,Charity Commission,BX3,true,false,
+2019-20,CLG085,"Department for Levelling Up, Housing and Communities",BX1,true,false,
+2019-20,CMA076,Competition and Markets Authority,BX3,true,false,
+2019-20,CPS016,Crown Prosecution Service,BX3,true,false,
+2019-20,DCM048,"Department for Digital, Culture, Media and Sport",BX2,true,false,
+2019-20,DEC066,Department of Energy and Climate Change,BX2,false,false,no in-year RDEL returns
+2019-20,DEU077,Department for Exiting the European Union,BX2,true,false,
+2019-20,DFE022,Department for Education,BX1,true,true,
+2019-20,DFT004,Department for Transport,BX2,true,true,
+2019-20,DID030,"Foreign, Commonwealth and Development Office",BX2,true,false,
+2019-20,DNS049,National Savings and Investments,BX3,true,false,
+2019-20,DOF061,Deputy Prime Minister's Office,BX3,false,false,no in-year RDEL returns
+2019-20,DOH033,Department of Health,BX1,true,true,
+2019-20,DWP032,Department for Work and Pensions,BX2,true,true,
+2019-20,ECG025,Export Credits Guarantee Department,BX3,true,false,
+2019-20,EFR003,"Department for Environment, Food and Rural Affairs",BX2,true,false,
+2019-20,ELC011,Electoral Commission,BX3,false,false,parliamentary
+2019-20,FCO027,Foreign and Commonwealth Office,BX3,true,false,
+2019-20,FSA026,Food Standards Agency,BX3,true,false,
+2019-20,GAD031,Government Actuary's Department,BX3,true,false,
+2019-20,HGT089,HM Procurator General and Treasury Solicitor,BX3,true,false,
+2019-20,HMR041,HM Revenue and Customs,BX2,true,true,
+2019-20,HMT087,HM Treasury,BX3,true,true,
+2019-20,HOA038,House of Commons: Administration,BX3,false,false,parliamentary
+2019-20,HOC036,House of Commons: Members,BX3,false,false,parliamentary
+2019-20,HOF034,Home Office,BX2,true,true,
+2019-20,HOL037,House of Lords,BX3,false,false,parliamentary
+2019-20,IPS069,Independent Parliamentary Standards Authority,BX3,false,false,parliamentary
+2019-20,JPS908,Ministry of Justice: Judicial Pensions Scheme,,false,false,no BX group
+2019-20,LGB071,Local Government Boundary Commission for England,BX3,false,false,parliamentary
+2019-20,LGE101,Local Government England,,false,false,no BX group
+2019-20,LGN102,Local Government Northern Ireland,,false,false,no BX group
+2019-20,LGS103,Local Government Scotland,,false,false,no BX group
+2019-20,LGW104,Local Government Wales,,false,false,no BX group
+2019-20,MOD017,Ministry of Defence,BX1,true,true,
+2019-20,MOJ047,Ministry of Justice,BX2,true,true,
+2019-20,NAO050,National Audit Office,BX3,false,false,parliamentary
+2019-20,NCA073,National Crime Agency,BX2,true,false,
+2019-20,NHP903,National Health Service Pension Scheme,,false,false,no BX group
+2019-20,NIE099,Northern Ireland Executive,,false,false,devolved
+2019-20,NIO097,Northern Ireland Office,BX3,true,false,
+2019-20,OFQ070,Office of Qualifications and Examinations Regulation,BX3,true,false,
+2019-20,OGE020,Office of Gas and Electricity Markets,BX3,true,false,
+2019-20,ONS005,The Statistics Board,BX3,true,false,
+2019-20,OPC060,Office of the Parliamentary Commissioner for Administration and the Health Service Commissioner for England,BX3,false,false,parliamentary
+2019-20,ORR088,Office of Rail and Road,BX3,true,false,
+2019-20,OSE072,"Office for Standards In Education, Children's Services and Skills",BX3,true,false,
+2019-20,OSS907,"Foreign, Commonwealth and Development Office: Overseas Superannuation",,false,false,no BX group
+2019-20,PCS901,Cabinet Office: Civil Superannuation,,false,false,no BX group
+2019-20,RMP915,Royal Mail Statutory Pension Scheme,,false,false,no BX group
+2019-20,SCO042,Scotland Office and Office of the Advocate General,BX3,true,false,
+2019-20,SCT075,Scottish Government,,false,false,devolved
+2019-20,SFO019,Serious Fraud Office,BX3,true,false,
+2019-20,TNA067,The National Archives,BX3,true,false,
+2019-20,TPS904,Teachers' Pension Scheme (England and Wales),,false,false,no BX group
+2019-20,TSC068,United Kingdom Supreme Court,BX3,true,false,
+2019-20,UKP905,United Kingdom Atomic Energy Authority Pension Schemes,,false,false,no BX group
+2019-20,UKT013,Department for International Trade,BX3,true,false,
+2019-20,WAG090,Welsh Assembly Government,,false,false,devolved
+2019-20,WOF091,Wales Office,BX3,true,false,
+2019-20,WSR057,Water Services Regulation Authority,BX3,true,false,
+2020-21,AFS902,Armed Forces Pension and Compensation Schemes,,false,false,no BX group
+2020-21,BIS084,"Department for Business, Energy and Industrial Strategy",BX1,true,false,
+2020-21,CAB010,Cabinet Office,BX3,true,true,
+2020-21,CES014,Crown Estate Office,BX3,false,false,no in-year RDEL returns
+2020-21,CEX086,HMT Central Exchequer,,false,false,no BX group
+2020-21,CHC009,Charity Commission,BX3,true,false,
+2020-21,CLG085,"Department for Levelling Up, Housing and Communities",BX1,true,false,
+2020-21,CMA076,Competition and Markets Authority,BX3,true,false,
+2020-21,CPS016,Crown Prosecution Service,BX3,true,false,
+2020-21,DCM048,"Department for Digital, Culture, Media and Sport",BX2,true,false,
+2020-21,DEC066,Department of Energy and Climate Change,BX2,false,false,no in-year RDEL returns
+2020-21,DEU077,Department for Exiting the European Union,BX2,false,false,no in-year RDEL returns
+2020-21,DFE022,Department for Education,BX1,true,true,
+2020-21,DFT004,Department for Transport,BX2,true,true,
+2020-21,DID030,"Foreign, Commonwealth and Development Office",BX2,true,false,
+2020-21,DNS049,National Savings and Investments,BX3,true,false,
+2020-21,DOF061,Deputy Prime Minister's Office,BX3,false,false,no in-year RDEL returns
+2020-21,DOH033,Department of Health,BX1,true,true,
+2020-21,DWP032,Department for Work and Pensions,BX2,true,true,
+2020-21,ECG025,Export Credits Guarantee Department,BX3,true,false,
+2020-21,EFR003,"Department for Environment, Food and Rural Affairs",BX2,true,false,
+2020-21,ELC011,Electoral Commission,BX3,false,false,parliamentary
+2020-21,FCO027,Foreign and Commonwealth Office,BX3,true,false,
+2020-21,FSA026,Food Standards Agency,BX3,true,false,
+2020-21,GAD031,Government Actuary's Department,BX3,true,false,
+2020-21,HGT089,HM Procurator General and Treasury Solicitor,BX3,true,false,
+2020-21,HML078,HM Land Registry,BX3,true,false,
+2020-21,HMR041,HM Revenue and Customs,BX2,true,true,
+2020-21,HMT087,HM Treasury,BX3,true,true,
+2020-21,HOA038,House of Commons: Administration,BX3,false,false,parliamentary
+2020-21,HOC036,House of Commons: Members,BX3,false,false,parliamentary
+2020-21,HOF034,Home Office,BX2,true,true,
+2020-21,HOL037,House of Lords,BX3,false,false,parliamentary
+2020-21,IPS069,Independent Parliamentary Standards Authority,BX3,false,false,parliamentary
+2020-21,JPS908,Ministry of Justice: Judicial Pensions Scheme,,false,false,no BX group
+2020-21,LGB071,Local Government Boundary Commission for England,BX3,false,false,parliamentary
+2020-21,LGE101,Local Government England,,false,false,no BX group
+2020-21,LGN102,Local Government Northern Ireland,,false,false,no BX group
+2020-21,LGS103,Local Government Scotland,,false,false,no BX group
+2020-21,LGW104,Local Government Wales,,false,false,no BX group
+2020-21,MOD017,Ministry of Defence,BX1,true,true,
+2020-21,MOJ047,Ministry of Justice,BX2,true,true,
+2020-21,NAO050,National Audit Office,BX3,false,false,parliamentary
+2020-21,NCA073,National Crime Agency,BX2,true,false,
+2020-21,NHP903,National Health Service Pension Scheme,,false,false,no BX group
+2020-21,NIE099,Northern Ireland Executive,,false,false,devolved
+2020-21,NIO097,Northern Ireland Office,BX3,true,false,
+2020-21,OFQ070,Office of Qualifications and Examinations Regulation,BX3,true,false,
+2020-21,OGE020,Office of Gas and Electricity Markets,BX3,true,false,
+2020-21,ONS005,The Statistics Board,BX3,true,false,
+2020-21,OPC060,Office of the Parliamentary Commissioner for Administration and the Health Service Commissioner for England,BX3,false,false,parliamentary
+2020-21,ORR088,Office of Rail and Road,BX3,true,false,
+2020-21,OSE072,"Office for Standards In Education, Children's Services and Skills",BX3,true,false,
+2020-21,OSS907,"Foreign, Commonwealth and Development Office: Overseas Superannuation",,false,false,no BX group
+2020-21,PCS901,Cabinet Office: Civil Superannuation,,false,false,no BX group
+2020-21,PRR079,Parliament: Restoration and Renewal,BX3,false,false,parliamentary
+2020-21,PSC006,Postal Services Commission,BX3,false,false,no in-year RDEL returns
+2020-21,RMP915,Royal Mail Statutory Pension Scheme,,false,false,no BX group
+2020-21,SCO042,Scotland Office and Office of the Advocate General,BX3,true,false,
+2020-21,SCT075,Scottish Government,,false,false,devolved
+2020-21,SFO019,Serious Fraud Office,BX3,true,false,
+2020-21,TNA067,The National Archives,BX3,true,false,
+2020-21,TPS904,Teachers' Pension Scheme (England and Wales),,false,false,no BX group
+2020-21,TSC068,United Kingdom Supreme Court,BX3,true,false,
+2020-21,UKP905,United Kingdom Atomic Energy Authority Pension Schemes,,false,false,no BX group
+2020-21,UKT013,Department for International Trade,BX3,true,false,
+2020-21,WAG090,Welsh Assembly Government,,false,false,devolved
+2020-21,WOF091,Wales Office,BX3,true,false,
+2020-21,WSR057,Water Services Regulation Authority,BX3,true,false,
+2021-22,AFS902,Armed Forces Pension and Compensation Schemes,,false,false,no BX group
+2021-22,BIS084,"Department for Business, Energy and Industrial Strategy",BX1,true,false,
+2021-22,CAB010,Cabinet Office,BX3,true,true,
+2021-22,CES014,Crown Estate Office,BX3,false,false,no in-year RDEL returns
+2021-22,CEX086,HMT Central Exchequer,,false,false,no BX group
+2021-22,CHC009,Charity Commission,BX3,true,false,
+2021-22,CLG085,"Department for Levelling Up, Housing and Communities",BX1,true,false,
+2021-22,CMA076,Competition and Markets Authority,BX3,true,false,
+2021-22,CPS016,Crown Prosecution Service,BX3,true,false,
+2021-22,DCM048,"Department for Digital, Culture, Media and Sport",BX2,true,false,
+2021-22,DFE022,Department for Education,BX1,true,true,
+2021-22,DFT004,Department for Transport,BX2,true,true,
+2021-22,DID030,"Foreign, Commonwealth and Development Office",BX2,true,false,
+2021-22,DNS049,National Savings and Investments,BX3,true,false,
+2021-22,DOF061,Deputy Prime Minister's Office,BX3,false,false,no in-year RDEL returns
+2021-22,DOH033,Department of Health,BX1,true,true,
+2021-22,DWP032,Department for Work and Pensions,BX2,true,true,
+2021-22,ECG025,Export Credits Guarantee Department,BX3,true,false,
+2021-22,EFR003,"Department for Environment, Food and Rural Affairs",BX2,true,false,
+2021-22,ELC011,Electoral Commission,BX3,false,false,parliamentary
+2021-22,FCO027,Foreign and Commonwealth Office,BX3,false,false,no in-year RDEL returns
+2021-22,FSA026,Food Standards Agency,BX3,true,false,
+2021-22,GAD031,Government Actuary's Department,BX3,true,false,
+2021-22,HGT089,HM Procurator General and Treasury Solicitor,BX3,true,false,
+2021-22,HML078,HM Land Registry,BX3,true,false,
+2021-22,HMR041,HM Revenue and Customs,BX2,true,true,
+2021-22,HMT087,HM Treasury,BX3,true,true,
+2021-22,HOA038,House of Commons: Administration,BX3,false,false,parliamentary
+2021-22,HOC036,House of Commons: Members,BX3,false,false,parliamentary
+2021-22,HOF034,Home Office,BX2,true,true,
+2021-22,HOL037,House of Lords,BX3,false,false,parliamentary
+2021-22,IPS069,Independent Parliamentary Standards Authority,BX3,false,false,parliamentary
+2021-22,JPS908,Ministry of Justice: Judicial Pensions Scheme,,false,false,no BX group
+2021-22,LGB071,Local Government Boundary Commission for England,BX3,false,false,parliamentary
+2021-22,LGE101,Local Government England,,false,false,no BX group
+2021-22,LGN102,Local Government Northern Ireland,,false,false,no BX group
+2021-22,LGS103,Local Government Scotland,,false,false,no BX group
+2021-22,LGW104,Local Government Wales,,false,false,no BX group
+2021-22,MOD017,Ministry of Defence,BX1,true,true,
+2021-22,MOJ047,Ministry of Justice,BX2,true,true,
+2021-22,NAO050,National Audit Office,BX3,false,false,parliamentary
+2021-22,NCA073,National Crime Agency,BX2,true,false,
+2021-22,NHP903,National Health Service Pension Scheme,,false,false,no BX group
+2021-22,NIE099,Northern Ireland Executive,,false,false,devolved
+2021-22,NIO097,Northern Ireland Office,BX3,true,false,
+2021-22,OFQ070,Office of Qualifications and Examinations Regulation,BX3,true,false,
+2021-22,OGE020,Office of Gas and Electricity Markets,BX3,true,false,
+2021-22,ONS005,The Statistics Board,BX3,true,false,
+2021-22,OPC060,Office of the Parliamentary Commissioner for Administration and the Health Service Commissioner for England,BX3,false,false,parliamentary
+2021-22,ORR088,Office of Rail and Road,BX3,true,false,
+2021-22,OSE072,"Office for Standards In Education, Children's Services and Skills",BX3,true,false,
+2021-22,OSS907,"Foreign, Commonwealth and Development Office: Overseas Superannuation",,false,false,no BX group
+2021-22,PCS901,Cabinet Office: Civil Superannuation,,false,false,no BX group
+2021-22,PRR079,Parliament: Restoration and Renewal,BX3,false,false,parliamentary
+2021-22,PSC006,Postal Services Commission,BX3,false,false,no in-year RDEL returns
+2021-22,RMP915,Royal Mail Statutory Pension Scheme,,false,false,no BX group
+2021-22,SCO042,Scotland Office and Office of the Advocate General,BX3,true,false,
+2021-22,SCT075,Scottish Government,,false,false,devolved
+2021-22,SFO019,Serious Fraud Office,BX3,true,false,
+2021-22,TNA067,The National Archives,BX3,true,false,
+2021-22,TPS904,Teachers' Pension Scheme (England and Wales),,false,false,no BX group
+2021-22,TSC068,United Kingdom Supreme Court,BX3,true,false,
+2021-22,UKP905,United Kingdom Atomic Energy Authority Pension Schemes,,false,false,no BX group
+2021-22,UKT013,Department for International Trade,BX3,true,false,
+2021-22,WAG090,Welsh Assembly Government,,false,false,devolved
+2021-22,WOF091,Wales Office,BX3,true,false,
+2021-22,WSR057,Water Services Regulation Authority,BX3,true,false,
+2022-23,AFS902,ARMED FORCES PENSION AND COMPENSATION SCHEMES (GROUP),,false,false,no BX group
+2022-23,BIS084,"DEPARTMENT FOR SCIENCE, INNOVATION AND TECHNOLOGY (GROUP)",BX1,true,false,
+2022-23,CAB010,CABINET OFFICE (GROUP),BX3,true,true,
+2022-23,CES014,CROWN ESTATE OFFICE (GROUP),BX3,false,false,no in-year RDEL returns
+2022-23,CHC009,CHARITY COMMISSION (GROUP),BX3,true,false,
+2022-23,CLG085,"DEPARTMENT FOR LEVELLING UP, HOUSING AND COMMUNITIES (GROUP)",BX1,true,false,
+2022-23,CMA076,COMPETITION AND MARKETS AUTHORITY (GROUP),BX3,true,false,
+2022-23,CPS016,CROWN PROSECUTION SERVICE (GROUP),BX3,true,false,
+2022-23,DCM048,"DEPARTMENT FOR CULTURE, MEDIA AND SPORT (GROUP)",BX2,true,false,
+2022-23,DFE022,DEPARTMENT FOR EDUCATION (GROUP),BX1,true,true,
+2022-23,DFT004,DEPARTMENT FOR TRANSPORT (GROUP),BX2,true,true,
+2022-23,DID030,"FOREIGN, COMMONWEALTH AND DEVELOPMENT OFFICE (GROUP)",BX2,true,false,
+2022-23,DNS049,NATIONAL SAVINGS AND INVESTMENTS (GROUP),BX3,true,false,
+2022-23,DOH033,DEPARTMENT OF HEALTH (GROUP),BX1,true,true,
+2022-23,DWP032,DEPARTMENT FOR WORK AND PENSIONS (GROUP),BX2,true,true,
+2022-23,ECG025,EXPORT CREDITS GUARANTEE DEPARTMENT (GROUP),BX3,true,false,
+2022-23,EFR003,"DEPARTMENT FOR ENVIRONMENT, FOOD AND RURAL AFFAIRS (GROUP)",BX2,true,false,
+2022-23,ELC011,ELECTORAL COMMISSION (GROUP),BX3,false,false,parliamentary
+2022-23,FSA026,FOOD STANDARDS AGENCY (GROUP),BX3,true,false,
+2022-23,GAD031,GOVERNMENT ACTUARY'S DEPARTMENT (GROUP),BX3,true,false,
+2022-23,HGT089,HM PROCURATOR GENERAL AND TREASURY SOLICITOR (GROUP),BX3,true,false,
+2022-23,HML078,HM LAND REGISTRY (GROUP),BX3,true,false,
+2022-23,HMR041,HM REVENUE AND CUSTOMS (GROUP),BX2,true,true,
+2022-23,HMT087,HM TREASURY (GROUP),BX3,true,true,
+2022-23,HOA038,HOUSE OF COMMONS: ADMINISTRATION (GROUP),BX3,false,false,parliamentary
+2022-23,HOC036,HOUSE OF COMMONS: MEMBERS (GROUP),BX3,false,false,parliamentary
+2022-23,HOF034,HOME OFFICE (GROUP),BX2,true,true,
+2022-23,HOL037,HOUSE OF LORDS (GROUP),BX3,false,false,parliamentary
+2022-23,IPS069,INDEPENDENT PARLIAMENTARY STANDARDS AUTHORITY (GROUP),BX3,false,false,parliamentary
+2022-23,JPS908,MINISTRY OF JUSTICE: JUDICIAL PENSIONS SCHEME (GROUP),,false,false,no BX group
+2022-23,LGB071,LOCAL GOVERNMENT BOUNDARY COMMISSION FOR ENGLAND (GROUP),BX3,false,false,parliamentary
+2022-23,MOD017,MINISTRY OF DEFENCE (GROUP),BX1,true,true,
+2022-23,MOJ047,MINISTRY OF JUSTICE (GROUP),BX2,true,true,
+2022-23,NAO050,NATIONAL AUDIT OFFICE (GROUP),BX3,false,false,parliamentary
+2022-23,NCA073,NATIONAL CRIME AGENCY (GROUP),BX2,true,false,
+2022-23,NHP903,NATIONAL HEALTH SERVICE PENSION SCHEME (GROUP),,false,false,no BX group
+2022-23,NIE099,NORTHERN IRELAND EXECUTIVE (GROUP),,false,false,devolved
+2022-23,NIO097,NORTHERN IRELAND OFFICE (GROUP),BX3,true,false,
+2022-23,OFQ070,OFFICE OF QUALIFICATIONS AND EXAMINATIONS REGULATION (GROUP),BX3,true,false,
+2022-23,OGE020,OFFICE OF GAS AND ELECTRICITY MARKETS (GROUP),BX3,true,false,
+2022-23,ONS005,THE STATISTICS BOARD (GROUP),BX3,true,false,
+2022-23,OPC060,OFFICE OF THE PARLIAMENTARY COMMISSIONER FOR ADMINISTRATION AND THE HEALTH SERVICE COMMISSIONER FOR ENGLAND (GROUP),BX3,false,false,parliamentary
+2022-23,ORR088,OFFICE OF RAIL AND ROAD (GROUP),BX3,true,false,
+2022-23,OSE072,"OFFICE FOR STANDARDS IN EDUCATION, CHILDREN'S SERVICES AND SKILLS (GROUP)",BX3,true,false,
+2022-23,OSS907,"FOREIGN, COMMONWEALTH AND DEVELOPMENT OFFICE: OVERSEAS SUPERANNUATION (GROUP)",,false,false,no BX group
+2022-23,PCS901,CABINET OFFICE: CIVIL SUPERANNUATION (GROUP),,false,false,no BX group
+2022-23,PRR079,PARLIAMENTARY WORKS GRANT (GROUP),BX3,false,false,parliamentary
+2022-23,RMP915,ROYAL MAIL STATUTORY PENSION SCHEME (GROUP),,false,false,no BX group
+2022-23,SCO042,SCOTLAND OFFICE AND OFFICE OF THE ADVOCATE GENERAL (GROUP),BX3,true,false,
+2022-23,SCT075,SCOTTISH GOVERNMENT (GROUP),,false,false,devolved
+2022-23,SFO019,SERIOUS FRAUD OFFICE (GROUP),BX3,true,false,
+2022-23,TNA067,THE NATIONAL ARCHIVES (GROUP),BX3,true,false,
+2022-23,TPS904,TEACHERS' PENSION SCHEME (ENGLAND AND WALES) (GROUP),,false,false,no BX group
+2022-23,TSC068,UNITED KINGDOM SUPREME COURT (GROUP),BX3,true,false,
+2022-23,UKP905,UNITED KINGDOM ATOMIC ENERGY AUTHORITY PENSION SCHEMES (GROUP),,false,false,no BX group
+2022-23,UKT013,DEPARTMENT FOR BUSINESS AND TRADE (GROUP),BX3,true,false,
+2022-23,WAG090,WELSH ASSEMBLY GOVERNMENT (GROUP),,false,false,devolved
+2022-23,WOF091,WALES OFFICE (GROUP),BX3,true,false,
+2022-23,WSR057,WATER SERVICES REGULATION AUTHORITY (GROUP),BX3,true,false,
+2024-25,AFS902,ARMED FORCES PENSION AND COMPENSATION SCHEMES (GROUP),,false,false,no BX group
+2024-25,BIS084,"DEPARTMENT FOR SCIENCE, INNOVATION AND TECHNOLOGY (GROUP)",BX1,true,false,
+2024-25,CAB010,CABINET OFFICE (GROUP),BX3,true,true,
+2024-25,CES014,CROWN ESTATE OFFICE (GROUP),BX3,false,false,no in-year RDEL returns
+2024-25,CHC009,CHARITY COMMISSION (GROUP),BX3,true,false,
+2024-25,CLG085,"MINISTRY OF HOUSING, COMMUNITIES AND LOCAL GOVERNMENT (GROUP)",BX1,true,false,
+2024-25,CMA076,COMPETITION AND MARKETS AUTHORITY (GROUP),BX3,true,false,
+2024-25,CPS016,CROWN PROSECUTION SERVICE (GROUP),BX3,true,false,
+2024-25,DCM048,"DEPARTMENT FOR CULTURE, MEDIA AND SPORT (GROUP)",BX2,true,false,
+2024-25,DEC066,DEPARTMENT FOR ENERGY SECURITY AND NET ZERO (GROUP),BX2,true,false,
+2024-25,DFE022,DEPARTMENT FOR EDUCATION (GROUP),BX1,true,true,
+2024-25,DFT004,DEPARTMENT FOR TRANSPORT (GROUP),BX2,true,true,
+2024-25,DID030,"FOREIGN, COMMONWEALTH AND DEVELOPMENT OFFICE (GROUP)",BX2,true,false,
+2024-25,DNS049,NATIONAL SAVINGS AND INVESTMENTS (GROUP),BX3,true,false,
+2024-25,DOH033,DEPARTMENT OF HEALTH (GROUP),BX1,true,true,
+2024-25,DWP032,DEPARTMENT FOR WORK AND PENSIONS (GROUP),BX2,true,true,
+2024-25,ECG025,EXPORT CREDITS GUARANTEE DEPARTMENT (GROUP),BX3,true,false,
+2024-25,EFR003,"DEPARTMENT FOR ENVIRONMENT, FOOD AND RURAL AFFAIRS (GROUP)",BX2,true,false,
+2024-25,ELC011,ELECTORAL COMMISSION (GROUP),BX3,false,false,parliamentary
+2024-25,FSA026,FOOD STANDARDS AGENCY (GROUP),BX3,true,false,
+2024-25,GAD031,GOVERNMENT ACTUARY'S DEPARTMENT (GROUP),BX3,true,false,
+2024-25,HGT089,HM PROCURATOR GENERAL AND TREASURY SOLICITOR (GROUP),BX3,true,false,
+2024-25,HML078,HM LAND REGISTRY (GROUP),BX3,true,false,
+2024-25,HMR041,HM REVENUE AND CUSTOMS (GROUP),BX2,true,true,
+2024-25,HMT087,HM TREASURY (GROUP),BX3,true,true,
+2024-25,HOA038,HOUSE OF COMMONS: ADMINISTRATION (GROUP),BX3,false,false,parliamentary
+2024-25,HOC036,HOUSE OF COMMONS: MEMBERS (GROUP),BX3,false,false,parliamentary
+2024-25,HOF034,HOME OFFICE (GROUP),BX2,true,true,
+2024-25,HOL037,HOUSE OF LORDS (GROUP),BX3,false,false,parliamentary
+2024-25,IPS069,INDEPENDENT PARLIAMENTARY STANDARDS AUTHORITY (GROUP),BX3,false,false,parliamentary
+2024-25,JPS908,MINISTRY OF JUSTICE: JUDICIAL PENSIONS SCHEME (GROUP),,false,false,no BX group
+2024-25,LGB071,LOCAL GOVERNMENT BOUNDARY COMMISSION FOR ENGLAND (GROUP),BX3,false,false,parliamentary
+2024-25,MOD017,MINISTRY OF DEFENCE (GROUP),BX1,true,true,
+2024-25,MOJ047,MINISTRY OF JUSTICE (GROUP),BX2,true,true,
+2024-25,NAO050,NATIONAL AUDIT OFFICE (GROUP),BX3,false,false,parliamentary
+2024-25,NCA073,NATIONAL CRIME AGENCY (GROUP),BX2,true,false,
+2024-25,NHP903,NATIONAL HEALTH SERVICE PENSION SCHEME (GROUP),,false,false,no BX group
+2024-25,NIE099,NORTHERN IRELAND EXECUTIVE (GROUP),,false,false,devolved
+2024-25,NIO097,NORTHERN IRELAND OFFICE (GROUP),BX3,true,false,
+2024-25,OFQ070,OFFICE OF QUALIFICATIONS AND EXAMINATIONS REGULATION (GROUP),BX3,true,false,
+2024-25,OGE020,OFFICE OF GAS AND ELECTRICITY MARKETS (GROUP),BX3,true,false,
+2024-25,ONS005,THE STATISTICS BOARD (GROUP),BX3,true,false,
+2024-25,OPC060,OFFICE OF THE PARLIAMENTARY COMMISSIONER FOR ADMINISTRATION AND THE HEALTH SERVICE COMMISSIONER FOR ENGLAND (GROUP),BX3,false,false,parliamentary
+2024-25,ORR088,OFFICE OF RAIL AND ROAD (GROUP),BX3,true,false,
+2024-25,OSE072,"OFFICE FOR STANDARDS IN EDUCATION, CHILDREN'S SERVICES AND SKILLS (GROUP)",BX3,true,false,
+2024-25,OSS907,"FOREIGN, COMMONWEALTH AND DEVELOPMENT OFFICE: OVERSEAS SUPERANNUATION (GROUP)",,false,false,no BX group
+2024-25,PCS901,CABINET OFFICE: CIVIL SUPERANNUATION (GROUP),,false,false,no BX group
+2024-25,PRR079,PARLIAMENTARY WORKS GRANT (GROUP),BX3,false,false,parliamentary
+2024-25,RMP915,ROYAL MAIL STATUTORY PENSION SCHEME (GROUP),,false,false,no BX group
+2024-25,SCO042,SCOTLAND OFFICE AND OFFICE OF THE ADVOCATE GENERAL (GROUP),BX3,true,false,
+2024-25,SCT075,SCOTTISH GOVERNMENT (GROUP),,false,false,devolved
+2024-25,SFO019,SERIOUS FRAUD OFFICE (GROUP),BX3,true,false,
+2024-25,TNA067,THE NATIONAL ARCHIVES (GROUP),BX3,true,false,
+2024-25,TPS904,TEACHERS' PENSION SCHEME (ENGLAND AND WALES) (GROUP),,false,false,no BX group
+2024-25,TSC068,UNITED KINGDOM SUPREME COURT (GROUP),BX3,true,false,
+2024-25,UKP905,UNITED KINGDOM ATOMIC ENERGY AUTHORITY PENSION SCHEMES (GROUP),,false,false,no BX group
+2024-25,UKT013,DEPARTMENT FOR BUSINESS AND TRADE (GROUP),BX3,true,false,
+2024-25,WAG090,WELSH ASSEMBLY GOVERNMENT (GROUP),,false,false,devolved
+2024-25,WOF091,WALES OFFICE (GROUP),BX3,true,false,
+2024-25,WSR057,WATER SERVICES REGULATION AUTHORITY (GROUP),BX3,true,false,
+2025-26,AFS902,ARMED FORCES PENSION AND COMPENSATION SCHEMES (GROUP),,false,false,no BX group
+2025-26,BIS084,"DEPARTMENT FOR SCIENCE, INNOVATION AND TECHNOLOGY (GROUP)",BX1,true,false,
+2025-26,CAB010,CABINET OFFICE (GROUP),BX3,true,true,
+2025-26,CES014,CROWN ESTATE OFFICE (GROUP),BX3,false,false,no in-year RDEL returns
+2025-26,CHC009,CHARITY COMMISSION (GROUP),BX3,true,false,
+2025-26,CLG085,"MINISTRY OF HOUSING, COMMUNITIES AND LOCAL GOVERNMENT (GROUP)",BX1,true,false,
+2025-26,CMA076,COMPETITION AND MARKETS AUTHORITY (GROUP),BX3,true,false,
+2025-26,CPS016,CROWN PROSECUTION SERVICE (GROUP),BX3,true,false,
+2025-26,DCM048,"DEPARTMENT FOR DIGITAL, CULTURE, MEDIA AND SPORT (GROUP)",BX2,true,false,
+2025-26,DEC066,DEPARTMENT FOR ENERGY SECURITY AND NET ZERO (GROUP),BX2,true,false,
+2025-26,DFE022,DEPARTMENT FOR EDUCATION (GROUP),BX1,true,true,
+2025-26,DFT004,DEPARTMENT FOR TRANSPORT (GROUP),BX2,true,true,
+2025-26,DID030,"FOREIGN, COMMONWEALTH AND DEVELOPMENT OFFICE (GROUP)",BX2,true,false,
+2025-26,DNS049,NATIONAL SAVINGS AND INVESTMENTS (GROUP),BX3,true,false,
+2025-26,DOH033,DEPARTMENT OF HEALTH (GROUP),BX1,true,true,
+2025-26,DWP032,DEPARTMENT FOR WORK AND PENSIONS (GROUP),BX2,true,true,
+2025-26,ECG025,EXPORT CREDITS GUARANTEE DEPARTMENT (GROUP),BX3,true,false,
+2025-26,EFR003,"DEPARTMENT FOR ENVIRONMENT, FOOD AND RURAL AFFAIRS (GROUP)",BX2,true,false,
+2025-26,FSA026,FOOD STANDARDS AGENCY (GROUP),BX3,true,false,
+2025-26,GAD031,GOVERNMENT ACTUARY'S DEPARTMENT (GROUP),BX3,true,false,
+2025-26,HGT089,HM PROCURATOR GENERAL AND TREASURY SOLICITOR (GROUP),BX3,true,false,
+2025-26,HML078,HM LAND REGISTRY (GROUP),BX3,true,false,
+2025-26,HMR041,HM REVENUE AND CUSTOMS (GROUP),BX2,true,true,
+2025-26,HMT087,HM TREASURY (GROUP),BX3,true,true,
+2025-26,HOA038,HOUSE OF COMMONS: ADMINISTRATION (GROUP),BX3,false,false,parliamentary
+2025-26,HOC036,HOUSE OF COMMONS: MEMBERS (GROUP),BX3,false,false,parliamentary
+2025-26,HOF034,HOME OFFICE (GROUP),BX2,true,true,
+2025-26,HOL037,HOUSE OF LORDS (GROUP),BX3,false,false,parliamentary
+2025-26,IPS069,INDEPENDENT PARLIAMENTARY STANDARDS AUTHORITY (GROUP),BX3,false,false,parliamentary
+2025-26,JPS908,MINISTRY OF JUSTICE: JUDICIAL PENSIONS SCHEME (GROUP),,false,false,no BX group
+2025-26,LGB071,LOCAL GOVERNMENT BOUNDARY COMMISSION FOR ENGLAND (GROUP),BX3,false,false,parliamentary
+2025-26,MOD017,MINISTRY OF DEFENCE (GROUP),BX1,true,true,
+2025-26,MOJ047,MINISTRY OF JUSTICE (GROUP),BX2,true,true,
+2025-26,NAO050,NATIONAL AUDIT OFFICE (GROUP),BX3,false,false,parliamentary
+2025-26,NCA073,NATIONAL CRIME AGENCY (GROUP),BX2,true,false,
+2025-26,NHP903,NATIONAL HEALTH SERVICE PENSION SCHEME (GROUP),,false,false,no BX group
+2025-26,NIE099,NORTHERN IRELAND EXECUTIVE (GROUP),,false,false,devolved
+2025-26,NIO097,NORTHERN IRELAND OFFICE (GROUP),BX3,true,false,
+2025-26,OFQ070,OFFICE OF QUALIFICATIONS AND EXAMINATIONS REGULATION (GROUP),BX3,true,false,
+2025-26,OGE020,OFFICE OF GAS AND ELECTRICITY MARKETS (GROUP),BX3,true,false,
+2025-26,ONS005,THE STATISTICS BOARD (GROUP),BX3,true,false,
+2025-26,OPC060,OFFICE OF THE PARLIAMENTARY COMMISSIONER FOR ADMINISTRATION AND THE HEALTH SERVICE COMMISSIONER FOR ENGLAND (GROUP),BX3,false,false,parliamentary
+2025-26,ORR088,OFFICE OF RAIL AND ROAD (GROUP),BX3,true,false,
+2025-26,OSE072,"OFFICE FOR STANDARDS IN EDUCATION, CHILDREN'S SERVICES AND SKILLS (GROUP)",BX3,true,false,
+2025-26,OSS907,"FOREIGN, COMMONWEALTH AND DEVELOPMENT OFFICE: OVERSEAS SUPERANNUATION (GROUP)",,false,false,no BX group
+2025-26,PCS901,CABINET OFFICE: CIVIL SUPERANNUATION (GROUP),,false,false,no BX group
+2025-26,PRR079,PARLIAMENTARY WORKS GRANT (GROUP),BX3,false,false,parliamentary
+2025-26,RMP915,ROYAL MAIL STATUTORY PENSION SCHEME (GROUP),,false,false,no BX group
+2025-26,SCO042,SCOTLAND OFFICE AND OFFICE OF THE ADVOCATE GENERAL (GROUP),BX3,true,false,
+2025-26,SCT075,SCOTTISH GOVERNMENT (GROUP),,false,false,devolved
+2025-26,SFO019,SERIOUS FRAUD OFFICE (GROUP),BX3,true,false,
+2025-26,TNA067,THE NATIONAL ARCHIVES (GROUP),BX3,true,false,
+2025-26,TPS904,TEACHERS' PENSION SCHEME (ENGLAND AND WALES) (GROUP),,false,false,no BX group
+2025-26,TSC068,UNITED KINGDOM SUPREME COURT (GROUP),BX3,true,false,
+2025-26,UKP905,UNITED KINGDOM ATOMIC ENERGY AUTHORITY PENSION SCHEMES (GROUP),,false,false,no BX group
+2025-26,UKT013,"DEPARTMENT FOR BUSINESS, INNOVATION, SCIENCE AND TRADE (GROUP)",BX3,true,false,
+2025-26,WAG090,WELSH ASSEMBLY GOVERNMENT (GROUP),,false,false,devolved
+2025-26,WOF091,WALES OFFICE (GROUP),BX3,true,false,
+2025-26,WSR057,WATER SERVICES REGULATION AUTHORITY (GROUP),BX3,true,false,

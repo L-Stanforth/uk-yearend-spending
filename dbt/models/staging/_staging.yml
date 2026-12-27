@@ -1,0 +1,143 @@
+models:
+  - name: stg_oscar
+    description: >
+      One row per OSCAR bronze row from the files the source lists select (ADR 0010), OSCAR I
+      and the in-year returns, with canonical column names, typed values and the year, month,
+      return and control budget derived the same way for both eras. Where both eras hold the
+      same return (2021-22 R13) both are kept; int_oscar_status_resolved picks one.
+    columns:
+      - name: file_id
+        description: sha256 of the source file, from the loader.
+        data_tests:
+          - relationships:
+              arguments:
+                to: source('bronze', 'source_file')
+                field: file_id
+      - name: source_era
+        description: oscar1 or oscar2_inyear, the bronze table the row came from.
+      - name: fy
+        description: Financial year, e.g. 2019-20, in both eras.
+      - name: version_code
+        description: PLANS, or the return as R0 to R13 in both eras (the in-year file names write R00).
+      - name: version_kind
+        description: plan for PLANS, return for the in-year returns R0 to R13.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["plan", "return"]
+      - name: return_no
+        description: 0 to 13 for returns, null for plans.
+      - name: fiscal_month
+        description: >
+          1 = April to 12 = March. 0 for OSCAR I's Period 0, which holds plans and the R13 year-end
+          adjustments. The in-year returns have months P01 to P12 only.
+        data_tests:
+          - not_null
+      - name: group_code
+        description: Departmental group code without the .GROUP suffix, e.g. HOF034.
+      - name: control_budget_l0
+        description: As published. OSCAR I writes DEPARTMENTAL EXPENDITURE LIMITS here; the in-year returns write DEL ADMIN or DEL PROG.
+      - name: control_budget_l1
+        description: As published. The in-year returns write DEL, AME or NON-BUDGET here, the level OSCAR I has in L0.
+      - name: control_budget
+        description: >
+          RDEL, CDEL, AME or NON-BUDGET, the same in both eras. DEL rows coded CAPITAL are CDEL;
+          every other DEL row is RDEL, including those coded neither resource nor capital (V7).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["RDEL", "CDEL", "AME", "NON-BUDGET"]
+      - name: account_code
+        description: Chart of accounts level 5 code, the key of account_flags.
+        data_tests:
+          - relationships:
+              description: T3, every account has its pay, non-cash and comparable flags.
+              arguments:
+                to: ref('account_flags')
+                field: account_code
+      - name: status_code
+        description: Upper-cased, since OSCAR I writes capitals and other eras don't.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["CONFIRMED", "LOCKED", "DRAFT", "SUBMITTED", "PROPOSED"]
+      - name: amount_gbp
+        description: Pounds to the penny. OSCAR publishes £ thousands, so the parsed amount is multiplied by 1,000.
+
+
+  - name: stg_oscar_annual
+    description: >
+      One row per OSCAR II annual outturn row from the files the source list selects, one per FY
+      from the latest November release, with the columns named as in stg_oscar. Latest-release
+      outturn on current boundaries, used for K24. Version Outturn at month P00 only.
+    columns:
+      - name: file_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: source('bronze', 'source_file')
+                field: file_id
+      - name: fy
+        data_tests:
+          - not_null
+      - name: version_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["Outturn"]
+      - name: fiscal_month
+        description: 0, from month P00. The annual files have no monthly figures.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [0]
+      - name: group_code
+        description: Departmental group code without the .GROUP suffix.
+        data_tests:
+          - not_null
+      - name: pesa_group_code
+        description: OSCAR's own PESA group. It splits MHCLG (CLG085) into PESA's local government and housing and communities lines.
+      - name: control_budget_l1
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["DEL", "AME", "NON-BUDGET"]
+      - name: economic_budget_code
+        description: RESOURCE, CAPITAL, OTHER NON-BUDGET or n/a. n/a marks the DEL income rows coded neither resource nor capital (V7).
+      - name: status_code
+        description: Upper-cased. The annual files add CLOSED, which the status rule treats like the other non-final statuses.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["CONFIRMED", "LOCKED", "DRAFT", "SUBMITTED", "PROPOSED", "CLOSED"]
+      - name: amount_gbp
+        description: Pounds to the penny, from £ thousands.
+        data_tests:
+          - not_null
+
+  - name: stg_reference_pesa
+    description: >
+      One row per figure in the PESA and Public Spending Statistics workbooks the source list
+      selects (K24's targets), with the edition's release month and the value in pounds.
+    columns:
+      - name: release
+        description: The edition's release month from the source list, e.g. 2026-11.
+      - name: table_id
+        description: The sheet name, e.g. Table_2 (PSS) or Table_1_3 (PESA).
+      - name: section
+        description: The last label-only row above the figure, e.g. Resource DEL by departmental group.
+      - name: row_label
+        description: The row label exactly as published.
+      - name: department
+        description: row_label without a footnote marker such as (1) and without surrounding spaces.
+      - name: fy_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["outturn", "plans"]
+      - name: value
+        description: The cell text as stored. A dash is nil.
+      - name: value_gbp
+        description: The value in pounds, from the table's unit (£ million or £ billion). Null where the table states no unit.

@@ -1,0 +1,675 @@
+models:
+  - name: int_oscar_status_resolved
+    description: >
+      stg_oscar with one era per FY and return, then the status rule (ADR 0005 rule 4), one row
+      per kept bronze row. A return the selected OSCAR I file holds comes from OSCAR I, any other
+      from the in-year files, so 2021-22 has Plans and R13 from OSCAR I and R1 to R12 from the
+      in-year files (ADR 0010). Amounts aren't summed yet. The key that decides "the same
+      figure" is the oscar_status_key macro.
+    columns:
+      - name: is_status_fallback
+        description: True for a Draft, Submitted or Proposed row kept because its key has no Confirmed or Locked row.
+
+  - name: int_oscar_return_dept
+    description: >
+      One row per departmental group, FY and return published that year, with the null rule
+      (ADR 0005 rule 3, scoped by ADR 0006 rule 3.3). A group missing, all zero or entirely
+      Locked in an in-year return (R0 to R12) has is_null_return, and downstream values for that
+      return are null. An entirely Locked final return (R13) is valid. A return partly Locked
+      keeps every row, since the status rule counts Locked figures as valid; none occurs in the
+      files loaded so far. A return nobody filed that year (2021-22 and 2025-26 have no R0) has
+      no rows. Groups are every group seen in the FY, Plans included. The R12 row also carries the
+      arrears flag (ADR 0006 rule 3.2), derived from the data rather than entered in the release
+      calendar.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || return_no"
+    columns:
+      - name: is_missing
+        description: The group has no rows in this return.
+      - name: is_all_locked
+        description: Every row the group has in this return is Locked.
+      - name: is_all_zero
+        description: Every row the group has in this return is zero.
+      - name: is_null_return
+        description: R0 to R12 and missing, all zero or entirely Locked. Never true for R13.
+      - name: is_arrears
+        description: >
+          On the R12 row only: R12 March on the controllable RDEL slice equals R11 March within
+          £0.1m, so March wasn't yet an actual in R12. Both returns must survive the null rule;
+          a reported return with no RDEL March rows counts as zero. int_oscar_month_outturn
+          nulls the first-reported values of an arrears group-year, so K03b, K06 and K31b to K33b
+          are null, and the spike test leaves it out.
+
+  - name: int_oscar_era_cross_check
+    description: >
+      The era cross-check (doc 03 K01) for each year where both eras hold the final return
+      (2021-22): controllable spend from OSCAR I's R13 and the in-year R13 per departmental
+      group, control budget and month 1 to 12, with the gap and the ±1% or £50m tolerance (ADR
+      0003 C4). Period 0 is OSCAR I only, so it isn't compared. Confirmed and Locked rows only.
+    data_tests:
+      - unique:
+          column_name: "fy || '|' || group_code || '|' || control_budget || '|' || fiscal_month"
+    columns:
+      - name: amount_oscar1_gbp
+        description: OSCAR I R13, zero if OSCAR I has no rows for the slice.
+      - name: amount_inyear_gbp
+        description: In-year R13, zero if the in-year file has no rows for the slice.
+      - name: difference_gbp
+        description: In-year minus OSCAR I.
+      - name: tolerance_gbp
+        description: The larger of £50m and 1% of |OSCAR I|.
+      - name: is_within_tolerance
+        description: "|difference| <= tolerance. assert_era_cross_check_within_tolerance fails on any included group outside it."
+
+  - name: int_oscar_month_outturn
+    description: >
+      Controllable spend (doc 03) per departmental group, control budget, cost type, FY and
+      fiscal month, from the final return and the first return with March as an actual, both
+      picked by the release calendar. Controllable means DEL, without the non-cash accounts
+      (ADR 0008). DEL rows coded neither resource nor capital count in RDEL (V7). There's a
+      row for every month the group reported in either return, with pay and non-pay rows for
+      every control budget it has. A return the null rule nulls adds nothing, so a group whose
+      R12 is entirely Locked has null first-reported months.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || control_budget || '|' || cost_type || '|' || fiscal_month"
+    columns:
+      - name: group_code
+        description: Departmental group code without the .GROUP suffix, as in stg_oscar.
+      - name: control_budget
+        description: RDEL (resource DEL, plus DEL rows coded neither resource nor capital) or CDEL (capital DEL), from stg_oscar.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["RDEL", "CDEL"]
+      - name: cost_type
+        description: pay where account_flags.is_pay (STAFF COSTS, all ESA codes; ADR 0006), otherwise non-pay.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["pay", "non-pay"]
+      - name: fiscal_month
+        description: 1 = April to 12 = March, and 0 for the final return's Period 0 (ADR 0006 rule 3.4).
+      - name: amount_final_gbp
+        description: >
+          From the final return (R13). Null when the group reported no controllable DEL row
+          in that month of the return; zero when it did but this slice had none, since OSCAR
+          publishes no zero rows.
+      - name: amount_first_reported_gbp
+        description: >
+          From the first return with March as an actual (R12), months 1 to 12 only, with the
+          same null rule. Always null for Period 0, and null for a group-year in arrears.
+      - name: amount_first_reported_esa_p2_gbp
+        description: >
+          The part of amount_first_reported_gbp coded ESA-P2 in account_flags. On pay rows that's
+          bought-in staff, which the spike test's pay excluding ESA-P2 sensitivity moves to
+          non-pay (ADR 0006 section 1).
+      - name: amount_first_reported_utilisation_gbp
+        description: >
+          First-reported utilisation of provisions, which controllable spend and
+          amount_first_reported_gbp leave out (ADR 0009). The spike test's utilisation kept in
+          sensitivity adds it back. Same null rule as amount_first_reported_gbp.
+      - name: amount_first_reported_unclassified_income_gbp
+        description: >
+          First-reported RDEL rows coded neither resource nor capital (Home Office visa income from
+          2022-23). Part of amount_first_reported_gbp, as ADR 0005 rule 6 counts them; the spike
+          test's unclassified_income_excluded sensitivity takes them out (ADR 0015). Same null rule.
+
+  - name: int_spike_test_department_year
+    description: >
+      The spike test's inputs (doc 03 Q1b, ADR 0006 section 4): one row per test variant, named
+      department and FY, with its 12 months of pay and non-pay on the controllable RDEL slice and
+      whether the department-year is in the gate. The headline uses first-reported values (R12).
+      Each other variant changes one thing: without_dhsc_and_dfe and without_dft_2019_20 drop
+      those department-years (ADR 0006, ADR 0012); final_return takes the final return's values
+      (K33 basis); pay_excluding_esa_p2 moves bought-in staff from pay to non-pay;
+      provision_utilisation_kept_in adds utilisation of provisions back (ADR 0009);
+      unclassified_income_excluded leaves out the DEL income rows coded neither resource nor
+      capital, as published RDEL outturn does (ADR 0015). Every variant
+      keeps the headline's population rules (COVID regime, arrears, a first-reported March) and
+      applies the pay and non-pay index floors to its own values. Doubles as the list of
+      department-years left out of the gate and why.
+    data_tests:
+      - unique:
+          column_name: "variant || '|' || group_code || '|' || fy"
+    columns:
+      - name: variant
+        data_tests:
+          - accepted_values:
+              arguments:
+                values:
+                  - headline
+                  - without_dhsc_and_dfe
+                  - without_dft_2019_20
+                  - final_return
+                  - pay_excluding_esa_p2
+                  - provision_utilisation_kept_in
+                  - unclassified_income_excluded
+      - name: pay_apr_gbp
+        description: >
+          Pay in April, from the variant's return. pay_may_gbp to pay_mar_gbp and
+          non_pay_apr_gbp to non_pay_mar_gbp follow the same pattern. Null when the return
+          doesn't hold the month.
+      - name: pay_run_rate_gbp
+        description: Mean of pay from April to February; null if a month is missing.
+      - name: non_pay_run_rate_gbp
+        description: Mean of non-pay from April to February; null if a month is missing.
+      - name: rdel_run_rate_gbp
+        description: Mean of pay plus non-pay from April to February, the base of the 5% floor.
+      - name: pay_march_index
+        description: >
+          K31b on the variant's values (K31 for final_return), with mart_phasing's null rules.
+          assert_spike_test_indices_match_mart_phasing checks the headline and final-return
+          values against mart_phasing.
+        config: {meta: {kpi: [K31, K31b]}}
+      - name: non_pay_march_index
+        description: K32b on the variant's values (K32 for final_return), with the ADR 0012 floor.
+        config: {meta: {kpi: [K32, K32b]}}
+      - name: gate_exclusion_reason
+        description: >
+          Why the department-year is out of the gate, the first that applies: COVID regime,
+          arrears, no first-reported March, pay index null, non-pay index null. Null when in the
+          gate.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["COVID regime", "arrears", "no first-reported March", "pay index null", "non-pay index null"]
+      - name: is_in_gate
+        description: True when gate_exclusion_reason is null.
+
+  - name: int_oscar_annual_outturn
+    description: >
+      Latest-release outturn from the OSCAR II annual files per departmental group, OSCAR PESA
+      group, FY and control total, after the status rule (ADR 0005 rule 4). Control totals as HM
+      Treasury publishes them for K24: RDEL is every DEL row coded RESOURCE, across ringfences;
+      CDEL every DEL row coded CAPITAL (general capital, financial transactions and SUME). DEL rows
+      coded neither are left out, unlike controllable spend (V7), because PSS doesn't count them.
+    data_tests:
+      - unique:
+          column_name: "fy || '|' || group_code || '|' || pesa_group_code || '|' || control_budget"
+    columns:
+      - name: control_budget
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["RDEL", "CDEL"]
+      - name: amount_gbp
+        description: Annual outturn in pounds.
+      - name: amount_unconfirmed_gbp
+        description: >
+          Draft, Submitted, Proposed or Closed rows whose key has no Confirmed or Locked row. Left
+          out of amount_gbp, as published outturn leaves them out (ADR 0015), and shown here.
+
+unit_tests:
+  - name: status_rule_prefers_confirmed_or_locked_within_a_key
+    model: int_oscar_status_resolved
+    given:
+      - input: ref('stg_oscar')
+        rows:
+          - {row_number: 1, account_code: A, fiscal_month: 1, status_code: CONFIRMED}
+          - {row_number: 2, account_code: A, fiscal_month: 1, status_code: DRAFT}
+          - {row_number: 3, account_code: A, fiscal_month: 2, status_code: DRAFT}
+          - {row_number: 4, account_code: B, fiscal_month: 1, status_code: LOCKED}
+          - {row_number: 5, account_code: B, fiscal_month: 1, status_code: PROPOSED}
+          - {row_number: 6, account_code: C, fiscal_month: 1, status_code: SUBMITTED}
+    expect:
+      rows:
+        - {row_number: 1, status_code: CONFIRMED, is_status_fallback: false}
+        - {row_number: 3, status_code: DRAFT, is_status_fallback: true}
+        - {row_number: 4, status_code: LOCKED, is_status_fallback: false}
+        - {row_number: 6, status_code: SUBMITTED, is_status_fallback: true}
+
+  - name: one_era_per_return_with_oscar1_first
+    model: int_oscar_status_resolved
+    description: >
+      2021-22 OSCAR I holds Plans and R13, so its in-year R13 (row 3) is dropped while the
+      in-year R12 (row 4) is kept. 2022-23 has no OSCAR I file, so its in-year R13 is kept.
+    given:
+      - input: ref('stg_oscar')
+        rows:
+          - {row_number: 1, source_era: oscar1, fy: 2021-22, version_code: PLANS, account_code: A, status_code: CONFIRMED}
+          - {row_number: 2, source_era: oscar1, fy: 2021-22, version_code: R13, account_code: A, status_code: CONFIRMED}
+          - {row_number: 3, source_era: oscar2_inyear, fy: 2021-22, version_code: R13, account_code: B, status_code: LOCKED}
+          - {row_number: 4, source_era: oscar2_inyear, fy: 2021-22, version_code: R12, account_code: A, status_code: CONFIRMED}
+          - {row_number: 5, source_era: oscar2_inyear, fy: 2022-23, version_code: R13, account_code: A, status_code: LOCKED}
+    expect:
+      rows:
+        - {row_number: 1, source_era: oscar1}
+        - {row_number: 2, source_era: oscar1}
+        - {row_number: 4, source_era: oscar2_inyear}
+        - {row_number: 5, source_era: oscar2_inyear}
+
+  - name: null_rule_flags_missing_all_zero_and_locked_in_year_returns
+    model: int_oscar_return_dept
+    description: >
+      G is partly Locked in R9 (kept), missing from R10, all zero in R11 and entirely Locked in
+      R12 (all three nulled), and entirely Locked in R13, which stays valid. H is Confirmed
+      throughout. P appears only in Plans, so it's missing from every return.
+    given:
+      - input: ref('int_oscar_status_resolved')
+        rows:
+          - {group_code: G, fy: 2021-22, version_kind: return, return_no: 9, status_code: LOCKED, amount_gbp: 5}
+          - {group_code: G, fy: 2021-22, version_kind: return, return_no: 9, status_code: CONFIRMED, amount_gbp: 5}
+          - {group_code: G, fy: 2021-22, version_kind: return, return_no: 11, status_code: CONFIRMED, amount_gbp: 0}
+          - {group_code: G, fy: 2021-22, version_kind: return, return_no: 12, status_code: LOCKED, amount_gbp: 5}
+          - {group_code: G, fy: 2021-22, version_kind: return, return_no: 12, status_code: LOCKED, amount_gbp: 7}
+          - {group_code: G, fy: 2021-22, version_kind: return, return_no: 13, status_code: LOCKED, amount_gbp: 5}
+          - {group_code: H, fy: 2021-22, version_kind: return, return_no: 9, status_code: CONFIRMED, amount_gbp: 5}
+          - {group_code: H, fy: 2021-22, version_kind: return, return_no: 10, status_code: CONFIRMED, amount_gbp: 5}
+          - {group_code: H, fy: 2021-22, version_kind: return, return_no: 11, status_code: CONFIRMED, amount_gbp: 5}
+          - {group_code: H, fy: 2021-22, version_kind: return, return_no: 12, status_code: CONFIRMED, amount_gbp: 5}
+          - {group_code: H, fy: 2021-22, version_kind: return, return_no: 13, status_code: CONFIRMED, amount_gbp: 5}
+          - {group_code: P, fy: 2021-22, version_kind: plan, return_no: null, status_code: CONFIRMED, amount_gbp: 5}
+      - input: ref('account_flags')
+        rows: []
+    expect:
+      rows:
+        - {group_code: G, return_no: 9, is_missing: false, is_all_locked: false, is_all_zero: false, is_null_return: false}
+        - {group_code: G, return_no: 10, is_missing: true, is_all_locked: false, is_all_zero: false, is_null_return: true}
+        - {group_code: G, return_no: 11, is_missing: false, is_all_locked: false, is_all_zero: true, is_null_return: true}
+        - {group_code: G, return_no: 12, is_missing: false, is_all_locked: true, is_all_zero: false, is_null_return: true}
+        - {group_code: G, return_no: 13, is_missing: false, is_all_locked: true, is_all_zero: false, is_null_return: false}
+        - {group_code: H, return_no: 9, is_missing: false, is_all_locked: false, is_all_zero: false, is_null_return: false}
+        - {group_code: H, return_no: 10, is_missing: false, is_all_locked: false, is_all_zero: false, is_null_return: false}
+        - {group_code: H, return_no: 11, is_missing: false, is_all_locked: false, is_all_zero: false, is_null_return: false}
+        - {group_code: H, return_no: 12, is_missing: false, is_all_locked: false, is_all_zero: false, is_null_return: false}
+        - {group_code: H, return_no: 13, is_missing: false, is_all_locked: false, is_all_zero: false, is_null_return: false}
+        - {group_code: P, return_no: 9, is_missing: true, is_all_locked: false, is_all_zero: false, is_null_return: true}
+        - {group_code: P, return_no: 10, is_missing: true, is_all_locked: false, is_all_zero: false, is_null_return: true}
+        - {group_code: P, return_no: 11, is_missing: true, is_all_locked: false, is_all_zero: false, is_null_return: true}
+        - {group_code: P, return_no: 12, is_missing: true, is_all_locked: false, is_all_zero: false, is_null_return: true}
+        - {group_code: P, return_no: 13, is_missing: true, is_all_locked: false, is_all_zero: false, is_null_return: false}
+
+  - name: month_outturn_keeps_controllable_del_from_the_final_and_first_reported_returns
+    model: int_oscar_month_outturn
+    description: >
+      Final March non-pay is 300 - 50 = 250: the income row stays in with its sign, while the
+      non-cash 999, the utilisation 70 and the AME 777 are left out. Period 0's 40 stays in month 0,
+      not March. R11, R12's Period 0 and Plans are ignored. In month 11 the group reported
+      only capital in R13, so RDEL is 0 there, and nothing in R12, so first-reported is null.
+      First-reported March pay is 100 + 30, of which the 30 is ESA-P2 (bought-in staff);
+      first-reported non-pay leaves the utilisation 15 out but shows it separately. R12's income row
+      coded n/a (-20) stays in first-reported non-pay (200 - 20 = 180) and is shown separately.
+    given:
+      - input: ref('int_oscar_status_resolved')
+        rows:
+          - {fy: 2019-20, return_no: 13, fiscal_month: 12, group_code: G, control_budget: RDEL, account_code: PAY, amount_gbp: 100}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 12, group_code: G, control_budget: RDEL, account_code: NONPAY, amount_gbp: 300}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 12, group_code: G, control_budget: RDEL, account_code: NONCASH, amount_gbp: 999}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 12, group_code: G, control_budget: RDEL, account_code: UTIL, amount_gbp: 70}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 12, group_code: G, control_budget: AME, account_code: NONPAY, amount_gbp: 777}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 12, group_code: G, control_budget: RDEL, account_code: NONPAY, amount_gbp: -50}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 0, group_code: G, control_budget: RDEL, account_code: NONPAY, amount_gbp: 40}
+          - {fy: 2019-20, return_no: 13, fiscal_month: 11, group_code: G, control_budget: CDEL, account_code: NONPAY, amount_gbp: 60}
+          - {fy: 2019-20, return_no: 12, fiscal_month: 12, group_code: G, control_budget: RDEL, account_code: PAY, economic_budget_code: RESOURCE, amount_gbp: 100}
+          - {fy: 2019-20, return_no: 12, fiscal_month: 12, group_code: G, control_budget: RDEL, account_code: NONPAY, economic_budget_code: RESOURCE, amount_gbp: 200}
+          - {fy: 2019-20, return_no: 12, fiscal_month: 12, group_code: G, control_budget: RDEL, account_code: AGENCY, economic_budget_code: RESOURCE, amount_gbp: 30}
+          - {fy: 2019-20, return_no: 12, fiscal_month: 12, group_code: G, control_budget: RDEL, account_code: UTIL, economic_budget_code: RESOURCE, amount_gbp: 15}
+          - {fy: 2019-20, return_no: 12, fiscal_month: 12, group_code: G, control_budget: RDEL, economic_budget_code: n/a, account_code: NONPAY, amount_gbp: -20}
+          - {fy: 2019-20, return_no: 12, fiscal_month: 0, group_code: G, control_budget: RDEL, account_code: NONPAY, amount_gbp: 5}
+          - {fy: 2019-20, return_no: 11, fiscal_month: 12, group_code: G, control_budget: RDEL, account_code: NONPAY, amount_gbp: 123}
+          - {fy: 2019-20, return_no: null, fiscal_month: 0, group_code: G, control_budget: RDEL, account_code: NONPAY, amount_gbp: 1000}
+      - input: ref('int_oscar_return_dept')
+        rows:
+          - {group_code: G, fy: 2019-20, return_no: 11, is_null_return: false, is_arrears: false}
+          - {group_code: G, fy: 2019-20, return_no: 12, is_null_return: false, is_arrears: false}
+          - {group_code: G, fy: 2019-20, return_no: 13, is_null_return: false, is_arrears: false}
+      - input: ref('release_calendar')
+        rows:
+          - {fy: 2019-20, return_no: 11, is_first_march_actual: false, is_final: false}
+          - {fy: 2019-20, return_no: 12, is_first_march_actual: true, is_final: false}
+          - {fy: 2019-20, return_no: 13, is_first_march_actual: false, is_final: true}
+      - input: ref('account_flags')
+        rows:
+          - {account_code: PAY, is_pay: true, is_non_cash: false, is_provision_utilisation: false, esa_group_code: ESA-D1}
+          - {account_code: AGENCY, is_pay: true, is_non_cash: false, is_provision_utilisation: false, esa_group_code: ESA-P2}
+          - {account_code: NONPAY, is_pay: false, is_non_cash: false, is_provision_utilisation: false, esa_group_code: ESA-P2}
+          - {account_code: NONCASH, is_pay: false, is_non_cash: true, is_provision_utilisation: false}
+          - {account_code: UTIL, is_pay: false, is_non_cash: false, is_provision_utilisation: true}
+    expect:
+      rows:
+        - {control_budget: RDEL, cost_type: pay, fiscal_month: 0, amount_final_gbp: 0, amount_first_reported_gbp: null, amount_first_reported_esa_p2_gbp: null, amount_first_reported_utilisation_gbp: null, amount_first_reported_unclassified_income_gbp: null}
+        - {control_budget: RDEL, cost_type: non-pay, fiscal_month: 0, amount_final_gbp: 40, amount_first_reported_gbp: null, amount_first_reported_esa_p2_gbp: null, amount_first_reported_utilisation_gbp: null, amount_first_reported_unclassified_income_gbp: null}
+        - {control_budget: RDEL, cost_type: pay, fiscal_month: 11, amount_final_gbp: 0, amount_first_reported_gbp: null, amount_first_reported_esa_p2_gbp: null, amount_first_reported_utilisation_gbp: null, amount_first_reported_unclassified_income_gbp: null}
+        - {control_budget: RDEL, cost_type: non-pay, fiscal_month: 11, amount_final_gbp: 0, amount_first_reported_gbp: null, amount_first_reported_esa_p2_gbp: null, amount_first_reported_utilisation_gbp: null, amount_first_reported_unclassified_income_gbp: null}
+        - {control_budget: RDEL, cost_type: pay, fiscal_month: 12, amount_final_gbp: 100, amount_first_reported_gbp: 130, amount_first_reported_esa_p2_gbp: 30, amount_first_reported_utilisation_gbp: 0, amount_first_reported_unclassified_income_gbp: 0}
+        - {control_budget: RDEL, cost_type: non-pay, fiscal_month: 12, amount_final_gbp: 250, amount_first_reported_gbp: 180, amount_first_reported_esa_p2_gbp: 180, amount_first_reported_utilisation_gbp: 15, amount_first_reported_unclassified_income_gbp: -20}
+        - {control_budget: CDEL, cost_type: pay, fiscal_month: 0, amount_final_gbp: 0, amount_first_reported_gbp: null, amount_first_reported_esa_p2_gbp: null, amount_first_reported_utilisation_gbp: null, amount_first_reported_unclassified_income_gbp: null}
+        - {control_budget: CDEL, cost_type: non-pay, fiscal_month: 0, amount_final_gbp: 0, amount_first_reported_gbp: null, amount_first_reported_esa_p2_gbp: null, amount_first_reported_utilisation_gbp: null, amount_first_reported_unclassified_income_gbp: null}
+        - {control_budget: CDEL, cost_type: pay, fiscal_month: 11, amount_final_gbp: 0, amount_first_reported_gbp: null, amount_first_reported_esa_p2_gbp: null, amount_first_reported_utilisation_gbp: null, amount_first_reported_unclassified_income_gbp: null}
+        - {control_budget: CDEL, cost_type: non-pay, fiscal_month: 11, amount_final_gbp: 60, amount_first_reported_gbp: null, amount_first_reported_esa_p2_gbp: null, amount_first_reported_utilisation_gbp: null, amount_first_reported_unclassified_income_gbp: null}
+        - {control_budget: CDEL, cost_type: pay, fiscal_month: 12, amount_final_gbp: 0, amount_first_reported_gbp: 0, amount_first_reported_esa_p2_gbp: 0, amount_first_reported_utilisation_gbp: 0, amount_first_reported_unclassified_income_gbp: 0}
+        - {control_budget: CDEL, cost_type: non-pay, fiscal_month: 12, amount_final_gbp: 0, amount_first_reported_gbp: 0, amount_first_reported_esa_p2_gbp: 0, amount_first_reported_utilisation_gbp: 0, amount_first_reported_unclassified_income_gbp: 0}
+
+  - name: month_outturn_is_null_for_a_return_the_null_rule_nulls
+    model: int_oscar_month_outturn
+    description: >
+      G's R12 is entirely Locked, so the null rule nulls it: G's first-reported months are null,
+      not zero and not the Locked 90, while its final months (R13, Locked too but valid) stay. K
+      is the same with R12 kept, so its first-reported months come through. A's R12 is in arrears
+      (ADR 0006 rule 3.2), so its first-reported months are null too, while its final months stay.
+    given:
+      - input: ref('int_oscar_status_resolved')
+        rows:
+          - {fy: 2021-22, return_no: 12, fiscal_month: 1, group_code: G, control_budget: RDEL, account_code: NONPAY, amount_gbp: 50}
+          - {fy: 2021-22, return_no: 12, fiscal_month: 12, group_code: G, control_budget: RDEL, account_code: NONPAY, amount_gbp: 90}
+          - {fy: 2021-22, return_no: 13, fiscal_month: 1, group_code: G, control_budget: RDEL, account_code: NONPAY, amount_gbp: 50}
+          - {fy: 2021-22, return_no: 13, fiscal_month: 12, group_code: G, control_budget: RDEL, account_code: NONPAY, amount_gbp: 120}
+          - {fy: 2021-22, return_no: 12, fiscal_month: 1, group_code: K, control_budget: RDEL, account_code: NONPAY, amount_gbp: 50}
+          - {fy: 2021-22, return_no: 12, fiscal_month: 12, group_code: K, control_budget: RDEL, account_code: NONPAY, amount_gbp: 90}
+          - {fy: 2021-22, return_no: 13, fiscal_month: 1, group_code: K, control_budget: RDEL, account_code: NONPAY, amount_gbp: 50}
+          - {fy: 2021-22, return_no: 13, fiscal_month: 12, group_code: K, control_budget: RDEL, account_code: NONPAY, amount_gbp: 120}
+          - {fy: 2021-22, return_no: 12, fiscal_month: 1, group_code: A, control_budget: RDEL, account_code: NONPAY, amount_gbp: 50}
+          - {fy: 2021-22, return_no: 12, fiscal_month: 12, group_code: A, control_budget: RDEL, account_code: NONPAY, amount_gbp: 90}
+          - {fy: 2021-22, return_no: 13, fiscal_month: 1, group_code: A, control_budget: RDEL, account_code: NONPAY, amount_gbp: 50}
+          - {fy: 2021-22, return_no: 13, fiscal_month: 12, group_code: A, control_budget: RDEL, account_code: NONPAY, amount_gbp: 120}
+      - input: ref('int_oscar_return_dept')
+        rows:
+          - {group_code: G, fy: 2021-22, return_no: 12, is_null_return: true, is_arrears: false}
+          - {group_code: G, fy: 2021-22, return_no: 13, is_null_return: false, is_arrears: false}
+          - {group_code: K, fy: 2021-22, return_no: 12, is_null_return: false, is_arrears: false}
+          - {group_code: K, fy: 2021-22, return_no: 13, is_null_return: false, is_arrears: false}
+          - {group_code: A, fy: 2021-22, return_no: 12, is_null_return: false, is_arrears: true}
+          - {group_code: A, fy: 2021-22, return_no: 13, is_null_return: false, is_arrears: false}
+      - input: ref('release_calendar')
+        rows:
+          - {fy: 2021-22, return_no: 12, is_first_march_actual: true, is_final: false}
+          - {fy: 2021-22, return_no: 13, is_first_march_actual: false, is_final: true}
+      - input: ref('account_flags')
+        rows:
+          - {account_code: NONPAY, is_pay: false, is_non_cash: false, is_provision_utilisation: false}
+    expect:
+      rows:
+        - {group_code: G, cost_type: pay, fiscal_month: 1, amount_final_gbp: 0, amount_first_reported_gbp: null}
+        - {group_code: G, cost_type: non-pay, fiscal_month: 1, amount_final_gbp: 50, amount_first_reported_gbp: null}
+        - {group_code: G, cost_type: pay, fiscal_month: 12, amount_final_gbp: 0, amount_first_reported_gbp: null}
+        - {group_code: G, cost_type: non-pay, fiscal_month: 12, amount_final_gbp: 120, amount_first_reported_gbp: null}
+        - {group_code: K, cost_type: pay, fiscal_month: 1, amount_final_gbp: 0, amount_first_reported_gbp: 0}
+        - {group_code: K, cost_type: non-pay, fiscal_month: 1, amount_final_gbp: 50, amount_first_reported_gbp: 50}
+        - {group_code: K, cost_type: pay, fiscal_month: 12, amount_final_gbp: 0, amount_first_reported_gbp: 0}
+        - {group_code: K, cost_type: non-pay, fiscal_month: 12, amount_final_gbp: 120, amount_first_reported_gbp: 90}
+        - {group_code: A, cost_type: pay, fiscal_month: 1, amount_final_gbp: 0, amount_first_reported_gbp: null}
+        - {group_code: A, cost_type: non-pay, fiscal_month: 1, amount_final_gbp: 50, amount_first_reported_gbp: null}
+        - {group_code: A, cost_type: pay, fiscal_month: 12, amount_final_gbp: 0, amount_first_reported_gbp: null}
+        - {group_code: A, cost_type: non-pay, fiscal_month: 12, amount_final_gbp: 120, amount_first_reported_gbp: null}
+
+  - name: era_cross_check_tolerance_is_1_percent_or_50m_whichever_is_larger
+    model: int_oscar_era_cross_check
+    description: >
+      2021-22 R13 in both eras. G1 RDEL April is £1bn against £1.009bn: 0.9% and £9m, within
+      the £50m floor. G1 RDEL May is £10bn against £10.15bn: £150m is beyond both 1% (£100m)
+      and £50m. G1 CDEL June is £100m against £160m: 1% is £1m, so the £50m floor applies and
+      £60m breaches it. G2 has £40m in the in-year file only, compared with zero and within
+      £50m. OSCAR I's Period 0, a non-cash account, a Draft row and 2022-23 (in-year only)
+      aren't compared.
+    given:
+      - input: ref('stg_oscar')
+        rows:
+          - {source_era: oscar1, fy: 2021-22, return_no: 13, group_code: G1, control_budget: RDEL, fiscal_month: 1, status_code: CONFIRMED, account_code: NONPAY, amount_gbp: 1000000000}
+          - {source_era: oscar2_inyear, fy: 2021-22, return_no: 13, group_code: G1, control_budget: RDEL, fiscal_month: 1, status_code: LOCKED, account_code: NONPAY, amount_gbp: 1009000000}
+          - {source_era: oscar1, fy: 2021-22, return_no: 13, group_code: G1, control_budget: RDEL, fiscal_month: 2, status_code: CONFIRMED, account_code: NONPAY, amount_gbp: 10000000000}
+          - {source_era: oscar2_inyear, fy: 2021-22, return_no: 13, group_code: G1, control_budget: RDEL, fiscal_month: 2, status_code: CONFIRMED, account_code: NONPAY, amount_gbp: 10150000000}
+          - {source_era: oscar1, fy: 2021-22, return_no: 13, group_code: G1, control_budget: CDEL, fiscal_month: 3, status_code: CONFIRMED, account_code: NONPAY, amount_gbp: 100000000}
+          - {source_era: oscar2_inyear, fy: 2021-22, return_no: 13, group_code: G1, control_budget: CDEL, fiscal_month: 3, status_code: CONFIRMED, account_code: NONPAY, amount_gbp: 160000000}
+          - {source_era: oscar1, fy: 2021-22, return_no: 13, group_code: G1, control_budget: RDEL, fiscal_month: 0, status_code: CONFIRMED, account_code: NONPAY, amount_gbp: 999000000}
+          - {source_era: oscar2_inyear, fy: 2021-22, return_no: 13, group_code: G1, control_budget: RDEL, fiscal_month: 1, status_code: CONFIRMED, account_code: NONCASH, amount_gbp: 999000000}
+          - {source_era: oscar2_inyear, fy: 2021-22, return_no: 13, group_code: G1, control_budget: RDEL, fiscal_month: 1, status_code: DRAFT, account_code: NONPAY, amount_gbp: 999000000}
+          - {source_era: oscar2_inyear, fy: 2021-22, return_no: 13, group_code: G2, control_budget: RDEL, fiscal_month: 1, status_code: CONFIRMED, account_code: NONPAY, amount_gbp: 40000000}
+          - {source_era: oscar2_inyear, fy: 2022-23, return_no: 13, group_code: G1, control_budget: RDEL, fiscal_month: 1, status_code: CONFIRMED, account_code: NONPAY, amount_gbp: 5}
+      - input: ref('release_calendar')
+        rows:
+          - {fy: 2021-22, return_no: 13, is_final: true}
+          - {fy: 2022-23, return_no: 13, is_final: true}
+      - input: ref('account_flags')
+        rows:
+          - {account_code: NONPAY, is_non_cash: false, is_provision_utilisation: false}
+          - {account_code: NONCASH, is_non_cash: true, is_provision_utilisation: false}
+      - input: ref('included_groups')
+        rows:
+          - {fy: 2021-22, group_code: G1, is_included: true}
+          - {fy: 2021-22, group_code: G2, is_included: true}
+    expect:
+      rows:
+        - {group_code: G1, control_budget: RDEL, fiscal_month: 1, difference_gbp: 9000000, tolerance_gbp: 50000000, is_within_tolerance: true}
+        - {group_code: G1, control_budget: RDEL, fiscal_month: 2, difference_gbp: 150000000, tolerance_gbp: 100000000, is_within_tolerance: false}
+        - {group_code: G1, control_budget: CDEL, fiscal_month: 3, difference_gbp: 60000000, tolerance_gbp: 50000000, is_within_tolerance: false}
+        - {group_code: G2, control_budget: RDEL, fiscal_month: 1, difference_gbp: 40000000, tolerance_gbp: 50000000, is_within_tolerance: true}
+
+  - name: arrears_flags_r12_march_equal_to_r11_within_100k
+    model: int_oscar_return_dept
+    description: >
+      March on the controllable RDEL slice in R11 and R12 (ADR 0006 rule 3.2). A's R12 March is
+      60m pay + 40.05m non-pay against R11's 100m, £50k apart, so it's in arrears; its February
+      differs, which doesn't matter. B is exactly £100k apart (in arrears), C £100,000.01 (not).
+      D's R12 adds a non-cash -10m that would make it equal R11, but the slice leaves non-cash
+      out, so 60m against 50m isn't arrears. E's R11 is entirely Locked, so the null rule nulls it
+      and there's nothing to compare. F has only capital rows, so its RDEL March is 0 in both
+      returns: in arrears. Only R12 rows carry the flag.
+    given:
+      - input: ref('int_oscar_status_resolved')
+        rows:
+          - {group_code: A, fy: 2019-20, version_kind: return, return_no: 11, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 100000000}
+          - {group_code: A, fy: 2019-20, version_kind: return, return_no: 11, fiscal_month: 11, control_budget: RDEL, account_code: NONPAY, status_code: CONFIRMED, amount_gbp: 5}
+          - {group_code: A, fy: 2019-20, version_kind: return, return_no: 12, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 60000000}
+          - {group_code: A, fy: 2019-20, version_kind: return, return_no: 12, fiscal_month: 12, control_budget: RDEL, account_code: NONPAY, status_code: CONFIRMED, amount_gbp: 40050000}
+          - {group_code: A, fy: 2019-20, version_kind: return, return_no: 12, fiscal_month: 11, control_budget: RDEL, account_code: NONPAY, status_code: CONFIRMED, amount_gbp: 9}
+          - {group_code: A, fy: 2019-20, version_kind: return, return_no: 13, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 1}
+          - {group_code: B, fy: 2019-20, version_kind: return, return_no: 11, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 100000000}
+          - {group_code: B, fy: 2019-20, version_kind: return, return_no: 12, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 100100000}
+          - {group_code: B, fy: 2019-20, version_kind: return, return_no: 13, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 1}
+          - {group_code: C, fy: 2019-20, version_kind: return, return_no: 11, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 100000000}
+          - {group_code: C, fy: 2019-20, version_kind: return, return_no: 12, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 100100000.01}
+          - {group_code: C, fy: 2019-20, version_kind: return, return_no: 13, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 1}
+          - {group_code: D, fy: 2019-20, version_kind: return, return_no: 11, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 50000000}
+          - {group_code: D, fy: 2019-20, version_kind: return, return_no: 12, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 60000000}
+          - {group_code: D, fy: 2019-20, version_kind: return, return_no: 12, fiscal_month: 12, control_budget: RDEL, account_code: NONCASH, status_code: CONFIRMED, amount_gbp: -10000000}
+          - {group_code: D, fy: 2019-20, version_kind: return, return_no: 13, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 1}
+          - {group_code: E, fy: 2019-20, version_kind: return, return_no: 11, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: LOCKED, amount_gbp: 100000000}
+          - {group_code: E, fy: 2019-20, version_kind: return, return_no: 12, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 100000000}
+          - {group_code: E, fy: 2019-20, version_kind: return, return_no: 13, fiscal_month: 12, control_budget: RDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 1}
+          - {group_code: F, fy: 2019-20, version_kind: return, return_no: 11, fiscal_month: 12, control_budget: CDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 7}
+          - {group_code: F, fy: 2019-20, version_kind: return, return_no: 12, fiscal_month: 12, control_budget: CDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 9}
+          - {group_code: F, fy: 2019-20, version_kind: return, return_no: 13, fiscal_month: 12, control_budget: CDEL, account_code: PAY, status_code: CONFIRMED, amount_gbp: 1}
+      - input: ref('account_flags')
+        rows:
+          - {account_code: PAY, is_non_cash: false, is_provision_utilisation: false}
+          - {account_code: NONPAY, is_non_cash: false, is_provision_utilisation: false}
+          - {account_code: NONCASH, is_non_cash: true, is_provision_utilisation: false}
+    expect:
+      rows:
+        - {group_code: A, return_no: 11, is_arrears: false}
+        - {group_code: A, return_no: 12, is_arrears: true}
+        - {group_code: A, return_no: 13, is_arrears: false}
+        - {group_code: B, return_no: 11, is_arrears: false}
+        - {group_code: B, return_no: 12, is_arrears: true}
+        - {group_code: B, return_no: 13, is_arrears: false}
+        - {group_code: C, return_no: 11, is_arrears: false}
+        - {group_code: C, return_no: 12, is_arrears: false}
+        - {group_code: C, return_no: 13, is_arrears: false}
+        - {group_code: D, return_no: 11, is_arrears: false}
+        - {group_code: D, return_no: 12, is_arrears: false}
+        - {group_code: D, return_no: 13, is_arrears: false}
+        - {group_code: E, return_no: 11, is_arrears: false}
+        - {group_code: E, return_no: 12, is_arrears: false}
+        - {group_code: E, return_no: 13, is_arrears: false}
+        - {group_code: F, return_no: 11, is_arrears: false}
+        - {group_code: F, return_no: 12, is_arrears: true}
+        - {group_code: F, return_no: 13, is_arrears: false}
+
+  - name: spike_test_variants_change_one_thing_each
+    model: int_spike_test_department_year
+    description: >
+      DFT004 2019-20, £m, Apr–Feb then March. Pay: final 10 then 11, first-reported 10 then 12,
+      of which 1 a month is ESA-P2. Non-pay: final 20 then 40, first-reported 20 then 30, plus
+      utilisation 2 a month and 6 in March. Headline: first-reported, K31b 1.2, K32b 1.5.
+      final_return: 10/11 and 20/40. pay_excluding_esa_p2: pay 9/11, non-pay 21/31.
+      provision_utilisation_kept_in: non-pay 22/36. Non-pay includes unclassified income of -1 a
+      month and -3 in March, so unclassified_income_excluded: non-pay 21/33. without_dft_2019_20 has no DfT 2019-20 row
+      and without_dhsc_and_dfe no DOH033 row. CDEL, Period 0 and the non-named OTH001 are left
+      out.
+    given:
+      - input: ref('int_oscar_month_outturn')
+        format: sql
+        rows: |
+          SELECT
+              slice.group_code,
+              '2019-20' AS fy,
+              slice.control_budget,
+              slice.cost_type,
+              calendar_month.fiscal_month,
+              CASE WHEN calendar_month.fiscal_month = 12 THEN slice.final_march ELSE slice.apr_to_feb END AS amount_final_gbp,
+              CASE WHEN calendar_month.fiscal_month = 12 THEN slice.first_march ELSE slice.apr_to_feb END AS amount_first_reported_gbp,
+              slice.esa_p2 AS amount_first_reported_esa_p2_gbp,
+              CASE WHEN calendar_month.fiscal_month = 12 THEN 3 * slice.utilisation ELSE slice.utilisation END AS amount_first_reported_utilisation_gbp,
+              CASE WHEN calendar_month.fiscal_month = 12 THEN 3 * slice.income ELSE slice.income END AS amount_first_reported_unclassified_income_gbp
+          FROM (
+              VALUES
+                  ('DFT004', 'RDEL', 'pay', 10000000, 11000000, 12000000, 1000000, 0, 0),
+                  ('DFT004', 'RDEL', 'non-pay', 20000000, 40000000, 30000000, 0, 2000000, -1000000),
+                  ('DFT004', 'CDEL', 'non-pay', 99000000, 99000000, 99000000, 0, 0, 0),
+                  ('DOH033', 'RDEL', 'pay', 10000000, 10000000, 10000000, 0, 0, 0),
+                  ('DOH033', 'RDEL', 'non-pay', 20000000, 20000000, 20000000, 0, 0, 0),
+                  ('OTH001', 'RDEL', 'pay', 10000000, 10000000, 10000000, 0, 0, 0),
+                  ('OTH001', 'RDEL', 'non-pay', 20000000, 20000000, 20000000, 0, 0, 0)
+          ) AS slice (group_code, control_budget, cost_type, apr_to_feb, final_march, first_march, esa_p2, utilisation, income)
+          CROSS JOIN range(0, 13) AS calendar_month (fiscal_month)
+      - input: ref('included_groups')
+        rows:
+          - {fy: 2019-20, group_code: DFT004, is_named_10: true}
+          - {fy: 2019-20, group_code: DOH033, is_named_10: true}
+          - {fy: 2019-20, group_code: OTH001, is_named_10: false}
+      - input: ref('int_oscar_return_dept')
+        rows: []
+    expect:
+      rows:
+        - {variant: headline, group_code: DFT004, pay_apr_gbp: 10000000, pay_mar_gbp: 12000000, non_pay_apr_gbp: 20000000, non_pay_mar_gbp: 30000000, pay_march_index: 1.2, non_pay_march_index: 1.5, is_in_gate: true}
+        - {variant: without_dhsc_and_dfe, group_code: DFT004, pay_apr_gbp: 10000000, pay_mar_gbp: 12000000, non_pay_apr_gbp: 20000000, non_pay_mar_gbp: 30000000, pay_march_index: 1.2, non_pay_march_index: 1.5, is_in_gate: true}
+        - {variant: final_return, group_code: DFT004, pay_apr_gbp: 10000000, pay_mar_gbp: 11000000, non_pay_apr_gbp: 20000000, non_pay_mar_gbp: 40000000, pay_march_index: 1.1, non_pay_march_index: 2.0, is_in_gate: true}
+        - {variant: pay_excluding_esa_p2, group_code: DFT004, pay_apr_gbp: 9000000, pay_mar_gbp: 11000000, non_pay_apr_gbp: 21000000, non_pay_mar_gbp: 31000000, pay_march_index: 1.2222222222222223, non_pay_march_index: 1.4761904761904763, is_in_gate: true}
+        - {variant: provision_utilisation_kept_in, group_code: DFT004, pay_apr_gbp: 10000000, pay_mar_gbp: 12000000, non_pay_apr_gbp: 22000000, non_pay_mar_gbp: 36000000, pay_march_index: 1.2, non_pay_march_index: 1.6363636363636365, is_in_gate: true}
+        - {variant: unclassified_income_excluded, group_code: DFT004, pay_apr_gbp: 10000000, pay_mar_gbp: 12000000, non_pay_apr_gbp: 21000000, non_pay_mar_gbp: 33000000, pay_march_index: 1.2, non_pay_march_index: 1.5714285714285714, is_in_gate: true}
+        - {variant: headline, group_code: DOH033, pay_apr_gbp: 10000000, pay_mar_gbp: 10000000, non_pay_apr_gbp: 20000000, non_pay_mar_gbp: 20000000, pay_march_index: 1.0, non_pay_march_index: 1.0, is_in_gate: true}
+        - {variant: without_dft_2019_20, group_code: DOH033, pay_apr_gbp: 10000000, pay_mar_gbp: 10000000, non_pay_apr_gbp: 20000000, non_pay_mar_gbp: 20000000, pay_march_index: 1.0, non_pay_march_index: 1.0, is_in_gate: true}
+        - {variant: final_return, group_code: DOH033, pay_apr_gbp: 10000000, pay_mar_gbp: 10000000, non_pay_apr_gbp: 20000000, non_pay_mar_gbp: 20000000, pay_march_index: 1.0, non_pay_march_index: 1.0, is_in_gate: true}
+        - {variant: pay_excluding_esa_p2, group_code: DOH033, pay_apr_gbp: 10000000, pay_mar_gbp: 10000000, non_pay_apr_gbp: 20000000, non_pay_mar_gbp: 20000000, pay_march_index: 1.0, non_pay_march_index: 1.0, is_in_gate: true}
+        - {variant: provision_utilisation_kept_in, group_code: DOH033, pay_apr_gbp: 10000000, pay_mar_gbp: 10000000, non_pay_apr_gbp: 20000000, non_pay_mar_gbp: 20000000, pay_march_index: 1.0, non_pay_march_index: 1.0, is_in_gate: true}
+        - {variant: unclassified_income_excluded, group_code: DOH033, pay_apr_gbp: 10000000, pay_mar_gbp: 10000000, non_pay_apr_gbp: 20000000, non_pay_mar_gbp: 20000000, pay_march_index: 1.0, non_pay_march_index: 1.0, is_in_gate: true}
+
+  - name: spike_test_gate_keeps_the_first_reason_that_applies
+    model: int_spike_test_department_year
+    description: >
+      £m, Apr–Feb then March. HOF034 2020-21 is in the COVID regime and in arrears: COVID comes
+      first. HOF034 2019-20 is in arrears, so int_oscar_month_outturn nulled its first-reported
+      months: arrears comes before "no first-reported March", even for the final-return variant,
+      which has values. MOJ047 has no first-reported months and isn't in arrears. CAB010's pay
+      of 1 a month is below the £2m floor and its non-pay base is negative: pay comes first.
+      HMR041's non-pay of 1.999 a month is below £2m (its RDEL run rate is 12, so 5% is 0.6).
+    given:
+      - input: ref('int_oscar_month_outturn')
+        format: sql
+        rows: |
+          SELECT
+              slice.group_code,
+              slice.fy,
+              'RDEL' AS control_budget,
+              cost_types.cost_type,
+              calendar_month.fiscal_month,
+              CASE
+                  WHEN cost_types.cost_type = 'pay' AND calendar_month.fiscal_month = 12 THEN slice.pay_march
+                  WHEN cost_types.cost_type = 'pay' THEN slice.pay
+                  WHEN calendar_month.fiscal_month = 12 THEN slice.non_pay_march
+                  ELSE slice.non_pay
+              END AS amount_final_gbp,
+              CASE
+                  WHEN NOT slice.has_first_reported THEN NULL
+                  WHEN cost_types.cost_type = 'pay' AND calendar_month.fiscal_month = 12 THEN slice.pay_march
+                  WHEN cost_types.cost_type = 'pay' THEN slice.pay
+                  WHEN calendar_month.fiscal_month = 12 THEN slice.non_pay_march
+                  ELSE slice.non_pay
+              END AS amount_first_reported_gbp,
+              CASE WHEN slice.has_first_reported THEN 0 END AS amount_first_reported_esa_p2_gbp,
+              CASE WHEN slice.has_first_reported THEN 0 END AS amount_first_reported_utilisation_gbp,
+              CASE WHEN slice.has_first_reported THEN 0 END AS amount_first_reported_unclassified_income_gbp
+          FROM (
+              VALUES
+                  ('HOF034', '2020-21', 10000000, 10000000, 20000000, 30000000, TRUE),
+                  ('HOF034', '2019-20', 10000000, 10000000, 20000000, 30000000, FALSE),
+                  ('MOJ047', '2019-20', 10000000, 10000000, 20000000, 30000000, FALSE),
+                  ('CAB010', '2019-20', 1000000, 1500000, -1000000, 5000000, TRUE),
+                  ('HMR041', '2019-20', 10000000, 10000000, 1999000, 3000000, TRUE)
+          ) AS slice (group_code, fy, pay, pay_march, non_pay, non_pay_march, has_first_reported)
+          CROSS JOIN (VALUES ('pay'), ('non-pay')) AS cost_types (cost_type)
+          CROSS JOIN range(1, 13) AS calendar_month (fiscal_month)
+      - input: ref('included_groups')
+        rows:
+          - {fy: 2020-21, group_code: HOF034, is_named_10: true}
+          - {fy: 2019-20, group_code: HOF034, is_named_10: true}
+          - {fy: 2019-20, group_code: MOJ047, is_named_10: true}
+          - {fy: 2019-20, group_code: CAB010, is_named_10: true}
+          - {fy: 2019-20, group_code: HMR041, is_named_10: true}
+      - input: ref('int_oscar_return_dept')
+        rows:
+          - {group_code: HOF034, fy: 2020-21, return_no: 12, is_arrears: true}
+          - {group_code: HOF034, fy: 2019-20, return_no: 12, is_arrears: true}
+          - {group_code: MOJ047, fy: 2019-20, return_no: 12, is_arrears: false}
+    expect:
+      rows:
+        - {variant: headline, group_code: HOF034, fy: 2020-21, gate_exclusion_reason: COVID regime, is_in_gate: false}
+        - {variant: without_dhsc_and_dfe, group_code: HOF034, fy: 2020-21, gate_exclusion_reason: COVID regime, is_in_gate: false}
+        - {variant: without_dft_2019_20, group_code: HOF034, fy: 2020-21, gate_exclusion_reason: COVID regime, is_in_gate: false}
+        - {variant: final_return, group_code: HOF034, fy: 2020-21, gate_exclusion_reason: COVID regime, is_in_gate: false}
+        - {variant: pay_excluding_esa_p2, group_code: HOF034, fy: 2020-21, gate_exclusion_reason: COVID regime, is_in_gate: false}
+        - {variant: provision_utilisation_kept_in, group_code: HOF034, fy: 2020-21, gate_exclusion_reason: COVID regime, is_in_gate: false}
+        - {variant: unclassified_income_excluded, group_code: HOF034, fy: 2020-21, gate_exclusion_reason: COVID regime, is_in_gate: false}
+        - {variant: headline, group_code: HOF034, fy: 2019-20, gate_exclusion_reason: arrears, is_in_gate: false}
+        - {variant: without_dhsc_and_dfe, group_code: HOF034, fy: 2019-20, gate_exclusion_reason: arrears, is_in_gate: false}
+        - {variant: without_dft_2019_20, group_code: HOF034, fy: 2019-20, gate_exclusion_reason: arrears, is_in_gate: false}
+        - {variant: final_return, group_code: HOF034, fy: 2019-20, gate_exclusion_reason: arrears, is_in_gate: false}
+        - {variant: pay_excluding_esa_p2, group_code: HOF034, fy: 2019-20, gate_exclusion_reason: arrears, is_in_gate: false}
+        - {variant: provision_utilisation_kept_in, group_code: HOF034, fy: 2019-20, gate_exclusion_reason: arrears, is_in_gate: false}
+        - {variant: unclassified_income_excluded, group_code: HOF034, fy: 2019-20, gate_exclusion_reason: arrears, is_in_gate: false}
+        - {variant: headline, group_code: MOJ047, fy: 2019-20, gate_exclusion_reason: no first-reported March, is_in_gate: false}
+        - {variant: without_dhsc_and_dfe, group_code: MOJ047, fy: 2019-20, gate_exclusion_reason: no first-reported March, is_in_gate: false}
+        - {variant: without_dft_2019_20, group_code: MOJ047, fy: 2019-20, gate_exclusion_reason: no first-reported March, is_in_gate: false}
+        - {variant: final_return, group_code: MOJ047, fy: 2019-20, gate_exclusion_reason: no first-reported March, is_in_gate: false}
+        - {variant: pay_excluding_esa_p2, group_code: MOJ047, fy: 2019-20, gate_exclusion_reason: no first-reported March, is_in_gate: false}
+        - {variant: provision_utilisation_kept_in, group_code: MOJ047, fy: 2019-20, gate_exclusion_reason: no first-reported March, is_in_gate: false}
+        - {variant: unclassified_income_excluded, group_code: MOJ047, fy: 2019-20, gate_exclusion_reason: no first-reported March, is_in_gate: false}
+        - {variant: headline, group_code: CAB010, fy: 2019-20, gate_exclusion_reason: pay index null, is_in_gate: false}
+        - {variant: without_dhsc_and_dfe, group_code: CAB010, fy: 2019-20, gate_exclusion_reason: pay index null, is_in_gate: false}
+        - {variant: without_dft_2019_20, group_code: CAB010, fy: 2019-20, gate_exclusion_reason: pay index null, is_in_gate: false}
+        - {variant: final_return, group_code: CAB010, fy: 2019-20, gate_exclusion_reason: pay index null, is_in_gate: false}
+        - {variant: pay_excluding_esa_p2, group_code: CAB010, fy: 2019-20, gate_exclusion_reason: pay index null, is_in_gate: false}
+        - {variant: provision_utilisation_kept_in, group_code: CAB010, fy: 2019-20, gate_exclusion_reason: pay index null, is_in_gate: false}
+        - {variant: unclassified_income_excluded, group_code: CAB010, fy: 2019-20, gate_exclusion_reason: pay index null, is_in_gate: false}
+        - {variant: headline, group_code: HMR041, fy: 2019-20, gate_exclusion_reason: non-pay index null, is_in_gate: false}
+        - {variant: without_dhsc_and_dfe, group_code: HMR041, fy: 2019-20, gate_exclusion_reason: non-pay index null, is_in_gate: false}
+        - {variant: without_dft_2019_20, group_code: HMR041, fy: 2019-20, gate_exclusion_reason: non-pay index null, is_in_gate: false}
+        - {variant: final_return, group_code: HMR041, fy: 2019-20, gate_exclusion_reason: non-pay index null, is_in_gate: false}
+        - {variant: pay_excluding_esa_p2, group_code: HMR041, fy: 2019-20, gate_exclusion_reason: non-pay index null, is_in_gate: false}
+        - {variant: provision_utilisation_kept_in, group_code: HMR041, fy: 2019-20, gate_exclusion_reason: non-pay index null, is_in_gate: false}
+        - {variant: unclassified_income_excluded, group_code: HMR041, fy: 2019-20, gate_exclusion_reason: non-pay index null, is_in_gate: false}
+
+  - name: annual_outturn_counts_resource_and_capital_del_after_the_status_rule
+    model: int_oscar_annual_outturn
+    description: >
+      G's RDEL is 100 non-ringfenced plus the -30 ringfenced row (both count) = 70. The income row
+      coded n/a (-50) and AME (999) are left out. The Submitted 7 and the Closed 3 share a key with
+      a Confirmed row, so they drop; the Submitted capital 5 has no Confirmed row, so it's left out
+      of CDEL (40) and shown as unconfirmed (ADR 0015).
+    given:
+      - input: ref('stg_oscar_annual')
+        rows:
+          - {fy: 2025-26, group_code: G, pesa_group_code: P, control_budget_l1: DEL, economic_budget_code: RESOURCE, account_code: A1, status_code: CONFIRMED, amount_gbp: 100}
+          - {fy: 2025-26, group_code: G, pesa_group_code: P, control_budget_l1: DEL, economic_budget_code: RESOURCE, account_code: A1, status_code: SUBMITTED, amount_gbp: 7}
+          - {fy: 2025-26, group_code: G, pesa_group_code: P, control_budget_l1: DEL, economic_budget_code: RESOURCE, account_code: A1, status_code: CLOSED, amount_gbp: 3}
+          - {fy: 2025-26, group_code: G, pesa_group_code: P, control_budget_l1: DEL, economic_budget_code: RESOURCE, account_code: A2, status_code: CONFIRMED, amount_gbp: -30}
+          - {fy: 2025-26, group_code: G, pesa_group_code: P, control_budget_l1: DEL, economic_budget_code: n/a, account_code: A3, status_code: CONFIRMED, amount_gbp: -50}
+          - {fy: 2025-26, group_code: G, pesa_group_code: P, control_budget_l1: AME, economic_budget_code: RESOURCE, account_code: A4, status_code: CONFIRMED, amount_gbp: 999}
+          - {fy: 2025-26, group_code: G, pesa_group_code: P, control_budget_l1: DEL, economic_budget_code: CAPITAL, account_code: A5, status_code: CONFIRMED, amount_gbp: 40}
+          - {fy: 2025-26, group_code: G, pesa_group_code: P, control_budget_l1: DEL, economic_budget_code: CAPITAL, account_code: A6, status_code: SUBMITTED, amount_gbp: 5}
+    expect:
+      rows:
+        - {fy: 2025-26, group_code: G, pesa_group_code: P, control_budget: RDEL, amount_gbp: 70, amount_unconfirmed_gbp: 0}
+        - {fy: 2025-26, group_code: G, pesa_group_code: P, control_budget: CDEL, amount_gbp: 40, amount_unconfirmed_gbp: 5}

@@ -1,0 +1,4 @@
+name: yearend
+type: duckdb
+options:
+  filename: ":memory:"

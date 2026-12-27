@@ -11,7 +11,7 @@ These are **low-fidelity** layouts: what goes where, which chart form, which met
 - **COVID years marked.** Every chart across years shows 2020-21 and 2021-22 as a hatched band labelled "COVID regime", and headline averages say whether they include them.
 - **Every chart has a subtitle stating basis and units**, e.g. "Accruals · £m · DEL excl. non-cash · source: OSCAR".
 - **No dual axes.** Cash vs accruals goes on one axis by **indexing both to their own run rate (= 1.0)**.
-- **Every chart has a table view** (Evidence `DataTable` underneath, Power BI "show as table"), so no value is reachable only by hover or colour.
+- **Every chart has a table view** (Evidence `DataTable` underneath), so no value is reachable only by hover or colour.
 - **Selective labels.** Label the selected series, the extreme value and the 1.0 baseline. Leave the rest to tooltips and the table.
 - **Each page opens with a one-sentence answer**, written from the data at build time. That's the storytelling layer, and why Evidence (Markdown + SQL) suits the public site.
 
@@ -193,14 +193,24 @@ These are **low-fidelity** layouts: what goes where, which chart form, which met
 
 Status colours appear **only** here, always with an icon and label. Elsewhere, colour means identity or polarity, never good or bad.
 
-## Evidence vs Power BI: who builds what
+## As built in stage 1 (chunk 9)
 
-| | Evidence (public site) | Power BI (in git, screenshots in README) |
+Pages 2 and 6 are built in `site/` (Legacy Evidence, [ADR 0018](../decisions/0018-legacy-evidence-for-the-public-site.md)) from the stage 1 marts. Where the build differs from the sketches above:
+
+- Everything from the £25k files (cash vs accruals on page 2, K23 coverage and K25/K26 on page 6, K07, K08, K28 and K30 in the table) shows a labelled "not built yet" note until stage 3.
+- The budget filter offers RDEL and CDEL only. There's no RDEL plus CDEL row in `mart_phasing`, and adding them up on the page would put metric logic in the site.
+- The department filter opens on one department (DfT); the heatmap already shows all 10.
+- The pay control is two dots per year without a connecting line, and the COVID years are a shaded band rather than hatching (the heatmap's table carries the COVID flag).
+- Year labels on the heatmap and pay chart are shortened (`19-20`) so every year fits.
+- Status icons on page 6 are emoji with a text label, so they don't use the status palette yet. The accessibility checks below are still Phase 3 work.
+
+## Evidence and the semantic layer: who builds what
+
+| | Evidence (public site) | MetricFlow semantic layer (in the dbt project) |
 |---|---|---|
-| Pages | All 6 | Overview, Budget vs actual, Forecast accuracy: the FP&A core |
-| Purpose | The public story, with the written answers | Shows the Microsoft BI skills: a star-schema semantic model, DAX ratio-of-sums measures, and **row-level security** |
-| Row-level security | n/a (public data) | A "finance business partner" role that sees only their own department, matching the secondary user in the brief. It's a demonstration only, since the data is public |
-| Data | Metric marts + slim detail table | Gold star schema + marts via Parquet |
+| Pages | All 6 | None: it defines the metrics, it doesn't draw them |
+| Purpose | The public story, with the written answers | Every KPI defined once as code (ratio metrics of numerator and denominator), queryable with `mf query` and checked against the marts in CI ([ADR 0014](../decisions/0014-metricflow-semantic-layer.md)) |
+| Data | Metric marts + slim detail table | Gold star schema + metric marts |
 
 ## Accessibility checklist (checked in Phase 3)
 - Colour-blind validation of the accent, grey and diverging palettes (validator script), in light and dark mode.

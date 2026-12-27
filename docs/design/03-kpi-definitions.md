@@ -2,7 +2,7 @@
 
 Phase 1 (design), chunk 3. Drafted 21/12/2026. **Revised 21/12/2026 after the [Phase 1 review](../reviews/phase-1-design-review.md)** (see [ADR 0005](../decisions/0005-design-corrections-from-phase-1-review.md)). **Revised again 21/12/2026 for [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)** (spike test, pay control, all-groups scope). Builds on [ADR 0002](../decisions/0002-headline-question-sources-and-scope.md), [ADR 0003](../decisions/0003-kpi-method-choices.md) and the [stakeholder brief](02-stakeholder-brief.md).
 
-This file is the **single source of truth for every metric**. The dbt models, the Evidence pages and the Power BI measures all implement these definitions, and tests check they agree. Each metric has an ID (`K01`…) for code comments and tests to refer to. Review finding IDs (`V1`…) mark what changed.
+This file is the **single source of truth for every metric**. The dbt models, the Evidence pages and the MetricFlow metrics ([ADR 0014](../decisions/0014-metricflow-semantic-layer.md)) all implement these definitions, and tests check they agree. Each metric has an ID (`K01`…) for code comments and tests to refer to. Review finding IDs (`V1`…) mark what changed.
 
 ## 1. Shared conventions
 
@@ -16,7 +16,7 @@ This file is the **single source of truth for every metric**. The dbt models, th
 | OSCAR status | **Confirmed or Locked, case-insensitive.** Submitted or Draft only where no Confirmed or Locked row exists for the same key | V5. Whole departments are Locked in some returns |
 | Missing returns | A department that is missing, all-zero or entirely unusable (incl. entirely Locked) in an **in-year return (R0–R12)** gets **null** metrics for that return, never 0. An entirely Locked **final return (R13)** is valid: the year is closed | V4. Otherwise forecast error is −100%. Scoped by [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) (2021-22 R13 is entirely Locked for HMRC, Home Office and Cabinet Office, with full data) |
 | First-reported March | Comes from **R12**, the first return with March as an actual (HM Treasury's period-version workbook: return Rn holds actuals for months 1–n). A department-year whose R12 March equals its R11 March (RDEL slice, within £0.1m) is **in arrears**: first-reported metrics are null and it's listed | [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) rules 3.1–3.2 |
-| Period 0 (OSCAR I) | OSCAR I R13 holds year-end adjustments in `Period 0`. Monthly series use months 1–12 only; Period 0 is reported as K37 and included in annual totals (K24). The in-year files fold adjustments into the months, so final-return March figures differ by era and the dashboard marks the break. First-reported figures (R12) are unaffected | [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) rule 3.4 |
+| Period 0 (OSCAR I) | OSCAR I R13 holds year-end adjustments in `Period 0`. Monthly series use months 1–12 only; Period 0 is reported as K37 and included in annual totals (K24). The in-year files have no Period 0: measured on 2021-22, the in-year R13 months equal OSCAR I's R13 months 1–12, and OSCAR I's Period 0 has no in-year counterpart. So final-return March figures are comparable across eras, and from 2022-23 Period 0 (K37) and complete annual totals need the OSCAR II annual Outturn files (`P00`). First-reported figures (R12) are unaffected | [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) rule 3.4 |
 | COVID regime | FY 2020-21 and 2021-22 are flagged. Headline averages are shown with and without them | [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) |
 | Basis | Every metric is either **accruals** (OSCAR) or **cash** (£25k). Every chart says which | The finding depends on the difference |
 
@@ -27,13 +27,13 @@ This file is the **single source of truth for every metric**. The dbt models, th
 | **Group** | The whole departmental group, all OSCAR organisations including ALBs (NHS trusts, Network Rail, academies…), identified by `DEPARTMENT_GROUP_CODE`. Accruals questions 1–3 cover every **included group** (below); the dashboard defaults to the 10 named departments | Q1 headline phasing (accruals), Q2, Q3, K24. This is the level control totals and the carry-forward incentive apply to |
 | **Matched** | OSCAR organisations whose payments appear in the department's £25k files, mapped through `map_source_org` | Cash vs accruals comparison only (K07, K08, K28, K30) |
 
-**Included groups (accruals Q1–3, [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)).** Departmental groups with a `BX_VALIDATION_GROUP` (OSCAR I years), carried forward by group code in the `included_groups` seed for OSCAR II years, where the field is blank. Excluded, with the reason stored: devolved administrations (different carry-forward rules) and parliamentary bodies whose budgets Parliament sets (House of Commons Administration and Members, House of Lords, IPSA, NAO, Electoral Commission, Local Government Boundary Commission for England, Parliamentary and Health Service Ombudsman). 39 groups in 2019-20. Question 4 (£25k) stays at the 10 named departments.
+**Included groups (accruals Q1–3, [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)).** Departmental groups with a `BX_VALIDATION_GROUP` (OSCAR I years), carried forward by group code in the `included_groups` seed for OSCAR II years, where the field is blank. Excluded, with the reason stored: devolved administrations (different carry-forward rules) and parliamentary bodies whose budgets Parliament sets (House of Commons Administration and Members, House of Lords, IPSA, NAO, Electoral Commission, Local Government Boundary Commission for England, Parliamentary and Health Service Ombudsman, and from 2020-21 Parliament: Restoration and Renewal). A recycled code keeps its band: DEC066 (DECC, then DESNZ from 2024-25) carries DECC's BX2, BIS084 (BEIS, then DSIT) BX1 and UKT013 (DIT, then DBT) BX3. 39 groups in 2019-20; 38–40 a year across the loaded years, 2016-17 to 2025-26. Question 4 (£25k) stays at the 10 named departments.
 
 ### Spend definitions
 
 | Name | Definition | Used for |
 |---|---|---|
-| **Controllable spend** (accruals, group) | OSCAR DEL (resource and capital), **excluding depreciation, impairments and provisions** by economic category. **Including** DEL income rows coded neither resource nor capital, which are counted in RDEL as control totals count them (V7). Affected department-years are flagged | K01–K06, K14–K18 |
+| **Controllable spend** (accruals, group) | OSCAR DEL (resource and capital), **excluding depreciation, impairments and provisions, and disposals, write-offs and notional items** by economic group ([ADR 0008](../decisions/0008-non-cash-exclusions.md)), **and payments out of provisions** (the "utilisation of provisions" accounts, [ADR 0009](../decisions/0009-provision-utilisation.md)). **Including** DEL income rows coded neither resource nor capital, which are counted in RDEL as control totals count them (V7). Affected department-years are flagged | K01–K06, K14–K18 |
 | **Control total** (accruals, group) | OSCAR Plans or Outturn for RDEL excluding depreciation and CDEL, as defined in that year | K09–K13 |
 | **Pay** (accruals, group) | The RDEL part of controllable spend with `PESA_ECONOMIC_GROUP_CODE = STAFF COSTS`, all ESA codes. Sensitivity: excluding ESA-P2 (bought-in staff). Capitalised staff costs (ESA-P51) sit in CDEL, outside the slice | K31, K33, K06 split ([ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)) |
 | **Non-pay** (accruals, group) | The RDEL part of controllable spend minus pay. Income rows stay in with their sign | K32, K33, K06 split |
@@ -42,7 +42,7 @@ This file is the **single source of truth for every metric**. The dbt models, th
 | **Private-sector cash spend** | £25k lines whose recipient sector is private and third sector | K20–K22 (what gets bought) |
 | **All-recipient cash spend** (matched) | All £25k lines for matched organisations | K07, K08, K28 (timing comparison against comparable accruals) |
 
-Why the exclusions: AME is demand-led with no use-it-or-lose-it limit. Non-cash entries land at year end without any purchasing. Pay is in DEL but excluded from the £25k files by rule, so the cash vs accruals comparison must drop it from both sides.
+Why the exclusions: AME is demand-led with no use-it-or-lose-it limit. Non-cash entries (depreciation, impairments, provisions, disposals, write-offs, notional items) land at year end without any purchasing. Pay is in DEL but excluded from the £25k files by rule, so the cash vs accruals comparison must drop it from both sides.
 
 ### Years per metric (ADR 0005)
 
@@ -102,7 +102,7 @@ K23–K27 and K35 (data quality) are in section 4. **Bold** marks the headline K
 ### Q1: Phasing
 
 **K01 Monthly controllable spend.** `S(d, b, y, m)` = controllable spend for department *d*, control budget *b* (RDEL / CDEL), year *y*, fiscal month *m* in 1–12, taken from the **final forecast return** of year *y* (or OSCAR I monthly R13 outturn for its years).
-- *Cross-check:* for 2021-22, OSCAR I R13 months must equal the final forecast return's months (the review found an exact match). This becomes a test.
+- *Cross-check:* for 2021-22, OSCAR I R13 months must match the final forecast return's months per department group × control budget × month, within the ADR 0003 C4 tolerance (±1% or £50m). Measured: 87 of 1,042 cells differ, the largest by £14,932 (Cabinet Office and MoJ). This is a dbt test.
 
 **K02 Run rate.** `R` = mean of `S` over months 1–11. Null if any month is missing. The median is kept as a robustness check (ADR 0003 C2).
 
@@ -132,7 +132,7 @@ Pay can't be rushed, so pay works as a control: year-end accounting that lifts p
 
 **K31 / K31b Pay March index.** K03 / K03b on the pay slice. **Null** when the pay run rate is ≤ 0 or below the larger of £2m a month and 5% of the department's RDEL run rate.
 
-**K32 / K32b Non-pay March index.** K03 / K03b on the non-pay slice.
+**K32 / K32b Non-pay March index.** K03 / K03b on the non-pay slice. **Null** on the same rule as the pay index: non-pay run rate ≤ 0 or below the larger of £2m a month and 5% of the department's RDEL run rate ([ADR 0012](../decisions/0012-non-pay-index-floor.md)). Non-pay is net of income, so its base can be small or negative.
 
 **K33 / K33b Non-pay-specific March excess.** `K32 − K31` (final return) and `K32b − K31b` (first-reported), in index points. Null if either side is null. A positive value is spending that rose in March beyond what pay shows. That could be behaviour, or year-end accruals pay doesn't have; the wording rule under K36 decides how it's described.
 
@@ -145,7 +145,7 @@ Pay can't be rushed, so pay works as a control: year-end accounting that lifts p
 2. **Non-pay-specific March excess:** at least 8 departments valid and at least 6 pass.
 3. **Mixed:** everything else (fewer than 8 valid departments is reported as "insufficient data").
 
-Reported with: the outcome without DHSC and DfE (their pay may not include NHS trusts and academies), the final-return variant, and the pay-excluding-ESA-P2 sensitivity. **Wording rule:** the finding may call the excess *behaviour* only if, in plan years 2016-17 – 2019-20, department-years with K17 at `r_SE` above K12 show a pooled first-reported excess at least 0.10 higher than those at or below it, with at least 8 department-years in each group. The thresholds are fixed by [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) and don't change after results.
+Reported with: the outcome without DHSC and DfE (their pay may not include NHS trusts and academies), the outcome without DfT 2019-20 (Network Rail's first year in the slice, [ADR 0012](../decisions/0012-non-pay-index-floor.md)), the final-return variant, the sensitivity with utilisation of provisions kept in ([ADR 0009](../decisions/0009-provision-utilisation.md)), the pay-excluding-ESA-P2 sensitivity, and the sensitivity with DEL income rows coded neither resource nor capital taken out of non-pay, as published outturn leaves them out ([ADR 0015](../decisions/0015-reconciliation-rules.md)). **Wording rule:** the finding may call the excess *behaviour* only if, in plan years 2016-17 – 2019-20, department-years with K17 at `r_SE` above K12 show a pooled first-reported excess at least 0.10 higher than those at or below it, with at least 8 department-years in each group. The thresholds are fixed by [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) and don't change after results.
 
 **K37 Period 0 share.** OSCAR I R13 `Period 0` ÷ (Σ R13 months 1–12 + Period 0), RDEL slice. Shows how much year-end adjustment OSCAR I keeps out of March.
 
@@ -168,7 +168,7 @@ This shows how much of the allowed carry-forward a department used, and how much
 
 ### Q3: Forecast accuracy
 
-**Release calendar (V4).** A seed maps each forecast return (per year and era) to the number of months of outturn it contains, from HM Treasury's guide (the June return holds 2 months of outturn, then one more each month), with per-department arrears overrides. The **horizon** `h(r) = 12 − months of outturn`. `r_SE` is the last return before the Supplementary Estimates deadline. All of it is validated against the data in the build.
+**Release calendar (V4).** A seed maps each forecast return (per year and era) to the number of months of outturn it contains, from HM Treasury's guide (the June return holds 2 months of outturn, then one more each month). Arrears department-years are derived from the data (R12 March = R11 March), not seeded. The **horizon** `h(r) = 12 − months of outturn`. `r_SE` is the last return before the Supplementary Estimates deadline. All of it is validated against the data in the build.
 
 **K14 Forecast full-year spend.** `F(r) = Σ` controllable spend over months 1–12 in return *r*. Null under the missing-return rule.
 
@@ -209,12 +209,12 @@ This shows how much of the allowed carry-forward a department used, and how much
 | ID | Metric | Definition | Target |
 |---|---|---|---|
 | K23 | £25k coverage | Months with a parsed file ÷ months expected, per department × FY | 100%. Gaps listed |
-| K24 | Reconciliation | **Latest-release** outturn (RDEL excl. depreciation, CDEL) vs **latest PESA** outturn, per department × FY, both on current boundaries (V7) | ±1% or £50m (ADR 0003 C4). Breaches listed. Home Office and MoD are known first investigations |
+| K24 | Reconciliation | **Latest-release** outturn (RDEL and CDEL as HM Treasury publishes them: Confirmed and Locked rows only, DEL income rows coded neither resource nor capital left out) vs **latest published outturn** (Public Spending Statistics November 2026; PESA 2026 alongside), per PESA department × FY, both on current boundaries (V7, [ADR 0015](../decisions/0015-reconciliation-rules.md)) | ±1% or £50m (ADR 0003 C4). Unexplained breaches listed; explained ones kept with their explanation. MoD is the open investigation |
 | K25 | Classification coverage | Share of £25k value with a normalised supplier **and** a recipient sector other than unclassified | ≥ 90% of value |
 | K26 | Top-supplier review | Share of each department's top 50 suppliers by value with a reviewed sector | 100% |
 | K27 | Parse rejects | Rejected rows ÷ rows read, per file | 0% unexplained |
 | — | Status fallback use | OSCAR rows taken from Submitted/Draft because no Confirmed/Locked row existed | Listed, expected rare |
-| K35 | Pay vs accounts | OSCAR group RDEL staff costs (final, annual) ÷ staff costs in the departmental group's annual report and accounts, seeded for 2018-19 and 2023-24 | ±10%, severity warn. DHSC and DfE are expected to differ (NHS trusts, academies) and are listed |
+| K35 | Pay vs accounts | OSCAR group RDEL staff costs (final, annual) ÷ staff costs in the departmental group's annual report and accounts, seeded for 2018-19 and 2023-24 (the bottom line of the group's audited staff costs table; 2023-24 from the annual file, on current boundaries) | ±10%, severity warn. Department-years with a measured expected difference are listed, not tested: DfE (academies outside its accounts) and DfT 2018-19 (Network Rail's pay in AME). DHSC is tested ([ADR 0016](../decisions/0016-pay-vs-accounts-check.md)) |
 | — | Null returns | Department × in-year return combinations nulled by the missing-return rule | Listed |
 | — | Arrears department-years | Department-years whose March wasn't yet actual in R12 (first-reported metrics null) | Listed |
 
@@ -229,11 +229,11 @@ Accepted in [ADR 0003](../decisions/0003-kpi-method-choices.md): C2 (mean run ra
 - Which forecast returns exist each year (OSCAR I from 2016-17; in-year files 2021-22 – 2025-26).
 - A published table of final plans for 2022-23 – 2025-26 (Supplementary Estimates or PESA). If none is reliable, Q2 stays at 2016-17 – 2021-22.
 - How the Supplementary Estimates date is identified in OSCAR I effective dates (K09).
-- The economic category codes for depreciation, impairments and provisions across both eras. Pay is confirmed as `STAFF COSTS` in 2019-20 (OSCAR I) and 2021-22 (in-year files); check the other years.
-- The annual report and accounts staff-cost figures for the K35 seed.
+- The non-cash economic groups ([ADR 0008](../decisions/0008-non-cash-exclusions.md)) in the OSCAR II years. Pay is confirmed as `STAFF COSTS` in 2019-20 (OSCAR I) and 2021-22 (in-year files); check the other years.
+- The K35 breaches: HM Treasury (both years), Cabinet Office 2023-24 and MoJ 2018-19 ([ADR 0016](../decisions/0016-pay-vs-accounts-check.md)).
 - Budget Exchange thresholds by year for years without `BX_VALIDATION_GROUP`.
 - Each department's £25k date basis.
-- The Home Office and MoD reconciliation gaps (K24).
+- The MoD and Scotland 2023-24 and 2025-26 reconciliation gaps (K24). The Home Office gap is explained ([ADR 0015](../decisions/0015-reconciliation-rules.md)).
 
 ## Sources
 - [Public spending statistics: guidance (July 2026)](https://www.gov.uk/government/statistics/public-spending-statistics-release-july-2026/public-spending-statistics-guidance)

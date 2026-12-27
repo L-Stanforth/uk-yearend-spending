@@ -1,0 +1,10 @@
+uk_yearend_spending:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', '../data/warehouse.duckdb') }}"
+      threads: 4
+      # Uncapped, a full build peaked at 12 GB of memory; capped, DuckDB spills to disk instead
+      settings:
+        memory_limit: "2GB"

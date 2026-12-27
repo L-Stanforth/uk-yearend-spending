@@ -1,0 +1,5 @@
+department,fy,control_budget,explanation
+Health and Social Care,2021-22,RDEL,"Published RDEL leaves out DHSC's non-ringfenced depreciation (P4) in this year; the gap equals OSCAR's P4 within £0.1m"
+Health and Social Care,2022-23,RDEL,"Published RDEL leaves out DHSC's non-ringfenced depreciation (P4) in this year; the gap equals OSCAR's P4 within £0.1m"
+Scottish Government,2024-25,RDEL,"The OSCAR 2024-25 annual file holds only Scotland's TYPE_BRC rows, so its outturn is missing at source"
+Scottish Government,2024-25,CDEL,"The OSCAR 2024-25 annual file holds only Scotland's TYPE_BRC rows, so its outturn is missing at source"

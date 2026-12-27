@@ -1,0 +1,38 @@
+plugins:
+  components:
+    "@evidence-dev/core-components": {}
+  datasources:
+    "@evidence-dev/duckdb": {}
+
+appearance:
+  default: light
+  switcher: false
+
+# Checked with the dataviz colour validator (colour-blind safety, light and dark)
+theme:
+  colors:
+    pay:
+      light: "#257de0"
+      dark: "#338ced"
+    nonpay:
+      light: "#f47230"
+      dark: "#e76624"
+    selected:
+      light: "#257de0"
+      dark: "#257de0"
+    context:
+      light: "#9c9c9c"
+      dark: "#9c9c9c"
+    status-good:
+      light: "#0aac23"
+      dark: "#0aac23"
+    status-warning:
+      light: "#fbb315"
+      dark: "#fbb315"
+    status-critical:
+      light: "#dc3c3d"
+      dark: "#dc3c3d"
+  colorScales:
+    march-index:
+      light: ["#257de0", "#efefef", "#ec4647"]
+      dark: ["#257de0", "#efefef", "#ec4647"]

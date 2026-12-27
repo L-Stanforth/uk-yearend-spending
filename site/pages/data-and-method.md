@@ -1,0 +1,443 @@
+---
+title: Data and method
+hide_toc: true
+---
+
+```sql release
+SELECT tag FROM yearend.release
+```
+
+```sql publication_options
+SELECT DISTINCT publication, is_headline
+FROM yearend.reconciliation
+```
+
+```sql answer
+SELECT
+    'Against ' || publication || ', ' || count(*) FILTER (WHERE is_within_tolerance) || ' of ' || count(*)
+    || ' department totals are within tolerance. ' || count(*) FILTER (WHERE NOT is_within_tolerance AND known_difference IS NULL)
+    || ' breaches are unexplained and ' || count(*) FILTER (WHERE NOT is_within_tolerance AND known_difference IS NOT NULL)
+    || ' are explained.' AS sentence
+FROM yearend.reconciliation
+WHERE is_headline
+GROUP BY publication
+```
+
+<Value data={answer} column=sentence emptySet=pass emptyMessage="No reconciliation results in this release." />
+
+This page shows how far the numbers can be trusted, the spike test result and the method behind them. Every number on the site comes from one data release:
+
+Data release: <Value data={release} column=tag />
+
+## Coverage of the £25k spend files
+
+> Not built yet. The coverage grid (K23) shows which departments' £25k spend files were found and parsed for each month. Those files are loaded in stage 3.
+
+## Reconciliation to published outturn
+
+<Dropdown data={publication_options} name=publication value=publication title="Published figures" order="is_headline desc, publication" />
+
+```sql reconciliation
+SELECT
+    department,
+    fy,
+    control_budget,
+    oscar_m,
+    published_m,
+    difference_m,
+    difference_pct / 100 AS difference_share,
+    CASE
+        WHEN is_within_tolerance THEN 3
+        WHEN known_difference IS NOT NULL THEN 2
+        ELSE 1
+    END AS status_order,
+    CASE
+        WHEN is_within_tolerance THEN '<span aria-hidden="true" style="color: var(--status-good)">✓</span> Within tolerance'
+        WHEN known_difference IS NOT NULL THEN '<span aria-hidden="true" style="color: var(--status-warning)">ℹ</span> Explained, see below'
+        ELSE '<span aria-hidden="true" style="color: var(--status-critical)">⚠</span> Breach'
+    END AS status,
+    known_difference
+FROM yearend.reconciliation
+WHERE publication = '${inputs.publication.value}'
+ORDER BY status_order, department, fy, control_budget
+```
+
+Our latest-release OSCAR outturn (K24) against HM Treasury's published outturn, by department, year and budget. Public Spending Statistics November 2026 is the headline comparison; PESA 2026 (July) is the earlier one. The tolerance is ±1% or £50m, whichever is larger.
+
+K24 is built the way HM Treasury publishes outturn, so it differs from controllable spend in two ways on purpose. It counts only Confirmed and Locked rows, and it leaves out DEL income rows coded neither resource nor capital. Controllable spend keeps both (ADR 0015). Ministry of Defence and Scotland's unexplained breaches are still being looked into.
+
+<DataTable data={reconciliation} rows=15 search=true emptySet=pass emptyMessage="No reconciliation rows for this publication.">
+    <Column id=department title="Department" />
+    <Column id=fy title="FY" />
+    <Column id=control_budget title="Budget" />
+    <Column id=oscar_m title="Ours £m" fmt="#,##0.0" />
+    <Column id=published_m title="Published £m" fmt="#,##0.0" />
+    <Column id=difference_share title="Difference" fmt="0.00%" />
+    <Column id=status title="Status" contentType=html />
+</DataTable>
+
+The explained differences:
+
+```sql explained
+SELECT department, fy, control_budget, known_difference
+FROM ${reconciliation}
+WHERE known_difference IS NOT NULL
+```
+
+<DataTable data={explained} emptySet=pass emptyMessage="No explained differences for this publication.">
+    <Column id=department title="Department" />
+    <Column id=fy title="FY" />
+    <Column id=control_budget title="Budget" />
+    <Column id=known_difference title="Explanation" wrap=true />
+</DataTable>
+
+## Data quality
+
+> Supplier matching coverage (K25) and the top-supplier review (K26) are about the £25k files, so they come in stage 3.
+
+### Rows rejected when reading the files (K27)
+
+```sql rejects
+SELECT
+    source_era,
+    count(*) AS files,
+    sum(rows_read) AS rows_read,
+    sum(rows_rejected) AS rows_rejected,
+    sum(rows_explained) AS rows_explained,
+    sum(rows_unexplained) AS rows_unexplained
+FROM yearend.parse_rejects
+GROUP BY source_era
+ORDER BY source_era
+```
+
+```sql rejects_answer
+SELECT
+    'Rejected: ' || format('{:,}', sum(rows_rejected)::BIGINT) || ' of ' || format('{:,}', sum(rows_read)::BIGINT)
+    || ' rows read, across ' || count(*) || ' files. Unexplained: ' || format('{:,}', sum(rows_unexplained)::BIGINT) || '.' AS sentence
+FROM yearend.parse_rejects
+HAVING count(*) > 0
+```
+
+<Value data={rejects_answer} column=sentence emptySet=pass emptyMessage="No parse results in this release." />
+
+<DataTable data={rejects} emptySet=pass emptyMessage="No parse results in this release.">
+    <Column id=source_era title="Source" />
+    <Column id=files title="Files" fmt="#,##0" />
+    <Column id=rows_read title="Rows read" fmt="#,##0" />
+    <Column id=rows_rejected title="Rejected" fmt="#,##0" />
+    <Column id=rows_explained title="Explained" fmt="#,##0" />
+    <Column id=rows_unexplained title="Unexplained" fmt="#,##0" />
+</DataTable>
+
+### Missing returns and arrears
+
+A department that is missing, all zero or entirely Locked in an in-year return (R0 to R12) gets null metrics for that return, never zero. These are the named departments' null in-year returns.
+
+```sql null_returns
+SELECT
+    departments.department,
+    flags.fy,
+    string_agg('R' || flags.return_no::BIGINT, ', ' ORDER BY flags.return_no) AS returns,
+    count(*) FILTER (WHERE flags.is_missing) AS missing,
+    count(*) FILTER (WHERE flags.is_all_locked) AS all_locked,
+    count(*) FILTER (WHERE flags.is_all_zero) AS all_zero
+FROM yearend.return_flags AS flags
+JOIN yearend.departments AS departments
+    ON flags.group_code = departments.group_code
+    AND flags.fy = departments.fy
+WHERE flags.is_null_return
+    AND flags.return_no <= 12
+    AND departments.is_named_10
+GROUP BY ALL
+ORDER BY departments.department, flags.fy
+```
+
+<DataTable data={null_returns} rows=10 emptySet=pass emptyMessage="No null in-year returns for the named departments.">
+    <Column id=department title="Department" />
+    <Column id=fy title="FY" />
+    <Column id=returns title="Null returns" />
+    <Column id=missing title="Missing" />
+    <Column id=all_locked title="All Locked" />
+    <Column id=all_zero title="All zero" />
+</DataTable>
+
+A department-year is in arrears when its R12 March equals its R11 March: March wasn't reported in R12, so its first-reported metrics (K03b, K31b to K33b) are n/a. Arrears department-years among the included groups:
+
+```sql arrears
+SELECT DISTINCT
+    departments.department,
+    flags.fy,
+    CASE WHEN departments.is_named_10 THEN 'Yes' ELSE 'No' END AS named_department
+FROM yearend.return_flags AS flags
+JOIN yearend.departments AS departments
+    ON flags.group_code = departments.group_code
+    AND flags.fy = departments.fy
+WHERE flags.is_arrears
+ORDER BY departments.department, flags.fy
+```
+
+<DataTable data={arrears} rows=10 search=true emptySet=pass emptyMessage="No arrears department-years in this release.">
+    <Column id=department title="Department" />
+    <Column id=fy title="FY" />
+    <Column id=named_department title="Named department" />
+</DataTable>
+
+### Department-years left out of the spike test
+
+COVID years (2020-21 and 2021-22) are left out by design. These are the other headline gate years that were left out, and why. MoD 2025-26 is the notable one: its first-reported non-pay March is a large negative figure against a positive run rate, which looks like an anomaly in the R12 return rather than spending (ADR 0013).
+
+```sql spike_exclusions
+SELECT
+    names.department,
+    exclusions.fy,
+    exclusions.gate_exclusion_reason,
+    exclusions.non_pay_mar_m,
+    exclusions.non_pay_run_rate_m
+FROM yearend.spike_exclusions AS exclusions
+JOIN yearend.departments AS names
+    ON exclusions.group_code = names.group_code
+    AND exclusions.fy = names.fy
+WHERE exclusions.variant = 'headline'
+    AND exclusions.gate_exclusion_reason <> 'COVID regime'
+ORDER BY names.department, exclusions.fy
+```
+
+<DataTable data={spike_exclusions} emptySet=pass emptyMessage="No other gate years were left out.">
+    <Column id=department title="Department" />
+    <Column id=fy title="FY" />
+    <Column id=gate_exclusion_reason title="Reason" />
+    <Column id=non_pay_mar_m title="Non-pay March, first reported £m" fmt="#,##0.0" />
+    <Column id=non_pay_run_rate_m title="Non-pay run rate £m" fmt="#,##0.0" />
+</DataTable>
+
+### Pay vs annual accounts (K35)
+
+The spike test leans on the pay slice, so I check it against the staff costs in each department's audited annual report and accounts, for 2018-19 and 2023-24. The tolerance is ±10%. Where a difference is expected and measured, it's listed rather than tested (ADR 0016). 2023-24 compares on current boundaries, because its only OSCAR outturn is the November 2026 annual file.
+
+```sql pay_accounts
+SELECT
+    department,
+    fy,
+    oscar_source,
+    oscar_rdel_pay_m,
+    accounts_staff_costs_m,
+    k35_ratio,
+    CASE
+        WHEN expected_difference IS NOT NULL THEN '<span aria-hidden="true" style="color: var(--status-warning)">ℹ</span> Listed, not tested'
+        WHEN is_within_tolerance THEN '<span aria-hidden="true" style="color: var(--status-good)">✓</span> Within ±10%'
+        ELSE '<span aria-hidden="true" style="color: var(--status-warning)">⚠</span> Outside ±10%'
+    END AS status,
+    expected_difference,
+    url,
+    'Accounts, page ' || printed_page::BIGINT AS source_label,
+    source_title
+FROM yearend.pay_accounts
+ORDER BY department, fy
+```
+
+<DataTable data={pay_accounts} rows=20 wrapTitles=true emptySet=pass emptyMessage="No pay checks in this release.">
+    <Column id=department title="Department" />
+    <Column id=fy title="FY" />
+    <Column id=oscar_source title="OSCAR source" />
+    <Column id=oscar_rdel_pay_m title="OSCAR RDEL pay £m" fmt="#,##0.0" />
+    <Column id=accounts_staff_costs_m title="Accounts staff costs £m" fmt="#,##0.0" />
+    <Column id=k35_ratio title="Ratio" fmt="0.000" />
+    <Column id=status title="Status" contentType=html />
+    <Column id=url title="Source" contentType=link linkLabel=source_label openInNewTab=true />
+</DataTable>
+
+The expected differences, and the reports the figures come from:
+
+```sql pay_expected
+SELECT department, fy, expected_difference, source_title
+FROM ${pay_accounts}
+WHERE expected_difference IS NOT NULL
+```
+
+<DataTable data={pay_expected} emptySet=pass emptyMessage="No expected differences in this release.">
+    <Column id=department title="Department" />
+    <Column id=fy title="FY" />
+    <Column id=expected_difference title="Expected difference" wrap=true />
+    <Column id=source_title title="Report" wrap=true />
+</DataTable>
+
+## Spike test: is the March spike specific to non-pay?
+
+```sql spike_variants
+SELECT
+    variant_order,
+    variant_label,
+    excess_mar AS pooled_excess,
+    valid_department_count,
+    passing_department_count,
+    CASE
+        WHEN is_insufficient_data THEN '? Insufficient data'
+        WHEN spike_test_outcome = 'Bookkeeping' THEN '≈ Bookkeeping'
+        WHEN spike_test_outcome = 'Non-pay-specific March excess' THEN '↑ Non-pay-specific March excess'
+        WHEN spike_test_outcome = 'Mixed' THEN '± Mixed'
+        ELSE spike_test_outcome
+    END AS outcome
+FROM yearend.spike_test
+WHERE group_code = 'all'
+ORDER BY variant_order
+```
+
+```sql spike_answer
+WITH headline AS (
+    SELECT spike_test_outcome, valid_department_count, passing_department_count
+    FROM yearend.spike_test
+    WHERE group_code = 'all' AND variant = 'headline'
+),
+
+changes AS (
+    SELECT string_agg(variant_label || ': ' || spike_test_outcome, '. ' ORDER BY variant_order) AS changed
+    FROM yearend.spike_test
+    WHERE group_code = 'all'
+        AND spike_test_outcome <> (SELECT spike_test_outcome FROM headline)
+)
+
+SELECT
+    'The headline outcome is ' || headline.spike_test_outcome || '.'
+    || CASE
+        WHEN changes.changed IS NULL THEN ' Every other variant agrees.'
+        ELSE ' It isn''t robust. ' || changes.changed || '.'
+    END
+    || ' Department by department, ' || headline.passing_department_count::BIGINT || ' of '
+    || headline.valid_department_count::BIGINT || ' valid named departments pass.' AS sentence
+FROM headline
+CROSS JOIN changes
+```
+
+<Value data={spike_answer} column=sentence emptySet=pass emptyMessage="No spike test result in this release." />
+
+The test asks whether the March spike is year-end accounting that hits pay and non-pay alike, or a March excess specific to non-pay. For each named department it pools the gate years and compares the non-pay March index with the pay March index, all from first-reported data (R12). The pooled result is a ratio of sums, so it weights departments by size: at the gate, DHSC and DfE were 78% of the pooled non-pay base (ADR 0013). That's why the result without them is shown beside the headline.
+
+The thresholds were fixed before any result was computed (ADR 0006, ADR 0012), checked in this order:
+
+1. ≈ **Bookkeeping** if the pooled excess across valid departments is below 0.05.
+2. ↑ **Non-pay-specific March excess** if at least 8 departments are valid and at least 6 pass.
+3. ± **Mixed** otherwise. Fewer than 8 valid departments is reported as insufficient data.
+
+A department is valid with at least 3 usable gate years. It passes when its March excess is above zero and beats at least 10 of its 11 placebo months (K34).
+
+<DataTable data={spike_variants} wrapTitles=true emptySet=pass emptyMessage="No spike test result in this release.">
+    <Column id=variant_label title="Variant" />
+    <Column id=pooled_excess title="Pooled excess" fmt="0.000" />
+    <Column id=valid_department_count title="Valid departments" />
+    <Column id=passing_department_count title="Passing" />
+    <Column id=outcome title="Outcome (K36)" />
+</DataTable>
+
+### March against the placebo months, headline variant
+
+```sql spike_departments
+SELECT
+    spike.group_code,
+    names.department,
+    spike.gate_year_count,
+    spike.excess_mar,
+    spike.placebo_rank,
+    CASE
+        WHEN NOT spike.is_valid THEN 'Not valid'
+        WHEN spike.is_pass THEN '✓ Pass'
+        ELSE '✕ Fail'
+    END AS result,
+    CASE
+        WHEN NOT spike.is_valid THEN 'Not valid'
+        WHEN spike.is_pass THEN '✓ Pass'
+        ELSE '✕ Fail'
+    END
+    || coalesce(': beats ' || spike.placebo_rank::BIGINT || ' of 11', '') AS chart_subtitle
+FROM yearend.spike_test AS spike
+JOIN (
+    SELECT group_code, arg_max(department, fy) AS department
+    FROM yearend.departments
+    GROUP BY group_code
+) AS names
+    ON spike.group_code = names.group_code
+WHERE spike.variant = 'headline'
+ORDER BY names.department
+```
+
+```sql spike_strip
+SELECT
+    spike.group_code,
+    months.month_no,
+    months.month,
+    [
+        spike.excess_apr, spike.excess_may, spike.excess_jun, spike.excess_jul, spike.excess_aug, spike.excess_sep,
+        spike.excess_oct, spike.excess_nov, spike.excess_dec, spike.excess_jan, spike.excess_feb, spike.excess_mar
+    ][months.month_no] AS excess,
+    CASE WHEN months.month_no = 12 THEN 'March' ELSE 'Placebo month' END AS kind
+FROM yearend.spike_test AS spike
+CROSS JOIN (
+    VALUES
+        (1, 'Apr'), (2, 'May'), (3, 'Jun'), (4, 'Jul'), (5, 'Aug'), (6, 'Sep'),
+        (7, 'Oct'), (8, 'Nov'), (9, 'Dec'), (10, 'Jan'), (11, 'Feb'), (12, 'Mar')
+) AS months (month_no, month)
+WHERE spike.variant = 'headline'
+    AND spike.group_code <> 'all'
+ORDER BY spike.group_code, months.month_no
+```
+
+Each chart is one department: accruals, non-pay excess over pay in index points, first reported, source OSCAR. The blue dot is March (month 12) and the grey dots are the 11 placebo months (1 = April). Each placebo month is tested the way March is: its non-pay excess over pay, against the average of the other placebo months. Each department has its own scale, because the test compares March with that department's own months.
+
+<Grid cols=2>
+{#each spike_departments as department}
+<ScatterPlot
+    data={spike_strip.where(`group_code = '${department.group_code}'`)}
+    x=month_no
+    y=excess
+    series=kind
+    xType=category
+    sort=false
+    legend=false
+    seriesColors={{"Placebo month": "context", "March": "selected"}}
+    yFmt="0.00"
+    xAxisTitle="false"
+    yAxisTitle="false"
+    title={department.department}
+    subtitle={department.chart_subtitle}
+    chartAreaHeight=140
+    emptySet=pass
+>
+    <ReferenceLine y=0 hideValue=true color=base-content-muted />
+</ScatterPlot>
+{/each}
+</Grid>
+
+<DataTable data={spike_departments} emptySet=pass emptyMessage="No spike test result in this release.">
+    <Column id=department title="Department" />
+    <Column id=gate_year_count title="Gate years" />
+    <Column id=excess_mar title="March excess" fmt="0.000" />
+    <Column id=placebo_rank title="Placebo months beaten (K34)" />
+    <Column id=result title="Result" />
+</DataTable>
+
+## Method notes
+
+**Cash vs accruals.** Everything on the site so far is on an accruals basis. OSCAR records spending when it's incurred, not when it's paid. The cash side comes from the departments' £25k spend files in stage 3, and the comparison will only be drawn where those files cover at least half of comparable accruals spending (ADR 0005).
+
+**Scopes.** The March index, budgets and forecasts use the whole departmental group: every OSCAR organisation, arm's-length bodies included. That's the level control totals apply to. The cash comparison will use only the organisations whose payments appear in a department's £25k files.
+
+**Controllable spend.** DEL resource and capital spending, less depreciation, impairments, provisions, disposals, write-offs, notional items and payments out of provisions, none of which involve buying anything at year end (ADR 0008, ADR 0009). DEL income rows coded neither resource nor capital stay in, as control totals count them.
+
+**Year-end revisions.** OSCAR has no Period 13. Monthly figures come from the year's final return. "March as first reported" comes from return R12, the first return with March as an actual, before year-end revisions. K06 is the share of the final March figure that arrived as revisions (ADR 0005).
+
+**Pay control.** Pay is RDEL staff costs. Pay can't be rushed, so a March rise that shows up in pay as much as in non-pay points to year-end accounting. The pay and non-pay indices are n/a when the slice's run rate is zero or less, or below the larger of £2m a month and 5% of the department's RDEL run rate (ADR 0006, ADR 0012). How a non-pay excess may be described depends on a wording rule that needs the plan years and hasn't been evaluated yet, so the site reports the excess and not its cause.
+
+**Period 0.** OSCAR I keeps some year-end adjustments in Period 0 rather than March. Monthly series use months 1 to 12 only, so March isn't inflated by them. Period 0's share of the year is K37, for OSCAR I years (to 2021-22).
+
+**Included groups.** The accruals pages cover every departmental group with a Budget Exchange band, 38 to 40 a year. Devolved administrations (different carry-forward rules) and parliamentary bodies (budgets set by Parliament) are left out. The filters default to the 10 named departments.
+
+**COVID regime.** 2020-21 and 2021-22 are flagged on every chart across years. The spike test leaves them out.
+
+**Data release.** The site reads one tagged data release rather than the live warehouse. A release is the pipeline's published tables as Parquet files, with no supplier or line-level data, and a tag always means the same files (ADR 0007, ADR 0017). This version of the site reads <Value data={release} column=tag />
+
+**Known gaps.** HM Treasury hasn't published 2023-24 in-year data, so 2023-24 has no monthly figures; its annual outturn is used only for the reconciliation and the pay check. OSCAR Plans stop at 2021-22. The £25k files, and every metric built on them, come in stage 3. The Ministry of Defence and Scotland reconciliation breaches are unexplained so far.
+
+**Definitions and decisions.** Every metric is defined by its ID in docs/design/03-kpi-definitions.md. The decisions behind the method are the ADRs in docs/decisions/.
+
+**Sources.** HM Treasury's OSCAR data (OSCAR I extracts, OSCAR II in-year and annual files), Public Spending Statistics November 2026, PESA 2026, and departments' annual reports and accounts.
+
+Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).

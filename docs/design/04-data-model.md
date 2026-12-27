@@ -22,7 +22,7 @@ flowchart LR
     GLD -->|dbt metric marts| MET[(Gold<br/>metric marts)]
     BRZ & SLV & GLD & MET -->|tagged data release<br/>non-personal tables only| REL[(GitHub Release asset<br/>Parquet, split by era)]
     REL --> EVD[Evidence.dev site<br/>GitHub Pages]
-    REL -->|Parquet| PBI[Power BI semantic model<br/>PBIP / TMDL in git]
+    GLD & MET --> MF[MetricFlow semantic layer<br/>YAML in the dbt project]
 ```
 
 All of it runs locally: one DuckDB file plus Parquet. No server. Built data is published as a **tagged data release** ([ADR 0007](../decisions/0007-tagged-data-releases.md)): a GitHub Release asset that the site and the written finding pin to.
@@ -42,9 +42,9 @@ All of it runs locally: one DuckDB file plus Parquet. No server. Built data is p
 | `bronze.oscar_quarterly_raw` | OSCAR II quarterly CSV | One row | The 16-column current-year file, used only to keep the dashboard current between annual releases |
 | `bronze.reference_*` | reference | One row per list | ONS public sector classification guide, GIAS establishments and trusts, GOV.UK organisations, PESA outturn tables |
 
-**Storage and streaming.** OSCAR I zips are 50–115 MB, and each unpacks to about 3 GB of text (about 15 GB across the years). They are **stream-unzipped and parsed straight to Parquet** in chunks and never fully held in memory or on disk as text. The estimated bronze size is 1–2 GB of Parquet (to be measured). Downloads go to a temporary path, are checked against the expected size, then renamed into `data/landing/` and keyed by hash, so an interrupted download never looks complete. Everything under `data/` is gitignored.
+**Storage and streaming.** OSCAR I zips are 50–115 MB, and each unpacks to about 3 GB of text (about 15 GB across the years). They are **stream-unzipped and parsed straight to Parquet** in chunks and never fully held in memory or on disk as text. Bronze measured 445 MB of Parquet for all ten OSCAR I files (six years, two vintages for four of them). Downloads are listed in the committed `sources/oscar1.csv` (URL, release, year, size, sha256, and `is_selected`, the one vintage per year that dbt reads, [ADR 0010](../decisions/0010-oscar-i-vintage-per-year.md)). Each goes to a temporary path, is checked against the expected size, then renamed into `data/landing/<era>_<fy>_<release>/`, so an interrupted download never looks complete. Bronze files are keyed by hash. The November 2022 zips use Deflate64, so the loader streams them through Info-ZIP `unzip`. Everything under `data/` is gitignored.
 
-**Persistence between builds** ([ADR 0007](../decisions/0007-tagged-data-releases.md), engineering review D1/O4). Every table with no personal data (all OSCAR bronze, silver and gold tables, reference tables and the metric marts) is published as Parquet in a versioned GitHub Release asset, split by era so each file stays under GitHub's 2 GB limit. A rebuild downloads the last release and ingests only new files, so OSCAR I is never re-parsed. Supplier-level and £25k line-level tables (`spend_line_raw`, `stg_spend_line`, `dim_supplier`, `fct_spend_line`) are **never** published; they're rebuilt from source. The Actions cache isn't relied on (entries unused for 7 days are evicted).
+**Persistence between builds** ([ADR 0007](../decisions/0007-tagged-data-releases.md), engineering review D1/O4). Every table with no personal data (all OSCAR bronze, silver and gold tables, reference tables and the metric marts) is published as Parquet in a versioned GitHub Release asset, split by era so each file stays under GitHub's 2 GB limit. A rebuild downloads the last release and ingests only new files, so OSCAR I is never re-parsed. Supplier-level and £25k line-level tables (`spend_line_raw`, `stg_spend_line`, `dim_supplier`, `fct_spend_line`) are **never** published; they're rebuilt from source. The dbt views over bronze aren't shipped either; dbt rebuilds them. `uv run python -m uk_yearend_spending.release --tag <tag>` writes the release as one flat folder (GitHub release assets have no folders): `bronze__<table>__<file>.parquet`, `warehouse__<table>.parquet` and a `manifest.csv` with rows, bytes and sha256 per file ([ADR 0017](../decisions/0017-release-packaging-and-kpi-check.md)). `data-2026-11` measured 232 files and 772 MB (largest 183 MB). The Actions cache isn't relied on (entries unused for 7 days are evicted).
 
 **Idempotency:** loading a file means replacing every row with that `file_id`.
 
@@ -58,7 +58,8 @@ All of it runs locally: one DuckDB file plus Parquet. No server. Built data is p
 | `stg_oscar` | One OSCAR row, **all eras unified** | Canonical columns across OSCAR I, II and quarterly. Amount × 1,000 → £. `fy`, `fiscal_month` (0 = annual/plan, 1–12), `version_kind` (`plan` / `outturn` / `forecast`), `return_no` (from version or file name), `release`, `source_era`. Status upper-cased |
 | `int_oscar_status_resolved` | One OSCAR key | **Status rule:** keep CONFIRMED or LOCKED. Take SUBMITTED or DRAFT only where no CONFIRMED or LOCKED row exists for the key, and log it |
 | `int_oscar_return_dept` | Dept × FY × return | Flags **in-year returns (R0–R12)** where a department is missing, all-zero or entirely Locked. Downstream metrics for those combinations are **null**. An entirely Locked final return (R13) stays valid ([ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)). Also flags **arrears**: R12 March equal to R11 March (RDEL slice, within £0.1m) |
-| `int_oscar_month_outturn` | Dept × account × control budget × FY × month | Monthly values from the **final return** (K01), plus the **first-reported** value from R12 per the release calendar (K03b, K06, K29, K31b–K33b, K34), null for arrears department-years. OSCAR I `Period 0` is kept as a separate annual row (K37), never added to March |
+| `int_oscar_month_outturn` | Dept × control budget (RDEL / CDEL) × cost type (pay / non-pay) × FY × month | Monthly values from the **final return** (K01), plus the **first-reported** value from R12 per the release calendar (K03b, K06, K29, K31b–K33b, K34), null for arrears department-years. OSCAR I `Period 0` is kept as a separate annual row (K37), never added to March |
+| `int_spike_test_department_year` | Variant × dept × FY | Pay and non-pay monthly values, run rates and indices for each spike test variant, with `is_in_gate` and the exclusion reason (COVID, arrears, no first-reported March, null pay index, null non-pay index). Feeds `mart_spike_test` and the data quality page |
 | `int_supplier_match` | Raw supplier → normalised supplier | `supplier_norm_key` from the tested `normalise_supplier_name` macro (case, punctuation, legal suffixes). Then exact normalised match, then the reviewed seed, then postcode-assisted grouping. Records `match_method` |
 | `int_recipient_sector` | One normalised supplier | The K19 cascade: ONS classification guide → GIAS → GOV.UK orgs → `Supplier type` → reviewed seed → company-style name → unclassified. Records `sector_source` |
 
@@ -102,12 +103,12 @@ erDiagram
 | `dim_supplier` | Normalised supplier | display name, `sector_key`, `is_individual_suspected`, `match_method` | Type 1 |
 | `dim_recipient_sector` | Sector (6) | central government, local government and schools, NHS, other public sector, private and third sector, unclassified | Static |
 | `dim_expense_category` + `map_expense_type` | ~15 categories / dept × raw type | category, group | Seeds. Unmapped value is tracked |
-| `dim_account` | OSCAR economic category / account | code, name, PESA economic group, ESA group, **`is_non_cash`**, **`is_pay`** (`STAFF COSTS`, all ESA codes; ESA group kept for the excluding-ESA-P2 sensitivity), **`is_income_unclassified`** (DEL rows neither resource nor capital), `is_comparable_to_25k` | Seed of codes, checked across eras |
+| `dim_account` | OSCAR economic category / account | code, name, PESA economic group, ESA group, **`is_non_cash`**, **`is_provision_utilisation`** (ADR 0009), **`is_pay`** (`STAFF COSTS`, all ESA codes; ESA group kept for the excluding-ESA-P2 sensitivity), **`is_income_unclassified`** (DEL rows neither resource nor capital), `is_comparable_to_25k` | Seed of codes, checked across eras |
 | `dim_control_budget` | Control budget code × detail × FY | DEL / AME, resource / capital, admin / programme, `is_rdel_excl_depreciation`, `is_cdel` | Effective-dated by FY (definitions changed in 2020, 2022 and 2026) |
 | `dim_forecast_return` | FY × return × era | return label, `months_outturn` (Rn → n), `horizon_months`, **`is_r_se`** (last before Supplementary Estimates), **`is_first_march_actual`** (R12), `is_final` | From the **release calendar seed**, validated against the data (V4) |
 
 ### Seeds (small CSVs in git, reviewed by hand)
-`release_calendar` (return → months of outturn, arrears overrides, `r_SE`, first-March-actual return), `included_groups` (group code × FY → included, `is_named_10`, exclusion reason; ADR 0006), `pay_accounts_check` (staff costs from annual reports and accounts, 10 departments × 2018-19 and 2023-24, cited; K35), `map_source_org`, `map_expense_type`, `dim_expense_category`, `supplier_sector_review` (top 50 per department, K26), `budget_exchange_bands` (thresholds and rates by FY, for years without `BX_VALIDATION_GROUP`), `account_flags` (non-cash, pay, comparable), `plans_2022_26` (**optional**, only if a reliable source is found: one cited row per department × year × control total).
+`release_calendar` (return → months of outturn, `r_SE`, first-March-actual return; arrears is derived from the data in `int_oscar_return_dept`), `included_groups` (group code × FY → included, `is_named_10`, exclusion reason; ADR 0006), `pay_accounts_check` (staff costs from annual reports and accounts, 10 departments × 2018-19 and 2023-24, cited; K35), `map_source_org`, `map_expense_type`, `dim_expense_category`, `supplier_sector_review` (top 50 per department, K26), `budget_exchange_bands` (thresholds and rates by FY, for years without `BX_VALIDATION_GROUP`), `account_flags` (non-cash, pay, comparable), `plans_2022_26` (**optional**, only if a reliable source is found: one cited row per department × year × control total).
 
 Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PESA tables) are **downloaded by ingestion**, not committed, because they change monthly.
 
@@ -120,11 +121,14 @@ Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PES
 | `mart_budget_outturn` | Dept × control total × FY (plan years) | K09–K13, and K17 at `r_SE` vs K12 (above or below the limit) for the K36 wording rule |
 | `mart_forecast_accuracy` | Dept × control budget × FY × return | K14, K15, K17, null flags |
 | `mart_forecast_funnel` | Dept (and "all") × horizon | K16 bias, MAPE, n |
-| `mart_spike_test` | Test variant × department (pooled over gate years), plus one outcome row per variant | K34 (placebo rank and the 11 placebo excesses), pass flag, pooled numerators and denominators, **K36** outcome; variants: headline, without DHSC and DfE, final-return, pay excluding ESA-P2 |
+| `mart_spike_test` | Test variant × department (pooled over gate years), plus one `'all'` row per variant holding the outcome | K34 (placebo rank and the 11 placebo excesses), pass flag, pooled numerators and denominators, **K36** outcome; variants: headline, without DHSC and DfE, without DfT 2019-20, final-return, pay excluding ESA-P2, utilisation of provisions kept in |
 | `mart_march_detail` | Dept × category × FY × March/other | K20, K22, top private-sector suppliers (organisations only) |
 | `mart_transfers` | Dept × sector × FY × month | Public-sector flows by recipient sector (K19), shown separately from purchases |
 | `mart_concentration` | Dept (and "all") × FY × March/other | K21, ΔHHI, K25 |
-| `mart_data_quality` | Dept × FY (+ file / return detail) | K23–K27, K29, K35, status fallback log, null returns, arrears department-years |
+| `mart_data_quality` | Dept × FY (+ file / return detail) | K23, K25, K26, K29, status fallback log, null returns, arrears department-years |
+| `mart_reconciliation` | Publication × PESA department × FY × control total | K24 ([ADR 0015](../decisions/0015-reconciliation-rules.md)): a PESA department can cover several OSCAR groups, and MHCLG splits across two |
+| `mart_parse_rejects` | Bronze file | K27: rows read, rejected and explained |
+| `mart_pay_accounts` | Named dept × seeded FY | K35 ([ADR 0016](../decisions/0016-pay-vs-accounts-check.md)): its own mart until `mart_data_quality` is built |
 
 **One mart per grain** (engineering review): every metric lives in the mart whose grain matches its definition, so no mart silently sums or picks a level. Each mart column that computes a metric carries dbt `meta: {kpi: Kxx}`.
 
@@ -138,8 +142,8 @@ Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PES
 
 ### Serving
 - **Evidence** reads the metric marts from a pinned data release tag, plus a slim detail table. It never reads `fct_spend_line`. Target: site data under about 50 MB.
-- **Power BI** imports the gold star schema and the marts from Parquet. Its DAX follows the additivity rules.
-- **Parity:** a scripted spot check at release (5 numbers per page compared with the marts), recorded in the repo. CI checks the model structure only.
+- **MetricFlow** ([ADR 0014](../decisions/0014-metricflow-semantic-layer.md)) defines semantic models over the gold star schema and the metric marts. Every ratio KPI is a ratio metric of its numerator and denominator, so it follows the additivity rules. Fiscal years are mapped to a 1 April date for its time dimension.
+- **Parity:** a CI test queries each metric with `mf query` on the fixtures and compares it with the mart column.
 
 ## 6. Data volumes (estimates, to measure in build)
 
@@ -148,7 +152,7 @@ Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PES
 | £25k files | 1–3 GB raw, 2–5 million lines | Sample file sizes (inferred) |
 | OSCAR I extracts (2016-17 – 2021-22) | about 0.5 GB of zips, about 15 GB unpacked text | Measured zip sizes; unpacked size from zip directories (review V11). 2019-20 measured 21/12/2026: 3.19 GB text, 1,920,915 rows, parsed in about 16 s with the standard library |
 | OSCAR II annual + in-year | about 1.5 GB of XLSX and zips | Measured file sizes (2025-26 forecast returns 620 MB; in-year zips 75–469 MB). 2021-22 in-year zip measured: 13 CSVs, 1.78 GB unpacked |
-| Bronze Parquet | 1–2 GB | Estimate |
+| Bronze Parquet | 445 MB for OSCAR I (all ten files) | Measured 22/12/2026 |
 | Metric marts | Thousands of rows | Aggregated |
 
 The heaviest step is the one-off stream parse of OSCAR I. Its output persists in the data release ([ADR 0007](../decisions/0007-tagged-data-releases.md)), so neither CI nor a rebuild runs it again.
@@ -163,29 +167,32 @@ The heaviest step is the one-off stream parse of OSCAR I. Its output persists in
 | Ingest (pytest) | **T1:** a file re-published at the same URL with different bytes replaces that file's bronze rows (new sha256), never appends. An interrupted download is never renamed into `data/landing/` | Idempotency |
 | Bronze → silver (dbt) | Row conservation per file: rows read = staged + rejected | Data test |
 | Silver (dbt) | **Status rule:** no key has more than one status kept. Fallback rows logged | Custom test |
-| Silver (dbt) | **Era cross-check:** 2021-22 OSCAR I R13 months = final forecast return months (exact, per department) | Custom test |
+| Silver (dbt) | **Era cross-check:** 2021-22 OSCAR I R13 months = final forecast return months, per group × control budget × month, within ±1% or £50m (ADR 0003 C4) | Custom test |
 | Silver (dbt) | **Null rule:** a department missing or entirely Locked in an in-year return produces null K14, never 0; an entirely Locked R13 keeps its values | Unit test |
 | Silver (dbt) | **Arrears:** flagged department-years agree with the R11/R12 March equality check and have null first-reported metrics | Unit test |
 | Silver (dbt) | Release calendar: each return's `months_outturn` agrees with the data's pattern where it can be checked | Data test, severity `warn` |
 | Silver (dbt) | **T2:** every (FY, return) in the OSCAR data has a release calendar row | Data test, severity `error` |
-| Silver (dbt) | **T3:** every OSCAR economic category code has an `account_flags` row (pay, non-cash, comparable). No ESA-P51 rows in the RDEL slice | Data test, severity `error` |
+| Silver (dbt) | **T3:** every OSCAR economic category code has an `account_flags` row (pay, non-cash, comparable). No ESA-P51 rows in the controllable RDEL slice (disposal accounts are non-cash, [ADR 0008](../decisions/0008-non-cash-exclusions.md)) | Data test, severity `error` |
 | Gold (dbt) | Grain uniqueness. Relationships fact → dimension. Accepted values for sectors and flags | Data test |
 | Gold (dbt) | `map_source_org` and `dim_organisation` date ranges don't overlap | Data test |
 | Metric marts (dbt) | Hand-calculated expected values for K03, K03b, K11, K13, K15, K18, K21, K31b–K33b on fixtures | dbt `unit_tests` |
 | Metric marts (dbt) | **T4:** K36 classification for Bookkeeping, Non-pay-specific and Mixed fixtures, the evaluation order and the insufficient-data case | dbt `unit_tests` |
 | Metric marts (dbt) | **T7:** placebo baselines leave out March and month m; K34 counts correctly | dbt `unit_tests` |
-| Metric marts (dbt) | K35 pay vs accounts within ±10% (DHSC and DfE listed, not failed) | Data test, severity `warn` |
+| Metric marts (dbt) | K35 pay vs accounts within ±10% (rows with a measured expected difference listed, not failed) | Data test, severity `warn` |
 | Metric marts (dbt) | Ratios = numerator ÷ denominator. Null when the denominator ≤ 0 or March ≤ 0 | Custom test |
-| Metric marts (dbt) | K24 reconciliation (latest release vs latest PESA) | Data test, severity `warn` |
+| Metric marts (dbt) | K24 reconciliation (latest release vs latest published outturn), unexplained breaches only | Data test, severity `warn` |
 | Metric marts (dbt) | Cash comparison shown only where K28 ≥ 50% | Custom test |
 | Seeds (dbt) | Top-50 sector review covers 100% (K26) | Data test |
-| Release (CI) | **T5:** the packaging step fails if any table outside the allowlist of non-personal tables is included (no supplier names, no £25k line-level data) | Build test |
-| Docs (CI) | **T6:** after `dbt parse`, the K-IDs in mart column `meta` match the catalogue in doc 03, both ways | Script check |
-| Power BI (CI) | Best Practice Analyzer rules; every KPI measure exists | Static check (tool to confirm) |
-| Evidence (CI) | Site builds and every page's queries run on fixtures | Build test |
+| Lint (CI) | ruff on Python; sqlfluff on every dbt and site SQL file, with rules set to the house style in `.sqlfluff` ([ADR 0019](../decisions/0019-pull-request-ci.md)) | CI step |
+| Release (CI) | **T5:** the packaging step fails if any table outside the allowlist of non-personal tables is included (no supplier names, no £25k line-level data). Every bronze table and warehouse relation must be classified in `release/allowlist.csv` (`publish`, `rebuild` for views, `never`), and the written folder is scanned against the manifest before it's renamed into place ([ADR 0017](../decisions/0017-release-packaging-and-kpi-check.md)) | Build test (`tests/test_release.py`) |
+| Docs (CI) | **T6:** after `dbt parse`, the K-IDs in model column `meta` match the catalogue in doc 03, both ways; catalogue IDs not built yet are listed in `NOT_YET_BUILT`, which fails while it holds a built ID ([ADR 0017](../decisions/0017-release-packaging-and-kpi-check.md)) | Script check (`uk_yearend_spending.kpi_meta`) |
+| Semantic layer (CI) | `mf validate-configs` passes; every ratio KPI in doc 03 has a metric; `mf query` results equal the mart columns on the fixtures | Script check |
+| Evidence (CI) | Site builds and every page's queries run on fixtures; fails rather than skips in CI when Node or `site/node_modules` is missing | Build test (`tests/test_site.py`) |
+
+Every pull request runs these on the fixtures in one GitHub Actions job, `.github/workflows/ci.yml` ([ADR 0019](../decisions/0019-pull-request-ci.md)); the semantic layer row joins it in stage 2.
 
 **Test fixtures** (ADR 0004 D6): trimmed real £25k files covering every header, encoding and format variant, a trimmed OSCAR I extract (pipe text, including `TYPE_BUDEX`, Locked and lower/upper-case status rows), a trimmed forecast XLSX pair (to test the null rule and the calendar), a trimmed R11/R12/R13 set with an arrears department and an entirely Locked R13 department, and a trimmed ONS / GIAS sample for sector matching.
 
 ## 8. Tool decisions
 
-**Decided 21/12/2026. See [ADR 0004](../decisions/0004-tooling-and-semantic-layer.md).** DuckDB + Parquet, dbt-core + dbt-duckdb, Python (uv, httpx, python-calamine for XLS/XLSX/ODS), metric logic in dbt marts, a monthly GitHub Action (**amended by [ADR 0007](../decisions/0007-tagged-data-releases.md)**: tagged data releases built by hand until stage 3), and trimmed real fixtures. OSCAR I pipe text is parsed with Python's streaming `zipfile` + `csv` (standard library) into Parquet via DuckDB, so no new dependency is needed.
+**Decided 21/12/2026. See [ADR 0004](../decisions/0004-tooling-and-semantic-layer.md).** DuckDB + Parquet, dbt-core + dbt-duckdb, Python (uv, httpx, python-calamine for XLS/XLSX/ODS, except the OSCAR II XLSX files, which stream through a standard-library reader: [ADR 0011](../decisions/0011-streaming-xlsx-reader.md)), metric logic in dbt marts, a monthly GitHub Action (**amended by [ADR 0007](../decisions/0007-tagged-data-releases.md)**: tagged data releases built by hand until stage 3), and trimmed real fixtures. OSCAR I pipe text is parsed with Python's streaming `zipfile` + `csv` (standard library) into Parquet via DuckDB, so no new dependency is needed.

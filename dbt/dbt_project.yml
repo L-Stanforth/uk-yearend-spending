@@ -1,0 +1,23 @@
+name: uk_yearend_spending
+version: "0.1.0"
+profile: uk_yearend_spending
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  # Relative to this folder. Tests point them at a throwaway bronze and source list built from the fixture.
+  bronze_dir: ../data/bronze
+  oscar1_sources: ../sources/oscar1.csv
+  oscar2_inyear_sources: ../sources/oscar2_inyear.csv
+  oscar2_annual_sources: ../sources/oscar2_annual.csv
+  reference_pesa_sources: ../sources/reference_pesa.csv
+
+models:
+  uk_yearend_spending:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: table
+    marts:
+      +materialized: table

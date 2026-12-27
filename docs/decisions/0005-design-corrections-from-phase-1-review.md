@@ -1,6 +1,6 @@
 # 0005. Design corrections from the Phase 1 review
 
-Date: 21/12/2026. Status: accepted, **rule 3 amended by [ADR 0006](0006-spike-test-pay-control-and-scope.md)** (it applies to in-year returns only; a Locked final return is valid). Amends [ADR 0002](0002-headline-question-sources-and-scope.md) and [ADR 0003](0003-kpi-method-choices.md).
+Date: 21/12/2026. Status: accepted, **rule 3 amended by [ADR 0006](0006-spike-test-pay-control-and-scope.md)** (it applies to in-year returns only; a Locked final return is valid); **rules 4 and 6 amended for K24 only by [ADR 0015](0015-reconciliation-rules.md)** (K24 counts only Confirmed and Locked rows and leaves out DEL income rows coded neither resource nor capital, as published outturn does; controllable spend is unchanged). Amends [ADR 0002](0002-headline-question-sources-and-scope.md) and [ADR 0003](0003-kpi-method-choices.md).
 
 ## Context
 The [Phase 1 review](../reviews/phase-1-design-review.md) probed the real OSCAR and £25k files and verified 12 findings (V1–V12). Several assumptions in ADRs 0002 and 0003 were wrong about what the files contain. The headline question still holds: the accruals March spike is clearly visible in 2025-26.
