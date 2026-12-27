@@ -90,7 +90,7 @@ erDiagram
 |---|---|---|---|---|
 | `fct_spend_line` | Transaction | One published £25k line (latest version) | `amount_gbp` | Fully additive |
 | `fct_oscar_return` | **Periodic snapshot** (one snapshot per return) | Organisation × account × control budget × FY × month × return | `amount_gbp`, `is_outturn_month` (from the release calendar) | Additive across organisation, account and month. **Never across returns** |
-| `fct_budget_annual` | Annual snapshot | Dept × control total × FY × version (`plan` / `outturn`) × record type × source | `amount_gbp`. Record type separates `TYPE_BUDEX` (carry-forward) from other plan changes. Source = OSCAR I extract or the cited plans seed | Additive across departments. Never add plan + outturn |
+| `fct_budget_annual` | Annual snapshot | Dept × control total × FY × `budget_version` (`plan` / `outturn`) × record type × depreciation ringfence | `amount_gbp`. Record type separates `TYPE_BUDEX` carry-forward brought in and surrendered from other plan changes. `is_depreciation_ringfence` keeps the part of RDEL that K09 leaves out, for the benchmark. Source = OSCAR I extract (a cited plans seed is not built) | Additive across departments. Never add plan + outturn |
 
 ### Dimensions
 
@@ -109,7 +109,7 @@ erDiagram
 | `dim_forecast_return` | FY × return × era | return label, `months_outturn` (Rn → n), `horizon_months`, **`is_r_se`** (last before Supplementary Estimates), **`is_first_march_actual`** (R12), `is_final` | From the **release calendar seed**, validated against the data (V4) |
 
 ### Seeds (small CSVs in git, reviewed by hand)
-`release_calendar` (return → months of outturn, `r_SE`, first-March-actual return; arrears is derived from the data in `int_oscar_return_dept`), `supplementary_estimates` (plan year → Supplementary Estimates publication date, for K09; ADR 0021), `included_groups` (group code × FY → included, `is_named_10`, exclusion reason; ADR 0006), `pay_accounts_check` (staff costs from annual reports and accounts, 10 departments × 2018-19 and 2023-24, cited; K35), `map_source_org`, `map_expense_type`, `dim_expense_category`, `supplier_sector_review` (top 50 per department, K26), `budget_exchange_bands` (thresholds and rates by FY, for years without `BX_VALIDATION_GROUP`), `account_flags` (non-cash, pay, comparable), `plans_2022_26` (**optional**, only if a reliable source is found: one cited row per department × year × control total).
+`release_calendar` (return → months of outturn, `r_SE`, first-March-actual return; arrears is derived from the data in `int_oscar_return_dept`), `supplementary_estimates` (plan year → Supplementary Estimates publication date, for K09; ADR 0021), `included_groups` (group code × FY → included, `is_named_10`, exclusion reason; ADR 0006), `pay_accounts_check` (staff costs from annual reports and accounts, 10 departments × 2018-19 and 2023-24, cited; K35), `map_source_org`, `map_expense_type`, `dim_expense_category`, `supplier_sector_review` (top 50 per department, K26), `budget_exchange_rates` (rates by FY, Budget Exchange group and control total, from the Consolidated Budgeting Guidance; K12), `estimates_limits` (the named 10's published Supplementary Estimates limits, cited; K09's benchmark, ADR 0023), `budget_group_map` (FCO's plans into FCDO), `account_flags` (non-cash, pay, comparable), `plans_2022_26` (**optional**, only if a reliable source is found: one cited row per department × year × control total).
 
 Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PESA tables) are **downloaded by ingestion**, not committed, because they change monthly.
 
@@ -119,7 +119,8 @@ Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PES
 |---|---|---|
 | `mart_phasing` | Dept × control budget × **cost type** × FY | `cost_type` = all, pay, non-pay (pay and non-pay on the RDEL slice only). K01 (12 month columns), K02 (mean + median), K03, K03b, K04, K05, K06 (split by cost type), **K31–K33 and K31b–K33b** (pay and non-pay rows), K18, K37, the COVID regime flag, the arrears flag |
 | `mart_cash_comparison` | Dept × FY | K07, K08, K28, K30, the coverage gate flag, date basis |
-| `mart_budget_outturn` | Dept × control total × FY (plan years) | K09–K13, and K17 at `r_SE` vs K12 (above or below the limit) for the K36 wording rule |
+| `mart_budget_outturn` | Dept × control total × FY (plan years) | K09–K13 with the benchmark result (`plan_check`); K17 at `r_SE` vs K12 (above or below the limit) for the K36 wording rule comes in chunk 5 |
+| `mart_budget_benchmark` | Named dept × FY × published measure | K09 against the Supplementary Estimates limits, ±1% or £50m (ADR 0023) |
 | `mart_forecast_accuracy` | Dept × control budget × FY × return | K14, K15, K17, null flags |
 | `mart_forecast_funnel` | Dept (and "all") × horizon | K16 bias, MAPE, n |
 | `mart_spike_test` | Test variant × department (pooled over gate years), plus one `'all'` row per variant holding the outcome | K34 (placebo rank and the 11 placebo excesses), pass flag, pooled numerators and denominators, **K36** outcome; variants: headline, without DHSC and DfE, without DfT 2019-20, final-return, pay excluding ESA-P2, utilisation of provisions kept in |

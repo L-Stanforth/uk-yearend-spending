@@ -52,6 +52,7 @@ oscar1 AS (
         CONTROL_BUDGET_L0_LONG_NAME,
         CONTROL_BUDGET_L1_LONG_NAME,
         ECONOMIC_BUDGET_CODE,
+        ECONOMIC_RINGFENCE_CODE,
         CHART_OF_ACCOUNTS_L5_CODE,
         ECONOMIC_CATEGORY_CODE,
         PESA_ECONOMIC_GROUP_CODE,
@@ -94,6 +95,7 @@ inyear AS (
         CONTROL_BUDGET_L0_LONG_NAME,
         CONTROL_BUDGET_L1_LONG_NAME,
         ECONOMIC_BUDGET_CODE,
+        ECONOMIC_RINGFENCE_CODE,
         CHART_OF_ACCOUNTS_L5_CODE,
         ECONOMIC_CATEGORY_CODE,
         PESA_ECONOMIC_GROUP_CODE,
@@ -140,6 +142,8 @@ SELECT
         ELSE budget_type
     END AS control_budget,
     ECONOMIC_BUDGET_CODE AS economic_budget_code,
+    -- RINGFENCED holds depreciation and impairments, which RDEL excluding depreciation leaves out
+    ECONOMIC_RINGFENCE_CODE AS economic_ringfence_code,
     CHART_OF_ACCOUNTS_L5_CODE AS account_code,
     ECONOMIC_CATEGORY_CODE AS economic_category_code,
     PESA_ECONOMIC_GROUP_CODE AS pesa_economic_group_code,

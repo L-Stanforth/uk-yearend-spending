@@ -19,5 +19,7 @@ models:
       +materialized: view
     intermediate:
       +materialized: table
+    facts:
+      +materialized: table
     marts:
       +materialized: table

@@ -151,20 +151,20 @@ Reported with: the outcome without DHSC and DfE (their pay may not include NHS t
 
 ### Q2: Budget vs actual (FY 2016-17 – 2021-22, plus any seeded years)
 
-**K09 Final plan.** OSCAR I Version = `PLANS`, status per section 1, control totals RDEL excl. depreciation and CDEL, as at **Supplementary Estimates** (the latest effective date on or before the Supplementary Estimates publication date for that year, from the `supplementary_estimates` seed). **Includes** the `TYPE_BUDEX` records, which reduce the plan by the carry-forward taken. For seeded years (if built), the value comes from the cited plans seed.
+**K09 Final plan.** OSCAR I Version = `PLANS`, status per section 1, control totals RDEL excl. depreciation and CDEL, as at **Supplementary Estimates** (the latest effective date on or before the Supplementary Estimates publication date for that year, from the `supplementary_estimates` seed). **Includes** the `TYPE_BUDEX` records, which reduce the plan by the carry-forward taken. For seeded years (if built), the value comes from the cited plans seed. **Benchmark** ([ADR 0023](../decisions/0023-budget-outturn-benchmark-and-carry-forward.md)): for the named 10, every limit HM Treasury published in that year's Supplementary Estimates (`estimates_limits`: RDEL including depreciation every year, RDEL excluding depreciation from 2020-21, CDEL) is compared with the OSCAR plan on the same measure, within ±1% or £50m. A department-year control total that misses gets null K11–K13 and is listed by `assert_k09_within_estimates_tolerance`. FCO's plans join FCDO (`budget_group_map`) because the selected extract records FCO's outturn under FCDO.
 
-**K10 Outturn.** Version = `R13` from the **same OSCAR I extract** as K09: the year's first extract, so plan and outturn share the same department boundaries (V7).
+**K10 Outturn.** Version = `R13` from the **same OSCAR I extract** as K09: the year's selected extract ([ADR 0010](../decisions/0010-oscar-i-vintage-per-year.md)), so plan and outturn share the same department boundaries (V7).
 
-**K11 Underspend.** `U = K09 − K10` (£) and `U% = U / K09`. Positive = underspend. This is the underspend **after** any carry-forward taken, because K09 already includes the `TYPE_BUDEX` reduction.
+**K11 Underspend.** `U = K09 − K10` (£) and `U% = U / K09`. Positive = underspend. This is the underspend **after** any carry-forward taken, because K09 already includes the `TYPE_BUDEX` reduction. `U%` is null where K09 isn't positive.
 
-**K12 Carry-forward limit.** `L = rate × K09`. The rate comes from the department's **HM Treasury Budget Exchange group** (`BX_VALIDATION_GROUP` BX1 / BX2 / BX3) where published. For years without it, a seed of each year's Consolidated Budgeting Guidance band thresholds is used. For 2025-26: BX1 (Total DEL > £14bn) 0.75% RDEL, 1.5% CDEL; BX2 (£2bn–£14bn) 1%, 2%; BX3 (< £2bn) 2%, 4% (V9).
+**K12 Carry-forward limit.** `L = rate × K09`. The rate comes from the department's **HM Treasury Budget Exchange group** (`BX_VALIDATION_GROUP` BX1 / BX2 / BX3) where published. The rates per group and year are in the `budget_exchange_rates` seed, from each year's Consolidated Budgeting Guidance (the same in every plan year). Null where K09 isn't positive. For 2025-26: BX1 (Total DEL > £14bn) 0.75% RDEL, 1.5% CDEL; BX2 (£2bn–£14bn) 1%, 2%; BX3 (< £2bn) 2%, 4% (V9).
 
 **K13 Carry-forward taken vs limit.** Three figures per department-year:
-- **Carry-forward taken** `BX` = −Σ `TYPE_BUDEX` plan amounts (positive = surrendered for next year)
-- **Underspend before carry-forward** `U_pre = U + BX`
-- **Use of limit** `BX / L`
+- **Carry-forward taken** `BX` = −Σ `TYPE_BUDEX` plan amounts, which nets this year's surrender (dated in the year) against last year's drawn down (dated before 1 April). Both parts are kept: `carry_forward_taken_gbp` (surrendered, positive) and `carry_forward_in_gbp`
+- **Underspend before carry-forward** `U_pre = U + surrendered`: what was left unspent before the surrender
+- **Use of limit** `BX / L`, on the net amount, because the guidance nets last year's carry-forward off this year's allowance (Consolidated Budgeting Guidance §2.9)
 
-This shows how much of the allowed carry-forward a department used, and how much underspend it had beyond it.
+This shows how much of the allowed carry-forward a department used, and how much underspend it had beyond it. Use of limit can be above 1: approval up to the limit is automatic and HM Treasury can agree more (§2.6). Below 0 means more was drawn down than surrendered.
 
 ### Q3: Forecast accuracy
 
@@ -232,7 +232,6 @@ Accepted in [ADR 0003](../decisions/0003-kpi-method-choices.md): C2 (mean run ra
 - How the Supplementary Estimates date is identified in OSCAR I effective dates (K09).
 - The non-cash economic groups ([ADR 0008](../decisions/0008-non-cash-exclusions.md)) in the OSCAR II years. Pay is confirmed as `STAFF COSTS` in 2019-20 (OSCAR I) and 2021-22 (in-year files); check the other years.
 - The K35 breaches: HM Treasury (both years), Cabinet Office 2023-24 and MoJ 2018-19 ([ADR 0016](../decisions/0016-pay-vs-accounts-check.md)).
-- Budget Exchange thresholds by year for years without `BX_VALIDATION_GROUP`.
 - Each department's £25k date basis.
 - The MoD and Scotland 2023-24 and 2025-26 reconciliation gaps (K24). The Home Office gap is explained ([ADR 0015](../decisions/0015-reconciliation-rules.md)).
 

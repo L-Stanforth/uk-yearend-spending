@@ -192,6 +192,83 @@ models:
         description: Mixed with fewer than 8 valid departments, reported as insufficient data. 'all' row only.
         config: {meta: {kpi: K36}}
 
+  - name: mart_budget_benchmark
+    description: >
+      K09's benchmark (ADR 0023): for the named 10, the OSCAR plan as at Supplementary Estimates
+      against each limit HM Treasury published in that year's Supplementary Estimates
+      (estimates_limits), within ±1% or £50m as K24 uses. 2016-17 to 2019-20 publish RDEL including
+      depreciation; 2020-21 and 2021-22 also excluding it, so a control total is checked on every
+      measure published for it.
+    data_tests:
+      - unique:
+          column_name: "fy || '|' || group_code || '|' || measure"
+    columns:
+      - name: measure
+        description: rdel_total (including depreciation), rdel_excluding_depreciation or cdel.
+      - name: published_gbp
+        description: The published limit, pounds.
+      - name: oscar_gbp
+        description: The OSCAR plan on the same measure from fct_budget_annual; zero if none.
+      - name: tolerance_gbp
+        description: The larger of £50m and 1% of |published_gbp|.
+      - name: is_within_tolerance
+        description: "|oscar_gbp - published_gbp| <= tolerance_gbp. assert_k09_within_estimates_tolerance lists every miss, severity warn."
+
+  - name: mart_budget_outturn
+    description: >
+      Budget against outturn (doc 03 Q2): K09 to K13 per departmental group, control total (RDEL
+      excluding depreciation, CDEL) and plan year, 2016-17 to 2021-22. Ratios keep their numerator
+      and denominator and are null where the plan isn't positive. Where K09 missed the published
+      limits (plan_check = outside) K11 to K13 are null (ADR 0023).
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || control_budget"
+    columns:
+      - name: plan_check
+        description: within or outside the Supplementary Estimates benchmark, or not_checked (groups outside the named 10).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["within", "outside", "not_checked"]
+      - name: plan_gbp
+        description: Final plan as at Supplementary Estimates, after the carry-forward taken.
+        config: {meta: {kpi: K09}}
+      - name: outturn_gbp
+        description: R13 outturn from the same extract.
+        config: {meta: {kpi: K10}}
+      - name: underspend_gbp
+        description: plan_gbp - outturn_gbp; positive = underspend. Null when plan_check is outside.
+        config: {meta: {kpi: K11}}
+      - name: positive_plan_gbp
+        description: plan_gbp where underspend_share is defined; K11's denominator.
+        config: {meta: {kpi: K11}}
+      - name: underspend_share
+        description: underspend_gbp / plan_gbp, where the plan is positive and plan_check isn't outside.
+        config: {meta: {kpi: K11}}
+      - name: carry_forward_taken_gbp
+        description: This year's surrender for next year (in-year TYPE_BUDEX, sign flipped). Null when plan_check is outside.
+        config: {meta: {kpi: K13}}
+      - name: carry_forward_in_gbp
+        description: Last year's surrender drawn down this year (TYPE_BUDEX dated before 1 April).
+      - name: net_carry_forward_gbp
+        description: >
+          carry_forward_taken_gbp - carry_forward_in_gbp, doc 03's BX (−Σ TYPE_BUDEX): what the
+          Budget Exchange limit caps under the netting rule (Consolidated Budgeting Guidance §2.9).
+        config: {meta: {kpi: K13}}
+      - name: underspend_before_carry_forward_gbp
+        description: underspend_gbp + carry_forward_taken_gbp, what was left unspent before the surrender.
+        config: {meta: {kpi: K13}}
+      - name: carry_forward_rate
+        description: The Budget Exchange rate for the group's BX group and control total (budget_exchange_rates).
+      - name: carry_forward_limit_gbp
+        description: carry_forward_rate × plan_gbp where the plan is positive and plan_check isn't outside.
+        config: {meta: {kpi: K12}}
+      - name: limit_used_share
+        description: >
+          net_carry_forward_gbp / carry_forward_limit_gbp. Above 1 is a carry-forward HM Treasury
+          agreed beyond the automatic limit (§2.6); below 0, more drawn down than surrendered.
+        config: {meta: {kpi: K13}}
+
   - name: mart_reconciliation
     description: >
       K24 (doc 03 section 4): latest-release OSCAR outturn (the OSCAR II annual files) against HM
@@ -291,6 +368,47 @@ models:
         description: From pay_accounts_check. Set for DfE and DfT 2018-19, which the test skips.
 
 unit_tests:
+  - name: budget_outturn_k11_to_k13
+    model: mart_budget_outturn
+    description: >
+      A (BX2, checked within): budget 1,020 plus 10 drawn down less 30 surrendered gives a plan of
+      1,000 against outturn 950, so K11 is 50 (5%), U_pre 80, the limit 1% × 1,000 = 10 and the use
+      of limit the net 20 / 10 = 2. Its depreciation ringfence row stays out. B missed the benchmark,
+      so K11 to K13 are null but plan and outturn stay. C wasn't checked and has a plan of zero, so
+      its ratios and limit are null.
+    given:
+      - input: ref('fct_budget_annual')
+        rows:
+          - {group_code: A, fy: 2018-19, control_budget: RDEL, budget_version: plan, record_type: budget, is_depreciation_ringfence: false, amount_gbp: 1020}
+          - {group_code: A, fy: 2018-19, control_budget: RDEL, budget_version: plan, record_type: carry_forward_in, is_depreciation_ringfence: false, amount_gbp: 10}
+          - {group_code: A, fy: 2018-19, control_budget: RDEL, budget_version: plan, record_type: carry_forward_taken, is_depreciation_ringfence: false, amount_gbp: -30}
+          - {group_code: A, fy: 2018-19, control_budget: RDEL, budget_version: plan, record_type: budget, is_depreciation_ringfence: true, amount_gbp: 500}
+          - {group_code: A, fy: 2018-19, control_budget: RDEL, budget_version: outturn, record_type: outturn, is_depreciation_ringfence: false, amount_gbp: 950}
+          - {group_code: B, fy: 2018-19, control_budget: RDEL, budget_version: plan, record_type: budget, is_depreciation_ringfence: false, amount_gbp: 800}
+          - {group_code: B, fy: 2018-19, control_budget: RDEL, budget_version: plan, record_type: carry_forward_taken, is_depreciation_ringfence: false, amount_gbp: -5}
+          - {group_code: B, fy: 2018-19, control_budget: RDEL, budget_version: outturn, record_type: outturn, is_depreciation_ringfence: false, amount_gbp: 700}
+          - {group_code: C, fy: 2018-19, control_budget: CDEL, budget_version: plan, record_type: budget, is_depreciation_ringfence: false, amount_gbp: 0}
+          - {group_code: C, fy: 2018-19, control_budget: CDEL, budget_version: outturn, record_type: outturn, is_depreciation_ringfence: false, amount_gbp: 3}
+      - input: ref('mart_budget_benchmark')
+        rows:
+          - {group_code: A, fy: 2018-19, control_budget: RDEL, is_within_tolerance: true}
+          - {group_code: B, fy: 2018-19, control_budget: RDEL, is_within_tolerance: true}
+          - {group_code: B, fy: 2018-19, control_budget: RDEL, is_within_tolerance: false}
+      - input: ref('included_groups')
+        rows:
+          - {fy: 2018-19, group_code: A, group_name: Group A, bx_validation_group: BX2, is_included: true, is_named_10: true}
+          - {fy: 2018-19, group_code: B, group_name: Group B, bx_validation_group: BX2, is_included: true, is_named_10: true}
+          - {fy: 2018-19, group_code: C, group_name: Group C, bx_validation_group: BX3, is_included: true, is_named_10: false}
+      - input: ref('budget_exchange_rates')
+        rows:
+          - {fy: 2018-19, bx_validation_group: BX2, control_budget: RDEL, rate: 0.01}
+          - {fy: 2018-19, bx_validation_group: BX3, control_budget: CDEL, rate: 0.04}
+    expect:
+      rows:
+        - {group_code: A, plan_check: within, plan_gbp: 1000, outturn_gbp: 950, underspend_gbp: 50, positive_plan_gbp: 1000, underspend_share: 0.05, carry_forward_taken_gbp: 30, carry_forward_in_gbp: 10, net_carry_forward_gbp: 20, underspend_before_carry_forward_gbp: 80, carry_forward_limit_gbp: 10, limit_used_share: 2}
+        - {group_code: B, plan_check: outside, plan_gbp: 795, outturn_gbp: 700, underspend_gbp: null, positive_plan_gbp: null, underspend_share: null, carry_forward_taken_gbp: null, carry_forward_in_gbp: null, net_carry_forward_gbp: null, underspend_before_carry_forward_gbp: null, carry_forward_limit_gbp: null, limit_used_share: null}
+        - {group_code: C, plan_check: not_checked, plan_gbp: 0, outturn_gbp: 3, underspend_gbp: -3, positive_plan_gbp: null, underspend_share: null, carry_forward_taken_gbp: 0, carry_forward_in_gbp: 0, net_carry_forward_gbp: 0, underspend_before_carry_forward_gbp: -3, carry_forward_limit_gbp: null, limit_used_share: null}
+
   - name: march_index_null_rules_and_k02_to_k06
     model: mart_phasing
     description: >

@@ -124,8 +124,19 @@ Measured, from HM Treasury's [OSCAR annual release November 2026](https://www.go
 ## Reference source: Supplementary Estimates (HM Treasury)
 
 - **What it is (measured, 27/12/2026, via the GOV.UK Search and Content APIs):** each February HM Treasury publishes the year's Supplementary Estimates, the last change Parliament votes to each department's budget before year end ([Supplementary Estimates 2021-22](https://www.gov.uk/government/publications/supplementary-estimates-2021-22), for example). It's the point at which a department must declare any Budget Exchange carry-forward.
-- **What I use:** only the publication date (`first_published_at`) for each plan year, 2016-17 to 2021-22, in the `supplementary_estimates` seed: 09/02/2017, 07/02/2018, 11/02/2019, 12/02/2020, 22/02/2021 and 22/02/2022. K09 takes the plan as at that date. None of the documents' figures are used.
+- **What I use:** the publication date (`first_published_at`) for each plan year, 2016-17 to 2021-22, in the `supplementary_estimates` seed: 09/02/2017, 07/02/2018, 11/02/2019, 12/02/2020, 22/02/2021 and 22/02/2022. K09 takes the plan as at that date.
+- **And, as K09's benchmark ([ADR 0023](../decisions/0023-budget-outturn-benchmark-and-carry-forward.md)):** each named department's final limits, in the `estimates_limits` seed with the table and page or sheet row of every figure. The files are listed with their sizes and SHA-256 in `sources/supplementary_estimates.csv` and kept in `data/landing/` (not committed):
+  - 2016-17 to 2018-19: the Supplementary Estimates PDF, Table 3 (Resource DEL) and Table 5 (Capital DEL), Revised Total column, £'000. These are RDEL **including** depreciation.
+  - 2019-20: the summary tables workbook, sheets T3 and T5, same columns.
+  - 2020-21 and 2021-22: the departmental budget tables workbook, sheets RDEL including depreciation, RDEL excluding depreciation and CDEL, £ billion. (The 2020-21 summary tables workbook was downloaded too but isn't used.)
+  - Estimates name individual Supply Estimates, so a figure is for the department's Estimate, not always its whole OSCAR group (Table 3's footnote says the Treasury may group departments for DEL control). For the named 10 the two match within tolerance in 131 of 140 comparisons.
 - **What the data shows:** OSCAR I's carry-forward (`TYPE_BUDEX`) plan records are dated in mid to late January, before each publication date, and the December return (R8) is the last return submitted before them. That makes R8 the `r_SE` return ([ADR 0021](../decisions/0021-r-se-and-supplementary-estimates-dates.md)).
+
+## Reference source: Consolidated Budgeting Guidance (HM Treasury)
+
+- **What it is:** HM Treasury's annual rules for departmental budgets. Chapter 2 (2016-17 to 2019-20) or chapter 1 (2020-21, 2021-22) sets the Budget Exchange carry-forward rules. The six PDFs are listed with their sizes and SHA-256 in `sources/budgeting_guidance.csv`.
+- **What I use:** the Budget Exchange limits table in each year (Table 2.A: 2016-17 p34, 2017-18 p34, 2018-19 p37, 2019-20 p36; Table 1.B: 2020-21 p21, 2021-22 p21), in the `budget_exchange_rates` seed. The rates are the same every year: 0.75% of RDEL and 1.5% of CDEL over £14bn of total DEL, 1% and 2% from £2bn to £14bn, 2% and 4% under £2bn.
+- **Rules that shape K13 (measured in the 2016-17 text, unchanged later):** the limit is "a percentage of Resource DEL and Capital DEL in the year"; approval up to it is automatic, and HM Treasury can agree more (§2.6); any carry-forward brought in from the previous year is netted off what can be carried into the next (§2.9); the surrender goes through the Supplementary Estimate and the drawdown comes at the next Main Estimate (§2.12).
 
 ## Context sources
 

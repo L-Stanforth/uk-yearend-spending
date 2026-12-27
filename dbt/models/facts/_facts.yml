@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: fct_budget_annual
+    description: >
+      Annual snapshot fact (doc 04): OSCAR I plans as at Supplementary Estimates and R13 outturn per
+      departmental group, control total and plan year, 2016-17 to 2021-22, from the selected extract
+      (ADR 0010). RESOURCE rows make RDEL and CAPITAL rows CDEL; DEL rows coded neither are left out
+      (ADR 0015). Additive across groups and record types; never add plan and outturn.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || control_budget || '|' || budget_version || '|' || record_type || '|' || is_depreciation_ringfence"
+    columns:
+      - name: group_code
+        description: The departmental group, after budget_group_map moves FCO's plans into FCDO.
+        data_tests: [not_null]
+      - name: fy
+        data_tests: [not_null]
+      - name: control_budget
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["RDEL", "CDEL"]
+      - name: budget_version
+        description: plan (OSCAR I Plans) or outturn (R13).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["plan", "outturn"]
+      - name: record_type
+        description: >
+          outturn; carry_forward_in (TYPE_BUDEX plan records dated before 1 April, last year's
+          surrender drawn down); carry_forward_taken (TYPE_BUDEX dated in the year, this year's
+          surrender, negative); budget (every other plan record).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["outturn", "carry_forward_in", "carry_forward_taken", "budget"]
+      - name: is_depreciation_ringfence
+        description: The row is in the RINGFENCED economic ringfence (depreciation and impairments), which K09 leaves out.
+      - name: data_source
+        description: oscar1. A cited plans seed would be a second source (doc 04), not built.
+      - name: amount_gbp
+        description: Pounds.
+        config: {meta: {kpi: [K09, K10]}}

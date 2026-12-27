@@ -33,6 +33,7 @@ SELECT
     oscar.control_budget_l1,
     oscar.control_budget,
     oscar.economic_budget_code,
+    oscar.economic_ringfence_code,
     oscar.account_code,
     oscar.economic_category_code,
     oscar.pesa_economic_group_code,
