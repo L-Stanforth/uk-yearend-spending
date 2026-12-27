@@ -153,6 +153,21 @@ arrears AS (
     GROUP BY
         group_code,
         fy
+),
+
+-- K18 compares two returns of the forecast mart: R13's months 1 to 12 against the December
+-- forecast (r_SE), each under its null rules. Only returns, never the annual outturn files (V7).
+late_spend_up AS (
+    SELECT
+        group_code,
+        fy,
+        control_budget,
+        forecast_gbp AS forecast_at_r_se_gbp,
+        actual_gbp AS final_forecast_gbp
+    FROM {{ ref('mart_forecast_accuracy') }}
+    WHERE is_r_se
+        AND forecast_gbp > 0
+        AND actual_gbp IS NOT NULL
 )
 
 SELECT
@@ -162,7 +177,7 @@ SELECT
     indices.cost_type,
     included.is_included,
     included.is_named_10,
-    indices.fy IN ('2020-21', '2021-22') AS is_covid_regime,
+    {{ is_covid_regime('indices.fy') }} AS is_covid_regime,
     arrears.is_arrears,
     {% for month in month_columns %}
         indices.{{ month }}_gbp,
@@ -207,7 +222,11 @@ SELECT
     CASE
         WHEN indices.apr_to_mar_gbp + indices.period_0_gbp > 0
             THEN indices.period_0_gbp / (indices.apr_to_mar_gbp + indices.period_0_gbp)
-    END AS period_0_share
+    END AS period_0_share,
+    -- K18 on the all rows: (F(final) - F(r_SE)) / F(r_SE), null when F(r_SE) <= 0
+    late.forecast_at_r_se_gbp,
+    late.final_forecast_gbp - late.forecast_at_r_se_gbp AS late_spend_up_gbp,
+    (late.final_forecast_gbp - late.forecast_at_r_se_gbp) / late.forecast_at_r_se_gbp AS late_spend_up_share
 FROM march_indices AS indices
 LEFT JOIN {{ ref('included_groups') }} AS included
     ON indices.fy = included.fy
@@ -215,4 +234,9 @@ LEFT JOIN {{ ref('included_groups') }} AS included
 LEFT JOIN arrears
     ON indices.fy = arrears.fy
     AND indices.group_code = arrears.group_code
+LEFT JOIN late_spend_up AS late
+    ON indices.group_code = late.group_code
+    AND indices.fy = late.fy
+    AND indices.control_budget = late.control_budget
+    AND indices.cost_type = 'all'
 WINDOW group_year AS (PARTITION BY indices.group_code, indices.fy, indices.control_budget)

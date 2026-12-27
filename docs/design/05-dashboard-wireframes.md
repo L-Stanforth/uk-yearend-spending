@@ -204,6 +204,18 @@ Pages 2 and 6 are built in `site/` (Legacy Evidence, [ADR 0018](../decisions/001
 - Year labels on the heatmap and pay chart are shortened (`19-20`) so every year fits.
 - Status icons on page 6 are emoji with a text label, so they don't use the status palette yet. The accessibility checks below are still Phase 3 work.
 
+## As built in stage 2 (chunk 6)
+
+Pages 1, 3 and 4 are built from the stage 2 marts. Where the build differs from the sketches above:
+
+- **Year filters open on the latest year** with data (2025-26 on pages 1, 2 and 4; 2021-22 on page 3), taken from the data rather than written in.
+- **Page 1 has no department filter.** It pools the 10 named departments; the other pages break them down. Pooled ratios (K03, K11 %) are the sum of the parts over the sum of the bases, counted only where each department's ratio is defined, as the MetricFlow metrics pool them ([ADR 0020](../decisions/0020-metricflow-metrics-and-parity-check.md)). The underspend tile shows the latest plan year whatever the filter says. K21 is a "stage 3" note.
+- **Page 3's bridge is a contribution waterfall,** not plan → variances → outturn. The named 10's final plans are about £230bn and their underspends about £1bn, so a zero-based plan-to-outturn bridge would show nothing but two tall bars. Instead each department's underspend stacks onto the last, ending at the named-10 total; the plan and outturn totals are in the answer sentence. Evidence has no waterfall component, so it's an ECharts stacked bar with a transparent base, and the step arithmetic is done in SQL.
+- **Page 3's carry-forward meter list is ranked bars of K13** (net carry-forward over the limit), with the limit as a line at 100%; the £ figures are in the table.
+- **Page 4's forecast path is two charts.** K14 (controllable spend) is drawn against the final return, the basis K15 grades. K17 (final plan less the control-total forecast) is drawn against the K12 limit. The plan includes items like depreciation that controllable spend leaves out, so one chart with the plan as a reference line would mix two bases.
+- **Page 4's scatter uses colour, not shape, for the carry-forward position** (above the limit, at or below, no comparison: three categories). Evidence's scatter can't vary the marker shape by series. The selected department's years are small dark points with the selected year labelled; r and n are in the caption. Page 4 also shows the wording rule result ([ADR 0025](../decisions/0025-late-spend-up-revisions-and-wording-rule.md)).
+- `mart_wording_rule` always returns its two variant rows (worded "insufficient data" when there are no department-years), because Evidence can't read back an empty table.
+
 ## Evidence and the semantic layer: who builds what
 
 | | Evidence (public site) | MetricFlow semantic layer (in the dbt project) |

@@ -150,9 +150,9 @@ gate AS (
         indices.fy,
         indices.pay_march_index,
         indices.non_pay_march_index,
+        COALESCE(arrears.is_arrears, FALSE) AS is_arrears,
         CASE
-            -- ADR 0006 section 6, as is_covid_regime on mart_phasing
-            WHEN indices.fy IN ('2020-21', '2021-22') THEN 'COVID regime'
+            WHEN {{ is_covid_regime('indices.fy') }} THEN 'COVID regime'
             WHEN arrears.is_arrears THEN 'arrears'
             WHEN NOT indices.has_first_reported_march THEN 'no first-reported March'
             WHEN indices.pay_march_index IS NULL THEN 'pay index null'
@@ -179,6 +179,7 @@ SELECT
     department_years.rdel_run_rate_gbp,
     gate.pay_march_index,
     gate.non_pay_march_index,
+    gate.is_arrears,
     gate.gate_exclusion_reason,
     gate.gate_exclusion_reason IS NULL AS is_in_gate
 FROM department_years

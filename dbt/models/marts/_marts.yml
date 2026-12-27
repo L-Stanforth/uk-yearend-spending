@@ -128,6 +128,60 @@ models:
       - name: period_0_share
         description: Period 0 / (Σ S(1–12) + Period 0). Null when the denominator is <= 0 or a month is missing.
         config: {meta: {kpi: K37}}
+      - name: forecast_at_r_se_gbp
+        description: F(r_SE), the December return's controllable full-year forecast (mart_forecast_accuracy), on all rows where K18 is defined.
+        config: {meta: {kpi: K18}}
+      - name: late_spend_up_gbp
+        description: F(final) - F(r_SE), with F(final) the R13 months 1 to 12.
+        config: {meta: {kpi: K18}}
+      - name: late_spend_up_share
+        description: K18, (F(final) - F(r_SE)) / F(r_SE). Null on pay and non-pay rows and when F(r_SE) is null or <= 0.
+        config: {meta: {kpi: K18}}
+
+  - name: mart_revisions
+    description: >
+      K29 (doc 03 Q3) per departmental group, FY, control budget and month: final-return (R13)
+      controllable spend less the month's first-reported value, over |final|. The first report is
+      the earliest return whose months of outturn include the month. Null when that return is
+      nulled or the department-year is in arrears. Its own mart until mart_data_quality is built.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || control_budget || '|' || fiscal_month"
+    columns:
+      - name: first_reported_return_no
+        description: The earliest return holding the month as an actual (release calendar).
+      - name: first_reported_gbp
+        config: {meta: {kpi: K29}}
+      - name: final_gbp
+        config: {meta: {kpi: K29}}
+      - name: revision_gbp
+        description: final_gbp - first_reported_gbp.
+        config: {meta: {kpi: K29}}
+      - name: revision_share
+        description: revision_gbp / |final_gbp|; null when final is zero.
+        config: {meta: {kpi: K29}}
+
+  - name: mart_wording_rule
+    description: >
+      The K36 wording rule (ADR 0006 section 4), one row per variant: headline (plan years 2016-17
+      to 2019-20, gate department-years) and with_covid_years (adds 2020-21 and 2021-22 where they
+      pass the gate's other checks). The excess on each side of the carry-forward limit is pooled as
+      the spike test pools it. "behaviour" needs at least 8 department-years on each side and a gap
+      of at least 0.10. Run once in stage 2 (ADR 0025).
+    data_tests:
+      - unique:
+          column_name: variant
+    columns:
+      - name: above_count
+        description: Department-years with K17 at r_SE above K12.
+      - name: at_or_below_count
+        description: Department-years with K17 at r_SE at or below K12.
+      - name: excess_gap
+        description: above_excess - below_excess, in index points.
+        config: {meta: {kpi: K36}}
+      - name: wording
+        description: behaviour, not linked to the carry-forward position, or insufficient data.
+        config: {meta: {kpi: K36}}
 
   - name: mart_spike_test
     description: >
@@ -191,6 +245,152 @@ models:
       - name: is_insufficient_data
         description: Mixed with fewer than 8 valid departments, reported as insufficient data. 'all' row only.
         config: {meta: {kpi: K36}}
+
+  - name: mart_budget_benchmark
+    description: >
+      K09's benchmark (ADR 0023): for the named 10, the OSCAR plan as at Supplementary Estimates
+      against each limit HM Treasury published in that year's Supplementary Estimates
+      (estimates_limits), within ±1% or £50m as K24 uses. 2016-17 to 2019-20 publish RDEL including
+      depreciation; 2020-21 and 2021-22 also excluding it, so a control total is checked on every
+      measure published for it.
+    data_tests:
+      - unique:
+          column_name: "fy || '|' || group_code || '|' || measure"
+    columns:
+      - name: measure
+        description: rdel_total (including depreciation), rdel_excluding_depreciation or cdel.
+      - name: published_gbp
+        description: The published limit, pounds.
+      - name: oscar_gbp
+        description: The OSCAR plan on the same measure from fct_budget_annual; zero if none.
+      - name: tolerance_gbp
+        description: The larger of £50m and 1% of |published_gbp|.
+      - name: is_within_tolerance
+        description: "|oscar_gbp - published_gbp| <= tolerance_gbp. assert_k09_within_estimates_tolerance lists every miss, severity warn."
+
+  - name: mart_budget_outturn
+    description: >
+      Budget against outturn (doc 03 Q2): K09 to K13 per departmental group, control total (RDEL
+      excluding depreciation, CDEL) and plan year, 2016-17 to 2021-22. Ratios keep their numerator
+      and denominator and are null where the plan isn't positive. Where K09 missed the published
+      limits (plan_check = outside) K11 to K13 are null (ADR 0023).
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || control_budget"
+    columns:
+      - name: plan_check
+        description: within or outside the Supplementary Estimates benchmark, or not_checked (groups outside the named 10).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["within", "outside", "not_checked"]
+      - name: plan_gbp
+        description: Final plan as at Supplementary Estimates, after the carry-forward taken.
+        config: {meta: {kpi: K09}}
+      - name: outturn_gbp
+        description: R13 outturn from the same extract.
+        config: {meta: {kpi: K10}}
+      - name: underspend_gbp
+        description: plan_gbp - outturn_gbp; positive = underspend. Null when plan_check is outside.
+        config: {meta: {kpi: K11}}
+      - name: positive_plan_gbp
+        description: plan_gbp where underspend_share is defined; K11's denominator.
+        config: {meta: {kpi: K11}}
+      - name: underspend_share
+        description: underspend_gbp / plan_gbp, where the plan is positive and plan_check isn't outside.
+        config: {meta: {kpi: K11}}
+      - name: carry_forward_taken_gbp
+        description: This year's surrender for next year (in-year TYPE_BUDEX, sign flipped). Null when plan_check is outside.
+        config: {meta: {kpi: K13}}
+      - name: carry_forward_in_gbp
+        description: Last year's surrender drawn down this year (TYPE_BUDEX dated before 1 April).
+      - name: net_carry_forward_gbp
+        description: >
+          carry_forward_taken_gbp - carry_forward_in_gbp, doc 03's BX (−Σ TYPE_BUDEX): what the
+          Budget Exchange limit caps under the netting rule (Consolidated Budgeting Guidance §2.9).
+        config: {meta: {kpi: K13}}
+      - name: underspend_before_carry_forward_gbp
+        description: underspend_gbp + carry_forward_taken_gbp, what was left unspent before the surrender.
+        config: {meta: {kpi: K13}}
+      - name: carry_forward_rate
+        description: The Budget Exchange rate for the group's BX group and control total (budget_exchange_rates).
+      - name: carry_forward_limit_gbp
+        description: carry_forward_rate × plan_gbp where the plan is positive and plan_check isn't outside.
+        config: {meta: {kpi: K12}}
+      - name: limit_used_share
+        description: >
+          net_carry_forward_gbp / carry_forward_limit_gbp. Above 1 is a carry-forward HM Treasury
+          agreed beyond the automatic limit (§2.6); below 0, more drawn down than surrendered.
+        config: {meta: {kpi: K13}}
+
+  - name: mart_forecast_accuracy
+    description: >
+      Forecast accuracy (doc 03 Q3): K14, K15 and K17 per departmental group, control budget, FY and
+      forecast return R0 to R12, with the null flags. K15 is measured only where the final return's
+      months 1 to 12 (A) are at least £100m (ADR 0024). K17 sits on the budget group's row (FCO's
+      forecasts join FCDO's) in plan years whose plan passed its benchmark (ADR 0023).
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || control_budget || '|' || return_no"
+    columns:
+      - name: horizon_months
+        description: 12 minus the return's months of outturn (release calendar). An R12 in arrears keeps horizon 0.
+      - name: is_r_se
+        description: The December return R8, the last before Supplementary Estimates (ADR 0021).
+      - name: is_null_return
+        description: The missing-return rule nulls the group's return (int_oscar_return_dept).
+      - name: is_implausible
+        description: The implausible-return rule nulls this return and control budget (ADR 0022).
+      - name: forecast_gbp
+        description: Controllable spend over months 1 to 12 in this return; null when either rule applies.
+        config: {meta: {kpi: K14}}
+      - name: actual_gbp
+        description: A, controllable spend over the final return's (R13) months 1 to 12.
+        config: {meta: {kpi: K15}}
+      - name: error_gbp
+        description: forecast_gbp - actual_gbp.
+      - name: is_error_measured
+        description: The forecast is not null and A is at least £100m.
+      - name: error_share
+        description: (forecast_gbp - actual_gbp) / actual_gbp where measured. Negative = under-forecast.
+        config: {meta: {kpi: K15}}
+      - name: abs_error_share
+        description: "|error_share|."
+        config: {meta: {kpi: K15}}
+      - name: plan_gbp
+        description: K09 from mart_budget_outturn, unless its plan_check is outside.
+      - name: control_total_forecast_gbp
+        description: >
+          The budget group's forecast on the control-total definition (resource or capital rows outside
+          the depreciation ringfence, non-cash included), months 1 to 12. Null when a member group that
+          filed forecasts that year has a null return.
+      - name: forecast_underspend_gbp
+        description: plan_gbp - control_total_forecast_gbp; positive = an underspend expected at this return.
+        config: {meta: {kpi: K17}}
+
+  - name: mart_forecast_funnel
+    description: >
+      K16 (doc 03 Q3): bias (mean of K15) and MAPE (mean of |K15|) by horizon over every measured
+      department-year of an included group, per group and pooled (all included groups, the named 10),
+      by control budget. Display only: K16 is a mean of ratios, so pool again from the sums, not from
+      the means.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || control_budget || '|' || horizon_months"
+    columns:
+      - name: pool
+        description: group, all_included or named_10.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["group", "all_included", "named_10"]
+      - name: department_years
+        description: n, the measured department-years at this horizon.
+        config: {meta: {kpi: K16}}
+      - name: bias
+        config: {meta: {kpi: K16}}
+      - name: mape
+        config: {meta: {kpi: K16}}
 
   - name: mart_reconciliation
     description: >
@@ -291,6 +491,326 @@ models:
         description: From pay_accounts_check. Set for DfE and DfT 2018-19, which the test skips.
 
 unit_tests:
+  - name: late_spend_up_k18_on_the_all_row
+    model: mart_phasing
+    description: >
+      L1's December forecast (r_SE) is 400m and R13 holds 500m, so K18 is 100m / 400m = 0.25 on its
+      all row and null on the non-pay row; its R7 row isn't r_SE and is ignored. L2's December
+      forecast is null (a null or implausible return) and L3's is zero, so their K18 is null.
+    given:
+      - input: ref('mart_forecast_accuracy')
+        rows:
+          - {group_code: L1, fy: 2019-20, control_budget: RDEL, is_r_se: true, forecast_gbp: 400000000, actual_gbp: 500000000}
+          - {group_code: L1, fy: 2019-20, control_budget: RDEL, is_r_se: false, forecast_gbp: 1000000, actual_gbp: 500000000}
+          - {group_code: L2, fy: 2019-20, control_budget: RDEL, is_r_se: true, forecast_gbp: null, actual_gbp: 500000000}
+          - {group_code: L3, fy: 2019-20, control_budget: RDEL, is_r_se: true, forecast_gbp: 0, actual_gbp: 500000000}
+      - input: ref('int_oscar_month_outturn')
+        format: sql
+        rows: |
+          SELECT
+              slice.group_code,
+              '2019-20' AS fy,
+              'RDEL' AS control_budget,
+              'non-pay' AS cost_type,
+              calendar_month.fiscal_month,
+              9000000 AS amount_final_gbp,
+              9000000 AS amount_first_reported_gbp
+          FROM (VALUES ('L1'), ('L2'), ('L3')) AS slice (group_code)
+          CROSS JOIN range(1, 13) AS calendar_month (fiscal_month)
+      - input: ref('included_groups')
+        rows: []
+      - input: ref('int_oscar_return_dept')
+        rows: []
+    expect:
+      rows:
+        - {group_code: L1, cost_type: all, forecast_at_r_se_gbp: 400000000, late_spend_up_gbp: 100000000, late_spend_up_share: 0.25}
+        - {group_code: L1, cost_type: non-pay, forecast_at_r_se_gbp: null, late_spend_up_gbp: null, late_spend_up_share: null}
+        - {group_code: L2, cost_type: all, forecast_at_r_se_gbp: null, late_spend_up_gbp: null, late_spend_up_share: null}
+        - {group_code: L2, cost_type: non-pay, forecast_at_r_se_gbp: null, late_spend_up_gbp: null, late_spend_up_share: null}
+        - {group_code: L3, cost_type: all, forecast_at_r_se_gbp: null, late_spend_up_gbp: null, late_spend_up_share: null}
+        - {group_code: L3, cost_type: non-pay, forecast_at_r_se_gbp: null, late_spend_up_gbp: null, late_spend_up_share: null}
+
+  - name: revisions_k29_from_the_first_return_holding_the_month
+    model: mart_revisions
+    description: >
+      The calendar puts April's first actual in R1 and May's in R2. G's April moves from 100m to
+      80m (-0.25) and May from 50m to 40m (-0.25); its non-cash N1 stays out. A is in arrears, so
+      neither month has a first-reported value. N's R1 is a null return, so April is null but May
+      (30m to 24m) isn't. Z's final April is zero, so K29 is null, and May has no rows anywhere,
+      so it is zero both times.
+    given:
+      - input: ref('int_oscar_status_resolved')
+        rows:
+          - {group_code: G, fy: 2018-19, return_no: 1, control_budget: RDEL, version_kind: return, fiscal_month: 1, account_code: A1, amount_gbp: 100000000}
+          - {group_code: G, fy: 2018-19, return_no: 2, control_budget: RDEL, version_kind: return, fiscal_month: 2, account_code: A1, amount_gbp: 50000000}
+          - {group_code: G, fy: 2018-19, return_no: 2, control_budget: RDEL, version_kind: return, fiscal_month: 2, account_code: N1, amount_gbp: 10000000}
+          - {group_code: G, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 1, account_code: A1, amount_gbp: 80000000}
+          - {group_code: G, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 2, account_code: A1, amount_gbp: 40000000}
+          - {group_code: A, fy: 2018-19, return_no: 1, control_budget: RDEL, version_kind: return, fiscal_month: 1, account_code: A1, amount_gbp: 100000000}
+          - {group_code: A, fy: 2018-19, return_no: 2, control_budget: RDEL, version_kind: return, fiscal_month: 2, account_code: A1, amount_gbp: 100000000}
+          - {group_code: A, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 1, account_code: A1, amount_gbp: 90000000}
+          - {group_code: A, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 2, account_code: A1, amount_gbp: 90000000}
+          - {group_code: N, fy: 2018-19, return_no: 1, control_budget: RDEL, version_kind: return, fiscal_month: 1, account_code: A1, amount_gbp: 100000000}
+          - {group_code: N, fy: 2018-19, return_no: 2, control_budget: RDEL, version_kind: return, fiscal_month: 2, account_code: A1, amount_gbp: 30000000}
+          - {group_code: N, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 1, account_code: A1, amount_gbp: 60000000}
+          - {group_code: N, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 2, account_code: A1, amount_gbp: 24000000}
+          - {group_code: Z, fy: 2018-19, return_no: 1, control_budget: RDEL, version_kind: return, fiscal_month: 1, account_code: A1, amount_gbp: 5000000}
+      - input: ref('account_flags')
+        rows:
+          - {account_code: A1, is_non_cash: false, is_provision_utilisation: false}
+          - {account_code: N1, is_non_cash: true, is_provision_utilisation: false}
+      - input: ref('release_calendar')
+        rows:
+          - {fy: 2018-19, return_no: 1, months_outturn: 1}
+          - {fy: 2018-19, return_no: 2, months_outturn: 2}
+          - {fy: 2018-19, return_no: 13, months_outturn: 12}
+      - input: ref('int_oscar_return_dept')
+        rows:
+          - {group_code: G, fy: 2018-19, return_no: 1, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: G, fy: 2018-19, return_no: 2, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: G, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: A, fy: 2018-19, return_no: 1, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: A, fy: 2018-19, return_no: 2, is_null_return: false, is_missing: false, is_arrears: true}
+          - {group_code: A, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: N, fy: 2018-19, return_no: 1, is_null_return: true, is_missing: false, is_arrears: false}
+          - {group_code: N, fy: 2018-19, return_no: 2, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: N, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: Z, fy: 2018-19, return_no: 1, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: Z, fy: 2018-19, return_no: 2, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: Z, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+      - input: ref('included_groups')
+        rows: []
+    expect:
+      rows:
+        - {group_code: G, fiscal_month: 1, first_reported_return_no: 1, first_reported_gbp: 100000000, final_gbp: 80000000, revision_share: -0.25}
+        - {group_code: G, fiscal_month: 2, first_reported_return_no: 2, first_reported_gbp: 50000000, final_gbp: 40000000, revision_share: -0.25}
+        - {group_code: A, fiscal_month: 1, first_reported_return_no: 1, first_reported_gbp: null, final_gbp: 90000000, revision_share: null}
+        - {group_code: A, fiscal_month: 2, first_reported_return_no: 2, first_reported_gbp: null, final_gbp: 90000000, revision_share: null}
+        - {group_code: N, fiscal_month: 1, first_reported_return_no: 1, first_reported_gbp: null, final_gbp: 60000000, revision_share: null}
+        - {group_code: N, fiscal_month: 2, first_reported_return_no: 2, first_reported_gbp: 30000000, final_gbp: 24000000, revision_share: -0.25}
+        - {group_code: Z, fiscal_month: 1, first_reported_return_no: 1, first_reported_gbp: 5000000, final_gbp: 0, revision_share: null}
+        - {group_code: Z, fiscal_month: 2, first_reported_return_no: 2, first_reported_gbp: 0, final_gbp: 0, revision_share: null}
+
+  - name: wording_rule_keeps_a_row_per_variant_with_no_data
+    model: mart_wording_rule
+    description: >
+      With no department-years, each variant still has a row, worded insufficient data, so the
+      site reads two rows rather than an empty table.
+    given:
+      - input: ref('int_wording_rule_department_year')
+        rows: []
+    expect:
+      rows:
+        - {variant: headline, above_count: 0, at_or_below_count: 0, wording: insufficient data}
+        - {variant: with_covid_years, above_count: 0, at_or_below_count: 0, wording: insufficient data}
+
+  - name: wording_rule_pools_each_side_of_the_limit
+    model: mart_wording_rule
+    description: >
+      Eight gate department-years above the limit have non-pay 30/16 and pay 16/16 (excess 0.875);
+      eight at or below have non-pay 24/16 (0.5). The gap is 0.375 with 8 on each side, so the
+      headline allows "behaviour". X1 is outside the gate and X2 has no K12 comparison, so neither
+      counts. With the COVID years, C1 and C2 (non-pay 64/16) join the lower side, which pools to
+      320/160 = 2, excess 1, so the gap is -0.125. C3 is in arrears and C4 has a null index, so
+      neither joins. Y1 is a 2020-21 row marked in the gate: only the COVID variant takes it, on the
+      upper side.
+    given:
+      - input: ref('int_wording_rule_department_year')
+        rows:
+          - {group_code: U0, fy: 2017-18, is_above_limit: true, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 30, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: U1, fy: 2017-18, is_above_limit: true, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 30, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: U2, fy: 2017-18, is_above_limit: true, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 30, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: U3, fy: 2017-18, is_above_limit: true, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 30, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: U4, fy: 2017-18, is_above_limit: true, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 30, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: U5, fy: 2017-18, is_above_limit: true, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 30, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: U6, fy: 2017-18, is_above_limit: true, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 30, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: U7, fy: 2017-18, is_above_limit: true, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 30, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: B0, fy: 2018-19, is_above_limit: false, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 24, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: B1, fy: 2018-19, is_above_limit: false, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 24, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: B2, fy: 2018-19, is_above_limit: false, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 24, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: B3, fy: 2018-19, is_above_limit: false, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 24, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: B4, fy: 2018-19, is_above_limit: false, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 24, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: B5, fy: 2018-19, is_above_limit: false, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 24, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: B6, fy: 2018-19, is_above_limit: false, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 24, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: B7, fy: 2018-19, is_above_limit: false, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 24, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: X1, fy: 2017-18, is_above_limit: true, is_in_gate: false, gate_exclusion_reason: 'arrears', is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 999, non_pay_run_rate_gbp: 1, pay_mar_gbp: 1, pay_run_rate_gbp: 1}
+          - {group_code: X2, fy: 2017-18, is_above_limit: null, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 999, non_pay_run_rate_gbp: 1, pay_mar_gbp: 1, pay_run_rate_gbp: 1}
+          - {group_code: Y1, fy: 2020-21, is_above_limit: true, is_in_gate: true, gate_exclusion_reason: null, is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 30, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: C1, fy: 2020-21, is_above_limit: false, is_in_gate: false, gate_exclusion_reason: 'COVID regime', is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 64, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: C2, fy: 2021-22, is_above_limit: false, is_in_gate: false, gate_exclusion_reason: 'COVID regime', is_arrears: false, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 64, non_pay_run_rate_gbp: 16, pay_mar_gbp: 16, pay_run_rate_gbp: 16}
+          - {group_code: C3, fy: 2020-21, is_above_limit: false, is_in_gate: false, gate_exclusion_reason: 'COVID regime', is_arrears: true, pay_march_index: 1.5, non_pay_march_index: 1.5, non_pay_mar_gbp: 999, non_pay_run_rate_gbp: 1, pay_mar_gbp: 1, pay_run_rate_gbp: 1}
+          - {group_code: C4, fy: 2021-22, is_above_limit: false, is_in_gate: false, gate_exclusion_reason: 'COVID regime', is_arrears: false, pay_march_index: null, non_pay_march_index: null, non_pay_mar_gbp: 999, non_pay_run_rate_gbp: 1, pay_mar_gbp: 1, pay_run_rate_gbp: 1}
+    expect:
+      rows:
+        - {variant: headline, above_count: 8, at_or_below_count: 8, above_excess: 0.875, below_excess: 0.5, excess_gap: 0.375, wording: behaviour}
+        - {variant: with_covid_years, above_count: 9, at_or_below_count: 10, above_excess: 0.875, below_excess: 1.0, excess_gap: -0.125, wording: not linked to the carry-forward position}
+
+  - name: forecast_accuracy_k14_k15_k17
+    model: mart_forecast_accuracy
+    description: >
+      2018-19 RDEL, returns R8 and R12 against R13. G's R8 forecasts 220m against 200m: K15 is 0.1.
+      Its non-cash N1 (5m) stays out of K14 but in the control total; its depreciation D1 stays out
+      of both. F and M join G's budget group: F's 40m adds to G's K17 (plan 300m less 265m at R8),
+      and M, which filed only R13, is left out. S and F are under the £100m floor, so K15 is null.
+      I's R8 is implausible and N's R8 is a null return, so their K14 is null, and N makes its
+      budget group H's K17 null at R8 but not at R12 (100m less 90m). W never filed R13, so its
+      actual is null, not zero.
+    given:
+      - input: ref('int_oscar_status_resolved')
+        rows:
+          - {group_code: G, fy: 2018-19, return_no: 8, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 220000000}
+          - {group_code: G, fy: 2018-19, return_no: 8, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: N1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 5000000}
+          - {group_code: G, fy: 2018-19, return_no: 8, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: D1, economic_budget_code: RESOURCE, economic_ringfence_code: RINGFENCED, amount_gbp: 30000000}
+          - {group_code: G, fy: 2018-19, return_no: 12, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 200000000}
+          - {group_code: G, fy: 2018-19, return_no: 12, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: N1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 5000000}
+          - {group_code: G, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 200000000}
+          - {group_code: F, fy: 2018-19, return_no: 8, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 40000000}
+          - {group_code: F, fy: 2018-19, return_no: 12, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 40000000}
+          - {group_code: F, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 40000000}
+          - {group_code: M, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 10000000}
+          - {group_code: S, fy: 2018-19, return_no: 8, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 60000000}
+          - {group_code: S, fy: 2018-19, return_no: 12, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 50000000}
+          - {group_code: S, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 50000000}
+          - {group_code: I, fy: 2018-19, return_no: 8, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 999000000}
+          - {group_code: I, fy: 2018-19, return_no: 12, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 150000000}
+          - {group_code: I, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 150000000}
+          - {group_code: H, fy: 2018-19, return_no: 8, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 70000000}
+          - {group_code: H, fy: 2018-19, return_no: 12, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 70000000}
+          - {group_code: H, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 70000000}
+          - {group_code: N, fy: 2018-19, return_no: 12, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 20000000}
+          - {group_code: N, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 20000000}
+          - {group_code: W, fy: 2018-19, return_no: 8, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 300000000}
+      - input: ref('account_flags')
+        rows:
+          - {account_code: A1, is_non_cash: false, is_provision_utilisation: false}
+          - {account_code: N1, is_non_cash: true, is_provision_utilisation: false}
+          - {account_code: D1, is_non_cash: true, is_provision_utilisation: false}
+      - input: ref('int_oscar_return_dept')
+        rows:
+          - {group_code: G, fy: 2018-19, return_no: 8, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: G, fy: 2018-19, return_no: 12, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: G, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: F, fy: 2018-19, return_no: 8, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: F, fy: 2018-19, return_no: 12, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: F, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: M, fy: 2018-19, return_no: 8, is_null_return: true, is_missing: false, is_arrears: false}
+          - {group_code: M, fy: 2018-19, return_no: 12, is_null_return: true, is_missing: false, is_arrears: false}
+          - {group_code: M, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: S, fy: 2018-19, return_no: 8, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: S, fy: 2018-19, return_no: 12, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: S, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: I, fy: 2018-19, return_no: 8, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: I, fy: 2018-19, return_no: 12, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: I, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: H, fy: 2018-19, return_no: 8, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: H, fy: 2018-19, return_no: 12, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: H, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: N, fy: 2018-19, return_no: 8, is_null_return: true, is_missing: false, is_arrears: false}
+          - {group_code: N, fy: 2018-19, return_no: 12, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: N, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: W, fy: 2018-19, return_no: 8, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: W, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: true, is_arrears: false}
+      - input: ref('release_calendar')
+        rows:
+          - {fy: 2018-19, return_no: 8, return_label: R8, months_outturn: 8, is_r_se: true}
+          - {fy: 2018-19, return_no: 12, return_label: R12, months_outturn: 12, is_r_se: false}
+          - {fy: 2018-19, return_no: 13, return_label: R13, months_outturn: 12, is_r_se: false}
+      - input: ref('int_oscar_return_implausible')
+        rows:
+          - {group_code: I, fy: 2018-19, return_no: 8, control_budget: RDEL, is_implausible: true}
+      - input: ref('budget_group_map')
+        rows:
+          - {fy: 2018-19, group_code: F, budget_group_code: G}
+          - {fy: 2018-19, group_code: M, budget_group_code: G}
+          - {fy: 2018-19, group_code: N, budget_group_code: H}
+      - input: ref('mart_budget_outturn')
+        rows:
+          - {group_code: G, fy: 2018-19, control_budget: RDEL, plan_gbp: 300000000, plan_check: within}
+          - {group_code: H, fy: 2018-19, control_budget: RDEL, plan_gbp: 100000000, plan_check: not_checked}
+      - input: ref('included_groups')
+        rows:
+          - {fy: 2018-19, group_code: G, is_included: true, is_named_10: true}
+    expect:
+      rows:
+        - {group_code: G, return_no: 8, forecast_gbp: 220000000, actual_gbp: 200000000, is_error_measured: true, error_share: 0.1, control_total_forecast_gbp: 265000000, forecast_underspend_gbp: 35000000}
+        - {group_code: G, return_no: 12, forecast_gbp: 200000000, actual_gbp: 200000000, is_error_measured: true, error_share: 0.0, control_total_forecast_gbp: 245000000, forecast_underspend_gbp: 55000000}
+        - {group_code: F, return_no: 8, forecast_gbp: 40000000, actual_gbp: 40000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
+        - {group_code: F, return_no: 12, forecast_gbp: 40000000, actual_gbp: 40000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
+        - {group_code: M, return_no: 8, forecast_gbp: null, actual_gbp: 10000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
+        - {group_code: M, return_no: 12, forecast_gbp: null, actual_gbp: 10000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
+        - {group_code: S, return_no: 8, forecast_gbp: 60000000, actual_gbp: 50000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
+        - {group_code: S, return_no: 12, forecast_gbp: 50000000, actual_gbp: 50000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
+        - {group_code: I, return_no: 8, forecast_gbp: null, actual_gbp: 150000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
+        - {group_code: I, return_no: 12, forecast_gbp: 150000000, actual_gbp: 150000000, is_error_measured: true, error_share: 0.0, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
+        - {group_code: H, return_no: 8, forecast_gbp: 70000000, actual_gbp: 70000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
+        - {group_code: H, return_no: 12, forecast_gbp: 70000000, actual_gbp: 70000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: 90000000, forecast_underspend_gbp: 10000000}
+        - {group_code: N, return_no: 8, forecast_gbp: null, actual_gbp: 20000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
+        - {group_code: N, return_no: 12, forecast_gbp: 20000000, actual_gbp: 20000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
+        - {group_code: W, return_no: 8, forecast_gbp: 300000000, actual_gbp: null, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
+
+  - name: forecast_funnel_pools_by_horizon
+    model: mart_forecast_funnel
+    description: >
+      A and B are included and A is in the named 10. At horizon 4, A's errors 0.25 and -0.75 and
+      B's 0.5 give A a bias of -0.25 and MAPE 0.5, the named 10 the same, and all included groups
+      a bias of 0 and MAPE 0.5 over 3 department-years. C isn't included and A's null error isn't
+      counted.
+    given:
+      - input: ref('mart_forecast_accuracy')
+        rows:
+          - {group_code: A, is_included: true, is_named_10: true, control_budget: RDEL, horizon_months: 4, error_share: 0.25, abs_error_share: 0.25}
+          - {group_code: A, is_included: true, is_named_10: true, control_budget: RDEL, horizon_months: 4, error_share: -0.75, abs_error_share: 0.75}
+          - {group_code: A, is_included: true, is_named_10: true, control_budget: RDEL, horizon_months: 4, error_share: null, abs_error_share: null}
+          - {group_code: B, is_included: true, is_named_10: false, control_budget: RDEL, horizon_months: 4, error_share: 0.5, abs_error_share: 0.5}
+          - {group_code: C, is_included: false, is_named_10: false, control_budget: RDEL, horizon_months: 4, error_share: 5, abs_error_share: 5}
+    expect:
+      rows:
+        - {group_code: A, pool: group, department_years: 2, bias: -0.25, mape: 0.5}
+        - {group_code: B, pool: group, department_years: 1, bias: 0.5, mape: 0.5}
+        - {group_code: all, pool: all_included, department_years: 3, bias: 0.0, mape: 0.5}
+        - {group_code: named_10, pool: named_10, department_years: 2, bias: -0.25, mape: 0.5}
+
+  - name: budget_outturn_k11_to_k13
+    model: mart_budget_outturn
+    description: >
+      A (BX2, checked within): budget 1,020 plus 10 drawn down less 30 surrendered gives a plan of
+      1,000 against outturn 950, so K11 is 50 (5%), U_pre 80, the limit 1% × 1,000 = 10 and the use
+      of limit the net 20 / 10 = 2. Its depreciation ringfence row stays out. B missed the benchmark,
+      so K11 to K13 are null but plan and outturn stay. C wasn't checked and has a plan of zero, so
+      its ratios and limit are null.
+    given:
+      - input: ref('fct_budget_annual')
+        rows:
+          - {group_code: A, fy: 2018-19, control_budget: RDEL, budget_version: plan, record_type: budget, is_depreciation_ringfence: false, amount_gbp: 1020}
+          - {group_code: A, fy: 2018-19, control_budget: RDEL, budget_version: plan, record_type: carry_forward_in, is_depreciation_ringfence: false, amount_gbp: 10}
+          - {group_code: A, fy: 2018-19, control_budget: RDEL, budget_version: plan, record_type: carry_forward_taken, is_depreciation_ringfence: false, amount_gbp: -30}
+          - {group_code: A, fy: 2018-19, control_budget: RDEL, budget_version: plan, record_type: budget, is_depreciation_ringfence: true, amount_gbp: 500}
+          - {group_code: A, fy: 2018-19, control_budget: RDEL, budget_version: outturn, record_type: outturn, is_depreciation_ringfence: false, amount_gbp: 950}
+          - {group_code: B, fy: 2018-19, control_budget: RDEL, budget_version: plan, record_type: budget, is_depreciation_ringfence: false, amount_gbp: 800}
+          - {group_code: B, fy: 2018-19, control_budget: RDEL, budget_version: plan, record_type: carry_forward_taken, is_depreciation_ringfence: false, amount_gbp: -5}
+          - {group_code: B, fy: 2018-19, control_budget: RDEL, budget_version: outturn, record_type: outturn, is_depreciation_ringfence: false, amount_gbp: 700}
+          - {group_code: C, fy: 2018-19, control_budget: CDEL, budget_version: plan, record_type: budget, is_depreciation_ringfence: false, amount_gbp: 0}
+          - {group_code: C, fy: 2018-19, control_budget: CDEL, budget_version: outturn, record_type: outturn, is_depreciation_ringfence: false, amount_gbp: 3}
+      - input: ref('mart_budget_benchmark')
+        rows:
+          - {group_code: A, fy: 2018-19, control_budget: RDEL, is_within_tolerance: true}
+          - {group_code: B, fy: 2018-19, control_budget: RDEL, is_within_tolerance: true}
+          - {group_code: B, fy: 2018-19, control_budget: RDEL, is_within_tolerance: false}
+      - input: ref('included_groups')
+        rows:
+          - {fy: 2018-19, group_code: A, group_name: Group A, bx_validation_group: BX2, is_included: true, is_named_10: true}
+          - {fy: 2018-19, group_code: B, group_name: Group B, bx_validation_group: BX2, is_included: true, is_named_10: true}
+          - {fy: 2018-19, group_code: C, group_name: Group C, bx_validation_group: BX3, is_included: true, is_named_10: false}
+      - input: ref('budget_exchange_rates')
+        rows:
+          - {fy: 2018-19, bx_validation_group: BX2, control_budget: RDEL, rate: 0.01}
+          - {fy: 2018-19, bx_validation_group: BX3, control_budget: CDEL, rate: 0.04}
+    expect:
+      rows:
+        - {group_code: A, plan_check: within, plan_gbp: 1000, outturn_gbp: 950, underspend_gbp: 50, positive_plan_gbp: 1000, underspend_share: 0.05, carry_forward_taken_gbp: 30, carry_forward_in_gbp: 10, net_carry_forward_gbp: 20, underspend_before_carry_forward_gbp: 80, carry_forward_limit_gbp: 10, limit_used_share: 2}
+        - {group_code: B, plan_check: outside, plan_gbp: 795, outturn_gbp: 700, underspend_gbp: null, positive_plan_gbp: null, underspend_share: null, carry_forward_taken_gbp: null, carry_forward_in_gbp: null, net_carry_forward_gbp: null, underspend_before_carry_forward_gbp: null, carry_forward_limit_gbp: null, limit_used_share: null}
+        - {group_code: C, plan_check: not_checked, plan_gbp: 0, outturn_gbp: 3, underspend_gbp: -3, positive_plan_gbp: null, underspend_share: null, carry_forward_taken_gbp: 0, carry_forward_in_gbp: 0, net_carry_forward_gbp: 0, underspend_before_carry_forward_gbp: -3, carry_forward_limit_gbp: null, limit_used_share: null}
+
   - name: march_index_null_rules_and_k02_to_k06
     model: mart_phasing
     description: >
@@ -301,6 +821,8 @@ unit_tests:
       missing May in the final return, so K02 to K05 are null but K03b isn't. G6 has
       February 32, so the mean is 12 and the median 10.
     given:
+      - input: ref('mart_forecast_accuracy')
+        rows: []
       - input: ref('int_oscar_month_outturn')
         format: sql
         rows: |
@@ -353,6 +875,8 @@ unit_tests:
       the floor is 5% of 100m = 5m and pay sits on it (K31 1.2). P4 pay 4,900,000: above £2m
       but below 5m, null. First-reported values equal the final ones, so K31b follows K31.
     given:
+      - input: ref('mart_forecast_accuracy')
+        rows: []
       - input: ref('int_oscar_month_outturn')
         format: sql
         rows: |
@@ -403,6 +927,8 @@ unit_tests:
       and K33b = 0.75 on the RDEL all row. Q2's pay run rate of 1m is below the £2m floor,
       so its K31, K33 and K33b are null.
     given:
+      - input: ref('mart_forecast_accuracy')
+        rows: []
       - input: ref('int_oscar_month_outturn')
         format: sql
         rows: |
@@ -444,6 +970,8 @@ unit_tests:
       null. R4 is in 2022-23, a year with no Period 0 rows (the in-year files have none), so
       its Period 0 and K37 are null, not zero.
     given:
+      - input: ref('mart_forecast_accuracy')
+        rows: []
       - input: ref('int_oscar_month_outturn')
         format: sql
         rows: |
@@ -494,6 +1022,8 @@ unit_tests:
       non-pay 3,000,000 (4,500,000) passes, so K32 1.5 and K33 0.5, but first-reported non-pay
       1,500,000 (3,000,000) doesn't, so K32b and K33b are null.
     given:
+      - input: ref('mart_forecast_accuracy')
+        rows: []
       - input: ref('int_oscar_month_outturn')
         format: sql
         rows: |

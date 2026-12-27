@@ -64,7 +64,13 @@ def test_site_builds_on_a_release_from_the_fixtures(
             f"npm run {script} failed:\n{result.stdout[-4000:]}\n{result.stderr[-4000:]}"
         )
 
-    for page in ("index.html", "phasing/index.html", "data-and-method/index.html"):
+    for page in (
+        "index.html",
+        "phasing/index.html",
+        "budget-vs-actual/index.html",
+        "forecast-accuracy/index.html",
+        "data-and-method/index.html",
+    ):
         assert (site / "build" / page).is_file(), page
     # Telemetry stays off: the CLI writes this file only when it's on
     assert not [

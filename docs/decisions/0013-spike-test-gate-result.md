@@ -25,7 +25,7 @@ The gate outcome is **Bookkeeping, not robust**. Under ADR 0006, because the out
 - **weighted by money**, the March spike is common to pay and non-pay, so it's mostly year-end accounting;
 - **department by department**, 7 of 10 named departments show a non-pay-specific March excess.
 
-The "behaviour" wording rule (ADR 0006 §4) isn't evaluated yet; until it is, no excess is described as behaviour. Stage 2 goes ahead as planned.
+The "behaviour" wording rule (ADR 0006 §4) isn't evaluated yet; until it is, no excess is described as behaviour. (Evaluated in [ADR 0025](0025-late-spend-up-revisions-and-wording-rule.md): not linked to the carry-forward position.) Stage 2 goes ahead as planned.
 
 ## Why the readings differ
 The pooled excess is a ratio of sums across departments, so it weights by size. DHSC and DfE are 78.5% of the pooled non-pay base and 77.3% of the pay base, so X0_all is in effect their result. They are also the two departments whose pay may exclude NHS trusts and academies, which is why their exclusion was a robustness check. How strongly they dominate the pooled measure wasn't worked out at design time; it's stated here rather than corrected after the fact.

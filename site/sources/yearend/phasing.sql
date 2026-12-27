@@ -29,6 +29,7 @@ SELECT
     non_pay_specific_march_excess,
     non_pay_specific_march_excess_first_reported,
     period_0_share,
+    late_spend_up_share,
     -- Why an index is null, in the order doc 03 applies the rules (pay and non-pay floors before the March sign)
     CASE
         WHEN march_index IS NOT NULL THEN NULL

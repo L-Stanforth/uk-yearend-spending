@@ -34,8 +34,8 @@ DEFAULT_BRONZE_DIR = Path("data/bronze")
 DEFAULT_WAREHOUSE = Path("data/warehouse.duckdb")
 DEFAULT_RELEASE_DIR = Path("data/release")
 DEFAULT_ALLOWLIST = Path("release/allowlist.csv")
-# Named after the November OSCAR release the data comes from
-TAG = re.compile(r"data-\d{4}-\d{2}")
+# Named after the November OSCAR release the data comes from; -r2, -r3, ... rebuilds it (ADR 0026)
+TAG = re.compile(r"data-\d{4}-\d{2}(-r([2-9]|[1-9]\d+))?")
 LAYERS = {"bronze", "warehouse"}
 DECISIONS = {"publish", "rebuild", "never"}
 ALLOWLIST_COLUMNS = ["layer", "name", "decision", "note"]
@@ -226,7 +226,9 @@ def build_release(
 def main(argv: list[str] | None = None) -> None:
     """Command-line entry point: build one tagged data release."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--tag", required=True, help="for example data-2026-11")
+    parser.add_argument(
+        "--tag", required=True, help="for example data-2026-11 or data-2026-11-r2"
+    )
     parser.add_argument("--bronze-dir", type=Path, default=DEFAULT_BRONZE_DIR)
     parser.add_argument("--warehouse", type=Path, default=DEFAULT_WAREHOUSE)
     parser.add_argument("--release-dir", type=Path, default=DEFAULT_RELEASE_DIR)

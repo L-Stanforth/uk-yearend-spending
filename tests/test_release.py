@@ -150,8 +150,30 @@ def test_existing_tag_fails_without_changing_it(paths: dict[str, Path]) -> None:
     assert (existing / "manifest.csv").read_text() == "earlier release\n"
 
 
+def test_revision_tag_builds_beside_the_original(paths: dict[str, Path]) -> None:
+    existing = paths["release_dir"] / TAG
+    existing.mkdir(parents=True)
+    (existing / "manifest.csv").write_text("earlier release\n")
+
+    release = build_release(f"{TAG}-r2", **paths)
+
+    assert release == paths["release_dir"] / f"{TAG}-r2"
+    assert (release / "manifest.csv").is_file()
+    assert (existing / "manifest.csv").read_text() == "earlier release\n"
+
+
 @pytest.mark.parametrize(
-    "tag", ["2026-11", "data-2026-1", "data-2026-11-a", "../data-2026-11", "v1"]
+    "tag",
+    [
+        "2026-11",
+        "data-2026-1",
+        "data-2026-11-a",
+        "data-2026-11-r0",
+        "data-2026-11-r1",
+        "data-2026-11-r02",
+        "../data-2026-11",
+        "v1",
+    ],
 )
 def test_bad_tag_fails(paths: dict[str, Path], tag: str) -> None:
     with pytest.raises(ValueError, match="Tag"):

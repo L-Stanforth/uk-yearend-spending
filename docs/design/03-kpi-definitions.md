@@ -145,46 +145,46 @@ Pay can't be rushed, so pay works as a control: year-end accounting that lifts p
 2. **Non-pay-specific March excess:** at least 8 departments valid and at least 6 pass.
 3. **Mixed:** everything else (fewer than 8 valid departments is reported as "insufficient data").
 
-Reported with: the outcome without DHSC and DfE (their pay may not include NHS trusts and academies), the outcome without DfT 2019-20 (Network Rail's first year in the slice, [ADR 0012](../decisions/0012-non-pay-index-floor.md)), the final-return variant, the sensitivity with utilisation of provisions kept in ([ADR 0009](../decisions/0009-provision-utilisation.md)), the pay-excluding-ESA-P2 sensitivity, and the sensitivity with DEL income rows coded neither resource nor capital taken out of non-pay, as published outturn leaves them out ([ADR 0015](../decisions/0015-reconciliation-rules.md)). **Wording rule:** the finding may call the excess *behaviour* only if, in plan years 2016-17 – 2019-20, department-years with K17 at `r_SE` above K12 show a pooled first-reported excess at least 0.10 higher than those at or below it, with at least 8 department-years in each group. The thresholds are fixed by [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) and don't change after results.
+Reported with: the outcome without DHSC and DfE (their pay may not include NHS trusts and academies), the outcome without DfT 2019-20 (Network Rail's first year in the slice, [ADR 0012](../decisions/0012-non-pay-index-floor.md)), the final-return variant, the sensitivity with utilisation of provisions kept in ([ADR 0009](../decisions/0009-provision-utilisation.md)), the pay-excluding-ESA-P2 sensitivity, and the sensitivity with DEL income rows coded neither resource nor capital taken out of non-pay, as published outturn leaves them out ([ADR 0015](../decisions/0015-reconciliation-rules.md)). **Wording rule:** the finding may call the excess *behaviour* only if, in plan years 2016-17 – 2019-20, department-years with K17 at `r_SE` above K12 show a pooled first-reported excess at least 0.10 higher than those at or below it, with at least 8 department-years in each group. The thresholds are fixed by [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md) and don't change after results. Department-years are the spike test's gate department-years (headline variant); one whose plan missed its benchmark or whose December return is null has no K17-vs-K12 comparison and is left out. The excess on each side is pooled as the spike test pools it ([ADR 0025](../decisions/0025-late-spend-up-revisions-and-wording-rule.md)).
 
 **K37 Period 0 share.** OSCAR I R13 `Period 0` ÷ (Σ R13 months 1–12 + Period 0), RDEL slice. Shows how much year-end adjustment OSCAR I keeps out of March.
 
 ### Q2: Budget vs actual (FY 2016-17 – 2021-22, plus any seeded years)
 
-**K09 Final plan.** OSCAR I Version = `PLANS`, status per section 1, control totals RDEL excl. depreciation and CDEL, as at **Supplementary Estimates** (the latest effective date on or before the Supplementary Estimates date for that year). **Includes** the `TYPE_BUDEX` records, which reduce the plan by the carry-forward taken. For seeded years (if built), the value comes from the cited plans seed.
+**K09 Final plan.** OSCAR I Version = `PLANS`, status per section 1, control totals RDEL excl. depreciation and CDEL, as at **Supplementary Estimates** (the latest effective date on or before the Supplementary Estimates publication date for that year, from the `supplementary_estimates` seed). **Includes** the `TYPE_BUDEX` records, which reduce the plan by the carry-forward taken. For seeded years (if built), the value comes from the cited plans seed. **Benchmark** ([ADR 0023](../decisions/0023-budget-outturn-benchmark-and-carry-forward.md)): for the named 10, every limit HM Treasury published in that year's Supplementary Estimates (`estimates_limits`: RDEL including depreciation every year, RDEL excluding depreciation from 2020-21, CDEL) is compared with the OSCAR plan on the same measure, within ±1% or £50m. A department-year control total that misses gets null K11–K13 and is listed by `assert_k09_within_estimates_tolerance`. FCO's plans join FCDO (`budget_group_map`) because the selected extract records FCO's outturn under FCDO.
 
-**K10 Outturn.** Version = `R13` from the **same OSCAR I extract** as K09: the year's first extract, so plan and outturn share the same department boundaries (V7).
+**K10 Outturn.** Version = `R13` from the **same OSCAR I extract** as K09: the year's selected extract ([ADR 0010](../decisions/0010-oscar-i-vintage-per-year.md)), so plan and outturn share the same department boundaries (V7).
 
-**K11 Underspend.** `U = K09 − K10` (£) and `U% = U / K09`. Positive = underspend. This is the underspend **after** any carry-forward taken, because K09 already includes the `TYPE_BUDEX` reduction.
+**K11 Underspend.** `U = K09 − K10` (£) and `U% = U / K09`. Positive = underspend. This is the underspend **after** any carry-forward taken, because K09 already includes the `TYPE_BUDEX` reduction. `U%` is null where K09 isn't positive.
 
-**K12 Carry-forward limit.** `L = rate × K09`. The rate comes from the department's **HM Treasury Budget Exchange group** (`BX_VALIDATION_GROUP` BX1 / BX2 / BX3) where published. For years without it, a seed of each year's Consolidated Budgeting Guidance band thresholds is used. For 2025-26: BX1 (Total DEL > £14bn) 0.75% RDEL, 1.5% CDEL; BX2 (£2bn–£14bn) 1%, 2%; BX3 (< £2bn) 2%, 4% (V9).
+**K12 Carry-forward limit.** `L = rate × K09`. The rate comes from the department's **HM Treasury Budget Exchange group** (`BX_VALIDATION_GROUP` BX1 / BX2 / BX3) where published. The rates per group and year are in the `budget_exchange_rates` seed, from each year's Consolidated Budgeting Guidance (the same in every plan year). Null where K09 isn't positive. For 2025-26: BX1 (Total DEL > £14bn) 0.75% RDEL, 1.5% CDEL; BX2 (£2bn–£14bn) 1%, 2%; BX3 (< £2bn) 2%, 4% (V9).
 
 **K13 Carry-forward taken vs limit.** Three figures per department-year:
-- **Carry-forward taken** `BX` = −Σ `TYPE_BUDEX` plan amounts (positive = surrendered for next year)
-- **Underspend before carry-forward** `U_pre = U + BX`
-- **Use of limit** `BX / L`
+- **Carry-forward taken** `BX` = −Σ `TYPE_BUDEX` plan amounts, which nets this year's surrender (dated in the year) against last year's drawn down (dated before 1 April). Both parts are kept: `carry_forward_taken_gbp` (surrendered, positive) and `carry_forward_in_gbp`
+- **Underspend before carry-forward** `U_pre = U + surrendered`: what was left unspent before the surrender
+- **Use of limit** `BX / L`, on the net amount, because the guidance nets last year's carry-forward off this year's allowance (Consolidated Budgeting Guidance §2.9)
 
-This shows how much of the allowed carry-forward a department used, and how much underspend it had beyond it.
+This shows how much of the allowed carry-forward a department used, and how much underspend it had beyond it. Use of limit can be above 1: approval up to the limit is automatic and HM Treasury can agree more (§2.6). Below 0 means more was drawn down than surrendered.
 
 ### Q3: Forecast accuracy
 
-**Release calendar (V4).** A seed maps each forecast return (per year and era) to the number of months of outturn it contains, from HM Treasury's guide (the June return holds 2 months of outturn, then one more each month). Arrears department-years are derived from the data (R12 March = R11 March), not seeded. The **horizon** `h(r) = 12 − months of outturn`. `r_SE` is the last return before the Supplementary Estimates deadline. All of it is validated against the data in the build.
+**Release calendar (V4).** A seed maps each forecast return (per year and era) to the number of months of outturn it contains, from HM Treasury's guide (the June return holds 2 months of outturn, then one more each month). Arrears department-years are derived from the data (R12 March = R11 March), not seeded. The **horizon** `h(r) = 12 − months of outturn`. `r_SE` is the last return before the Supplementary Estimates deadline: R8, the December return, in every year ([ADR 0021](../decisions/0021-r-se-and-supplementary-estimates-dates.md)). All of it is validated against the data in the build.
 
-**K14 Forecast full-year spend.** `F(r) = Σ` controllable spend over months 1–12 in return *r*. Null under the missing-return rule.
+**K14 Forecast full-year spend.** `F(r) = Σ` controllable spend over months 1–12 in return *r*. Null under the missing-return rule, and for a forecast return (R0–R11) whose full-year total is more than 10× or under a tenth of both returns it's compared with, with at least £100m among them: a data-entry error, not a forecast ([ADR 0022](../decisions/0022-implausible-forecast-returns.md)).
 
-**K15 Forecast error.** `E(r) = (F(r) − A) / A`, where `A = F(final return)` = Σ final-return months 1–12 (ADR 0003 C3). Negative = under-forecast. Absolute error `|E(r)|`.
+**K15 Forecast error.** `E(r) = (F(r) − A) / A`, where `A = F(final return)` = Σ final-return months 1–12 (ADR 0003 C3). Negative = under-forecast. Absolute error `|E(r)|`. Measured only where `A` is at least **£100m** ([ADR 0024](../decisions/0024-forecast-accuracy-floor-and-budget-group.md)), so small bodies' ratios don't swamp K16.
 
-**K16 Bias and MAPE by horizon.** Across years (and departments, for the overview) at the same horizon: `Bias(h)` = mean of E, `MAPE(h)` = mean of |E|, both over non-null values only. `n` (department-years) is shown with every point.
+**K16 Bias and MAPE by horizon.** Across years (and departments, for the overview) at the same horizon: `Bias(h)` = mean of E, `MAPE(h)` = mean of |E|, both over non-null values only. `n` (department-years) is shown with every point. Included groups only, by control budget; pooled for all included groups and for the named 10.
 
-**K17 Forecast underspend vs plan.** `FU(r) = K09 − F(r)`, on the control-total definition. Plan years only. Compared with K12, it shows whether the expected underspend at `r_SE` was **above the carry-forward limit**, the situation where "spend it or lose it" applies most.
+**K17 Forecast underspend vs plan.** `FU(r) = K09 − F(r)`, on the control-total definition. Plan years only. At the budget group, so FCO's forecasts join FCDO's as its plans do; null where K09 missed its benchmark ([ADR 0024](../decisions/0024-forecast-accuracy-floor-and-budget-group.md)). Compared with K12, it shows whether the expected underspend at `r_SE` was **above the carry-forward limit**, the situation where "spend it or lose it" applies most.
 
-**K18 Late spend-up.** `LS = (F(final) − F(r_SE)) / F(r_SE)`: how much forecast full-year spending rose after the December carry-forward deadline. Positive = the department ended up spending more than it forecast at the deadline.
+**K18 Late spend-up.** `LS = (F(final) − F(r_SE)) / F(r_SE)`: how much forecast full-year spending rose after the December carry-forward deadline. Positive = the department ended up spending more than it forecast at the deadline. `F(final)` is R13's months 1–12 (K15's `A`); null when `F(r_SE)` is null (ADR 0022) or ≤ 0. On `mart_phasing`'s all rows.
 - It needs no Plans, so it covers every forecast year.
 - It compares forecast returns only with each other (never annual outturn), so reorganisation restatements can't create false values (V7: DWP's −£4.4bn artefact).
 - *Caution, stated on the dashboard:* K18 and K03 are **partly linked by construction**. An unforecast March spike raises both. Their association measures whether the March spike was foreseen, not what causes it.
 - With plans (K17): department-years with an expected underspend above the limit at `r_SE` are compared with those below it. The behaviour claim uses K33b for that comparison (K36 wording rule), not K18, because K18 is partly linked to the March index by construction. K18 and K03 by group are shown as context.
 
-**K29 Revision to reported actuals.** For each month: (final-return value − first-reported outturn value) ÷ |final value|. How much "actual" figures move after first being reported. Context for forecast error (MoJ's April moved −68% in 2025-26).
+**K29 Revision to reported actuals.** For each month and control budget: (final-return value − first-reported outturn value) ÷ |final value|, on controllable spend. The first report is the earliest return whose release-calendar months of outturn include the month; null if that return is nulled or the department-year is in arrears ([ADR 0025](../decisions/0025-late-spend-up-revisions-and-wording-rule.md)). How much "actual" figures move after first being reported. Context for forecast error (MoJ's April 2025-26 capital went from £170m in R1 to −£393m in R13).
 
 ### Q4: What gets bought in March (private-sector cash spend)
 
@@ -216,6 +216,7 @@ This shows how much of the allowed carry-forward a department used, and how much
 | — | Status fallback use | OSCAR rows taken from Submitted/Draft because no Confirmed/Locked row existed | Listed, expected rare |
 | K35 | Pay vs accounts | OSCAR group RDEL staff costs (final, annual) ÷ staff costs in the departmental group's annual report and accounts, seeded for 2018-19 and 2023-24 (the bottom line of the group's audited staff costs table; 2023-24 from the annual file, on current boundaries) | ±10%, severity warn. Department-years with a measured expected difference are listed, not tested: DfE (academies outside its accounts) and DfT 2018-19 (Network Rail's pay in AME). DHSC is tested ([ADR 0016](../decisions/0016-pay-vs-accounts-check.md)) |
 | — | Null returns | Department × in-year return combinations nulled by the missing-return rule | Listed |
+| — | Implausible returns | Department × forecast return × control total combinations nulled by the implausible-return rule (13 in the November 2026 data; [ADR 0022](../decisions/0022-implausible-forecast-returns.md)) | Listed |
 | — | Arrears department-years | Department-years whose March wasn't yet actual in R12 (first-reported metrics null) | Listed |
 
 ## 5. Method choices
@@ -224,14 +225,13 @@ Accepted in [ADR 0003](../decisions/0003-kpi-method-choices.md): C2 (mean run ra
 
 ## 6. To verify during the build
 
-- The release calendar: return Rn holds actuals for months 1–n (HM Treasury's period-version workbook, confirmed 21/12/2026). Still to check per year: `r_SE` and department arrears.
+- The release calendar: return Rn holds actuals for months 1–n (HM Treasury's period-version workbook, confirmed 21/12/2026). Department arrears are derived per year; `r_SE` is checked per year against the carry-forward records (ADR 0021).
 - That OSCAR I extracts for 2016-17 – 2018-19 hold a usable R12 (2019-20 holds R0–R13; 2016-17 was seen with R8–R13).
 - Which forecast returns exist each year (OSCAR I from 2016-17; in-year files 2021-22 – 2025-26).
 - A published table of final plans for 2022-23 – 2025-26 (Supplementary Estimates or PESA). If none is reliable, Q2 stays at 2016-17 – 2021-22.
 - How the Supplementary Estimates date is identified in OSCAR I effective dates (K09).
 - The non-cash economic groups ([ADR 0008](../decisions/0008-non-cash-exclusions.md)) in the OSCAR II years. Pay is confirmed as `STAFF COSTS` in 2019-20 (OSCAR I) and 2021-22 (in-year files); check the other years.
 - The K35 breaches: HM Treasury (both years), Cabinet Office 2023-24 and MoJ 2018-19 ([ADR 0016](../decisions/0016-pay-vs-accounts-check.md)).
-- Budget Exchange thresholds by year for years without `BX_VALIDATION_GROUP`.
 - Each department's £25k date basis.
 - The MoD and Scotland 2023-24 and 2025-26 reconciliation gaps (K24). The Home Office gap is explained ([ADR 0015](../decisions/0015-reconciliation-rules.md)).
 

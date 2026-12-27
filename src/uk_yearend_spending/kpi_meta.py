@@ -20,8 +20,7 @@ KPI_ID = re.compile(r"K\d{2}b?")
 # built ID stays here, so remove each one as its column gets tagged.
 NOT_YET_BUILT = frozenset(
     {
-        "K07", "K08", "K09", "K10", "K11", "K12", "K13", "K14", "K15", "K16", "K17",
-        "K18", "K19", "K20", "K21", "K22", "K23", "K25", "K26", "K28", "K29", "K30",
+        "K07", "K08", "K19", "K20", "K21", "K22", "K23", "K25", "K26", "K28", "K30",
     }
 )  # fmt: skip
 

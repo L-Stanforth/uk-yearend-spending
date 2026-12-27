@@ -20,7 +20,25 @@ seeds:
       - name: is_final
         description: R13, the final return of the year.
       - name: is_r_se
-        description: The last return before Supplementary Estimates. Left empty until it's confirmed in chunk 6.
+        description: >
+          R8, the December return: the last return before the Supplementary Estimates cut-off
+          (ADR 0021). assert_r_se_precedes_supplementary_estimates checks it against the data.
+
+  - name: supplementary_estimates
+    description: >
+      The date HM Treasury published each plan year's Supplementary Estimates (GOV.UK Content API,
+      first_published_at, read 27/12/2026). K09 takes the plan as at this date. Plan years only.
+    config:
+      column_types:
+        fy: varchar
+        published_on: date
+        title: varchar
+        url: varchar
+    columns:
+      - name: fy
+        data_tests: [unique, not_null]
+      - name: published_on
+        data_tests: [not_null]
 
   - name: account_flags
     description: >
@@ -173,3 +191,65 @@ seeds:
         description: Why OSCAR and the accounts are expected to differ (DfE's academies; DfT 2018-19's Network Rail in AME), measured, not assumed (ADR 0016). K35's test skips these rows.
       - name: pdf_page
         description: The PDF page the figure was read from; printed_page is the number printed on it.
+
+  - name: estimates_limits
+    description: >
+      K09's benchmark: each named department's final limits as HM Treasury published them in the
+      year's Supplementary Estimates (sources/supplementary_estimates.csv), in pounds. 2016-17 to
+      2018-19 are read from Tables 3 and 5 of the Estimates PDF (Revised Total, £'000); 2019-20 from
+      the summary tables workbook (sheets T3 and T5, £'000); 2020-21 and 2021-22 from the
+      departmental budget tables workbook (£ billion, to six and three decimals). rdel_total
+      includes depreciation; rdel_excluding_depreciation is published for 2020-21 and 2021-22 only.
+    config:
+      column_types:
+        fy: varchar
+        group_code: varchar
+        published_department: varchar
+        measure: varchar
+        limit_gbp: bigint
+        source_table: varchar
+        location: varchar
+        location_number: integer
+    data_tests:
+      - unique:
+          column_name: "fy || '|' || group_code || '|' || measure"
+    columns:
+      - name: measure
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["rdel_total", "rdel_excluding_depreciation", "cdel"]
+
+  - name: budget_exchange_rates
+    description: >
+      K12's Budget Exchange limits as a share of the plan, by Budget Exchange group and control
+      total, from each year's Consolidated Budgeting Guidance (sources/budgeting_guidance.csv). The
+      table names groups by size of total DEL; BX1 is the largest band. The rates didn't change from
+      2016-17 to 2021-22.
+    config:
+      column_types:
+        fy: varchar
+        bx_validation_group: varchar
+        control_budget: varchar
+        rate: decimal(6, 4)
+        size_band: varchar
+        source_table: varchar
+        pdf_page: integer
+    data_tests:
+      - unique:
+          column_name: "fy || '|' || bx_validation_group || '|' || control_budget"
+
+  - name: budget_group_map
+    description: >
+      Groups whose plans the selected OSCAR I extract keeps apart from the group it records their
+      outturn under, so fct_budget_annual moves them across and plan meets outturn. Only FCO into
+      FCDO (DID030), whose R13 already holds FCO's spending.
+    config:
+      column_types:
+        fy: varchar
+        group_code: varchar
+        budget_group_code: varchar
+        reason: varchar
+    data_tests:
+      - unique:
+          column_name: "fy || '|' || group_code"
