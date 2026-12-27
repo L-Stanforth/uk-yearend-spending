@@ -601,8 +601,8 @@ unit_tests:
         rows: []
     expect:
       rows:
-        - {variant: headline, above_count: 0, at_or_below_count: 0, is_behaviour_wording_allowed: false, wording: insufficient data}
-        - {variant: with_covid_years, above_count: 0, at_or_below_count: 0, is_behaviour_wording_allowed: false, wording: insufficient data}
+        - {variant: headline, above_count: 0, at_or_below_count: 0, wording: insufficient data}
+        - {variant: with_covid_years, above_count: 0, at_or_below_count: 0, wording: insufficient data}
 
   - name: wording_rule_pools_each_side_of_the_limit
     model: mart_wording_rule
@@ -642,8 +642,8 @@ unit_tests:
           - {group_code: C4, fy: 2021-22, is_above_limit: false, is_in_gate: false, gate_exclusion_reason: 'COVID regime', is_arrears: false, pay_march_index: null, non_pay_march_index: null, non_pay_mar_gbp: 999, non_pay_run_rate_gbp: 1, pay_mar_gbp: 1, pay_run_rate_gbp: 1}
     expect:
       rows:
-        - {variant: headline, above_count: 8, at_or_below_count: 8, above_excess: 0.875, below_excess: 0.5, excess_gap: 0.375, is_behaviour_wording_allowed: true, wording: behaviour}
-        - {variant: with_covid_years, above_count: 9, at_or_below_count: 10, above_excess: 0.875, below_excess: 1.0, excess_gap: -0.125, is_behaviour_wording_allowed: false, wording: not linked to the carry-forward position}
+        - {variant: headline, above_count: 8, at_or_below_count: 8, above_excess: 0.875, below_excess: 0.5, excess_gap: 0.375, wording: behaviour}
+        - {variant: with_covid_years, above_count: 9, at_or_below_count: 10, above_excess: 0.875, below_excess: 1.0, excess_gap: -0.125, wording: not linked to the carry-forward position}
 
   - name: forecast_accuracy_k14_k15_k17
     model: mart_forecast_accuracy
@@ -653,7 +653,8 @@ unit_tests:
       of both. F and M join G's budget group: F's 40m adds to G's K17 (plan 300m less 265m at R8),
       and M, which filed only R13, is left out. S and F are under the £100m floor, so K15 is null.
       I's R8 is implausible and N's R8 is a null return, so their K14 is null, and N makes its
-      budget group H's K17 null at R8 but not at R12 (100m less 90m).
+      budget group H's K17 null at R8 but not at R12 (100m less 90m). W never filed R13, so its
+      actual is null, not zero.
     given:
       - input: ref('int_oscar_status_resolved')
         rows:
@@ -678,6 +679,7 @@ unit_tests:
           - {group_code: H, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 70000000}
           - {group_code: N, fy: 2018-19, return_no: 12, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 20000000}
           - {group_code: N, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 20000000}
+          - {group_code: W, fy: 2018-19, return_no: 8, control_budget: RDEL, version_kind: return, fiscal_month: 6, account_code: A1, economic_budget_code: RESOURCE, economic_ringfence_code: NON-RINGFENCED, amount_gbp: 300000000}
       - input: ref('account_flags')
         rows:
           - {account_code: A1, is_non_cash: false, is_provision_utilisation: false}
@@ -685,27 +687,29 @@ unit_tests:
           - {account_code: D1, is_non_cash: true, is_provision_utilisation: false}
       - input: ref('int_oscar_return_dept')
         rows:
-          - {group_code: G, fy: 2018-19, return_no: 8, is_null_return: false, is_arrears: false}
-          - {group_code: G, fy: 2018-19, return_no: 12, is_null_return: false, is_arrears: false}
-          - {group_code: G, fy: 2018-19, return_no: 13, is_null_return: false, is_arrears: false}
-          - {group_code: F, fy: 2018-19, return_no: 8, is_null_return: false, is_arrears: false}
-          - {group_code: F, fy: 2018-19, return_no: 12, is_null_return: false, is_arrears: false}
-          - {group_code: F, fy: 2018-19, return_no: 13, is_null_return: false, is_arrears: false}
-          - {group_code: M, fy: 2018-19, return_no: 8, is_null_return: true, is_arrears: false}
-          - {group_code: M, fy: 2018-19, return_no: 12, is_null_return: true, is_arrears: false}
-          - {group_code: M, fy: 2018-19, return_no: 13, is_null_return: false, is_arrears: false}
-          - {group_code: S, fy: 2018-19, return_no: 8, is_null_return: false, is_arrears: false}
-          - {group_code: S, fy: 2018-19, return_no: 12, is_null_return: false, is_arrears: false}
-          - {group_code: S, fy: 2018-19, return_no: 13, is_null_return: false, is_arrears: false}
-          - {group_code: I, fy: 2018-19, return_no: 8, is_null_return: false, is_arrears: false}
-          - {group_code: I, fy: 2018-19, return_no: 12, is_null_return: false, is_arrears: false}
-          - {group_code: I, fy: 2018-19, return_no: 13, is_null_return: false, is_arrears: false}
-          - {group_code: H, fy: 2018-19, return_no: 8, is_null_return: false, is_arrears: false}
-          - {group_code: H, fy: 2018-19, return_no: 12, is_null_return: false, is_arrears: false}
-          - {group_code: H, fy: 2018-19, return_no: 13, is_null_return: false, is_arrears: false}
-          - {group_code: N, fy: 2018-19, return_no: 8, is_null_return: true, is_arrears: false}
-          - {group_code: N, fy: 2018-19, return_no: 12, is_null_return: false, is_arrears: false}
-          - {group_code: N, fy: 2018-19, return_no: 13, is_null_return: false, is_arrears: false}
+          - {group_code: G, fy: 2018-19, return_no: 8, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: G, fy: 2018-19, return_no: 12, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: G, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: F, fy: 2018-19, return_no: 8, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: F, fy: 2018-19, return_no: 12, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: F, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: M, fy: 2018-19, return_no: 8, is_null_return: true, is_missing: false, is_arrears: false}
+          - {group_code: M, fy: 2018-19, return_no: 12, is_null_return: true, is_missing: false, is_arrears: false}
+          - {group_code: M, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: S, fy: 2018-19, return_no: 8, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: S, fy: 2018-19, return_no: 12, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: S, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: I, fy: 2018-19, return_no: 8, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: I, fy: 2018-19, return_no: 12, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: I, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: H, fy: 2018-19, return_no: 8, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: H, fy: 2018-19, return_no: 12, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: H, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: N, fy: 2018-19, return_no: 8, is_null_return: true, is_missing: false, is_arrears: false}
+          - {group_code: N, fy: 2018-19, return_no: 12, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: N, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: W, fy: 2018-19, return_no: 8, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: W, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: true, is_arrears: false}
       - input: ref('release_calendar')
         rows:
           - {fy: 2018-19, return_no: 8, return_label: R8, months_outturn: 8, is_r_se: true}
@@ -742,6 +746,7 @@ unit_tests:
         - {group_code: H, return_no: 12, forecast_gbp: 70000000, actual_gbp: 70000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: 90000000, forecast_underspend_gbp: 10000000}
         - {group_code: N, return_no: 8, forecast_gbp: null, actual_gbp: 20000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
         - {group_code: N, return_no: 12, forecast_gbp: 20000000, actual_gbp: 20000000, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
+        - {group_code: W, return_no: 8, forecast_gbp: 300000000, actual_gbp: null, is_error_measured: false, error_share: null, control_total_forecast_gbp: null, forecast_underspend_gbp: null}
 
   - name: forecast_funnel_pools_by_horizon
     model: mart_forecast_funnel

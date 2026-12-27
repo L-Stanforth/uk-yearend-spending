@@ -62,7 +62,9 @@ returns AS (
         group_return.is_null_return,
         COALESCE(implausible.is_implausible, FALSE) AS is_implausible,
         group_return.is_arrears,
-        group_return.is_null_return OR COALESCE(implausible.is_implausible, FALSE) AS is_forecast_null,
+        -- is_missing reaches R13, which the null rule (R0 to R12) doesn't cover
+        group_return.is_null_return OR group_return.is_missing OR COALESCE(implausible.is_implausible, FALSE)
+            AS is_forecast_null,
         COALESCE(totals.controllable_gbp, 0) AS controllable_gbp,
         COALESCE(totals.control_total_gbp, 0) AS control_total_gbp
     FROM slices
@@ -174,7 +176,7 @@ SELECT
     measured.is_r_se,
     included.is_included,
     included.is_named_10,
-    measured.fy IN ('2020-21', '2021-22') AS is_covid_regime,
+    {{ is_covid_regime('measured.fy') }} AS is_covid_regime,
     measured.is_null_return,
     measured.is_implausible,
     measured.is_arrears,

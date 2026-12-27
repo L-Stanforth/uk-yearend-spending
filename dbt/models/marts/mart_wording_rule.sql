@@ -96,8 +96,6 @@ SELECT
     above_excess,
     below_excess,
     above_excess - below_excess AS excess_gap,
-    COALESCE(above_count >= 8 AND at_or_below_count >= 8 AND above_excess - below_excess >= 0.10, FALSE)
-        AS is_behaviour_wording_allowed,
     CASE
         WHEN above_count < 8 OR at_or_below_count < 8 THEN 'insufficient data'
         WHEN above_excess - below_excess >= 0.10 THEN 'behaviour'

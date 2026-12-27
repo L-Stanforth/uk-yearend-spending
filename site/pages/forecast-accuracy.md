@@ -124,9 +124,7 @@ SELECT
     forecast_m,
     actual_m,
     forecast_underspend_m,
-    plan_m,
     error_share,
-    is_r_se,
     CASE
         WHEN is_implausible THEN 'n/a: implausible return'
         WHEN is_null_return THEN 'n/a: missing return'

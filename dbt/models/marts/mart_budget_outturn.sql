@@ -90,7 +90,9 @@ measured AS (
         plan_check <> 'outside' AND plan_gbp > 0 AS is_measured,
         CASE WHEN plan_check <> 'outside' THEN plan_gbp - outturn_gbp END AS underspend_gbp,
         CASE WHEN plan_check <> 'outside' THEN carry_forward_taken_gbp END AS carry_forward_taken_gbp,
-        CASE WHEN plan_check <> 'outside' THEN carry_forward_in_gbp END AS carry_forward_in_gbp
+        CASE WHEN plan_check <> 'outside' THEN carry_forward_in_gbp END AS carry_forward_in_gbp,
+        CASE WHEN plan_check <> 'outside' AND plan_gbp > 0 THEN carry_forward_rate * plan_gbp END
+            AS carry_forward_limit_gbp
     FROM joined
 )
 
@@ -102,7 +104,7 @@ SELECT
     bx_validation_group,
     is_included,
     is_named_10,
-    fy IN ('2020-21', '2021-22') AS is_covid_regime,
+    {{ is_covid_regime('fy') }} AS is_covid_regime,
     plan_check,
     plan_gbp,
     outturn_gbp,
@@ -114,9 +116,6 @@ SELECT
     carry_forward_taken_gbp - carry_forward_in_gbp AS net_carry_forward_gbp,
     underspend_gbp + carry_forward_taken_gbp AS underspend_before_carry_forward_gbp,
     carry_forward_rate,
-    CASE WHEN is_measured THEN carry_forward_rate * plan_gbp END AS carry_forward_limit_gbp,
-    CASE
-        WHEN is_measured AND carry_forward_rate > 0
-            THEN (carry_forward_taken_gbp - carry_forward_in_gbp) / (carry_forward_rate * plan_gbp)
-    END AS limit_used_share
+    carry_forward_limit_gbp,
+    (carry_forward_taken_gbp - carry_forward_in_gbp) / NULLIF(carry_forward_limit_gbp, 0) AS limit_used_share
 FROM measured

@@ -15,19 +15,15 @@ ORDER BY fy DESC
 <Dropdown data={fy_options} name=fy value=fy title="Financial year" order="fy desc" defaultValue={fy_options[0]?.fy} /> <Dropdown name=budget title="Control budget"><DropdownOption value=RDEL /><DropdownOption value=CDEL /></Dropdown>
 
 ```sql pooled_march
--- K03 and K04 pooled as the semantic layer pools them: only rows where the department's index is defined
 SELECT
     fy,
     make_date(left(fy, 4)::INTEGER, 4, 1) AS fy_start,
-    sum(mar_m) FILTER (WHERE march_index IS NOT NULL) / sum(run_rate_m) FILTER (WHERE march_index IS NOT NULL) AS march_index,
-    sum(march_excess_m) FILTER (WHERE march_index IS NOT NULL) AS march_excess_m,
-    count(march_index) AS departments,
-    bool_or(is_covid_regime) AS is_covid_regime
-FROM yearend.phasing
-WHERE is_named_10
-    AND control_budget = '${inputs.budget.value}'
-    AND cost_type = 'all'
-GROUP BY fy
+    march_index,
+    march_excess_m,
+    departments,
+    is_covid_regime
+FROM yearend.phasing_pooled
+WHERE control_budget = '${inputs.budget.value}'
 ORDER BY fy
 ```
 
@@ -55,16 +51,13 @@ ORDER BY fy = '${inputs.fy.value}' DESC, fy
 ```
 
 ```sql k11_tile
--- The latest year with Plans, pooled where each department's underspend is defined (K11 %)
+-- The latest year with Plans first
 SELECT
     make_date(left(fy, 4)::INTEGER, 4, 1) AS fy_start,
     fy,
-    sum(underspend_m) FILTER (WHERE underspend_share IS NOT NULL)
-    / sum(positive_plan_m) FILTER (WHERE underspend_share IS NOT NULL) AS underspend_share
-FROM yearend.budget_outturn
-WHERE is_named_10
-    AND control_budget = '${inputs.budget.value}'
-GROUP BY fy
+    underspend_share
+FROM yearend.budget_pooled
+WHERE control_budget = '${inputs.budget.value}'
 ORDER BY fy DESC
 ```
 
@@ -159,18 +152,11 @@ WITH spike AS (
 
 budget AS (
     SELECT
-        min(underspend_share) FILTER (WHERE fy < '2020-21') AS low,
-        max(underspend_share) FILTER (WHERE fy < '2020-21') AS high
-    FROM (
-        SELECT
-            fy,
-            sum(underspend_m) FILTER (WHERE underspend_share IS NOT NULL)
-            / sum(positive_plan_m) FILTER (WHERE underspend_share IS NOT NULL) AS underspend_share
-        FROM yearend.budget_outturn
-        WHERE is_named_10
-            AND control_budget = 'RDEL'
-        GROUP BY fy
-    ) AS pooled
+        min(underspend_share) AS low,
+        max(underspend_share) AS high
+    FROM yearend.budget_pooled
+    WHERE control_budget = 'RDEL'
+        AND fy < '2020-21'
 ),
 
 forecast AS (

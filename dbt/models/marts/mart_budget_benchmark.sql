@@ -18,26 +18,11 @@ WITH plans AS (
 ),
 
 measures AS (
-    SELECT
-        group_code,
-        fy,
-        'rdel_total' AS measure,
-        rdel_total_gbp AS oscar_gbp
-    FROM plans
-    UNION ALL
-    SELECT
-        group_code,
-        fy,
-        'rdel_excluding_depreciation' AS measure,
-        rdel_excluding_depreciation_gbp AS oscar_gbp
-    FROM plans
-    UNION ALL
-    SELECT
-        group_code,
-        fy,
-        'cdel' AS measure,
-        cdel_gbp AS oscar_gbp
-    FROM plans
+    UNPIVOT plans
+    ON rdel_total_gbp AS rdel_total,
+    rdel_excluding_depreciation_gbp AS rdel_excluding_depreciation,
+    cdel_gbp AS cdel
+    INTO NAME measure VALUE oscar_gbp
 ),
 
 compared AS (

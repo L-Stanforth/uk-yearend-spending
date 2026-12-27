@@ -34,12 +34,10 @@ SELECT
     budget.plan_m,
     budget.outturn_m,
     budget.underspend_m,
-    budget.positive_plan_m,
     budget.underspend_share,
     budget.carry_forward_limit_m,
     budget.carry_forward_taken_m,
     budget.carry_forward_in_m,
-    budget.net_carry_forward_m,
     budget.underspend_before_carry_forward_m,
     budget.limit_used_share,
     CASE budget.plan_check
@@ -57,22 +55,19 @@ WHERE budget.is_named_10
 ```
 
 ```sql answer
--- Pooled as the semantic layer pools K11: only rows where the department's ratio is defined
 SELECT
-    'In ' || '${inputs.fy.value}' || ', the named departments underspent £'
-    || format('{:,.2f}', sum(underspend_m) FILTER (WHERE underspend_share IS NOT NULL) / 1e3) || 'bn ('
-    || format('{:.1f}', 100 * sum(underspend_m) FILTER (WHERE underspend_share IS NOT NULL)
-        / sum(positive_plan_m) FILTER (WHERE underspend_share IS NOT NULL)) || '%) against final '
-    || '${inputs.budget.value}' || ' plans of £'
-    || format('{:,.1f}', sum(plan_m) FILTER (WHERE underspend_share IS NOT NULL) / 1e3) || 'bn, after carry-forward.'
-    || CASE
-        WHEN count(*) FILTER (WHERE plan_check = 'outside') > 0
-            THEN ' Left out because the plan missed its Supplementary Estimates benchmark: '
-            || string_agg(department, ', ') FILTER (WHERE plan_check = 'outside') || '.'
-        ELSE ''
-    END AS sentence
-FROM ${named_10}
-HAVING count(*) FILTER (WHERE underspend_share IS NOT NULL) > 0
+    'In ' || pooled.fy || ', the named departments underspent £' || format('{:,.2f}', pooled.underspend_m / 1e3)
+    || 'bn (' || format('{:.1f}', 100 * pooled.underspend_share) || '%) against final ' || pooled.control_budget
+    || ' plans of £' || format('{:,.1f}', pooled.plan_m / 1e3) || 'bn, after carry-forward.'
+    || coalesce(
+        ' Left out because the plan missed its Supplementary Estimates benchmark: '
+        || (SELECT string_agg(department, ', ') FROM ${named_10} WHERE plan_check = 'outside') || '.',
+        ''
+    ) AS sentence
+FROM yearend.budget_pooled AS pooled
+WHERE pooled.fy = '${inputs.fy.value}'
+    AND pooled.control_budget = '${inputs.budget.value}'
+    AND pooled.departments > 0
 ```
 
 <Value data={answer} column=sentence emptySet=pass emptyMessage="No budget data for this year and control total." />
@@ -206,8 +201,6 @@ Blue is an underspend, orange an overspend and grey the total. Each bar starts w
 SELECT
     department,
     limit_used_share,
-    net_carry_forward_m,
-    carry_forward_limit_m,
     CASE WHEN group_code = '${inputs.department.value}' THEN 'Selected' ELSE 'Other named departments' END AS emphasis
 FROM ${named_10}
 WHERE limit_used_share IS NOT NULL
@@ -251,12 +244,9 @@ UNION ALL
 SELECT
     fy,
     'Named departments' AS series,
-    sum(underspend_m) FILTER (WHERE underspend_share IS NOT NULL)
-    / sum(positive_plan_m) FILTER (WHERE underspend_share IS NOT NULL) AS underspend_share
-FROM yearend.budget_outturn
-WHERE is_named_10
-    AND control_budget = '${inputs.budget.value}'
-GROUP BY fy
+    underspend_share
+FROM yearend.budget_pooled
+WHERE control_budget = '${inputs.budget.value}'
 ORDER BY fy
 ```
 

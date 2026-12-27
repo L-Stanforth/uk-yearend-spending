@@ -10,6 +10,7 @@ WITH spike AS (
         fy,
         is_in_gate,
         gate_exclusion_reason,
+        is_arrears,
         pay_march_index,
         non_pay_march_index,
         pay_mar_gbp,
@@ -34,30 +35,18 @@ positions AS (
         AND forecast.is_r_se
     WHERE budget.control_budget = 'RDEL'
         AND budget.is_named_10
-),
-
-arrears AS (
-    SELECT
-        group_code,
-        fy,
-        BOOL_OR(is_arrears) AS is_arrears
-    FROM {{ ref('int_oscar_return_dept') }}
-    GROUP BY
-        group_code,
-        fy
 )
 
 SELECT
     positions.group_code,
     positions.fy,
-    positions.fy IN ('2020-21', '2021-22') AS is_covid_regime,
     positions.forecast_underspend_at_r_se_gbp,
     positions.carry_forward_limit_gbp,
     positions.forecast_underspend_at_r_se_gbp > positions.carry_forward_limit_gbp AS is_above_limit,
     COALESCE(spike.is_in_gate, FALSE) AS is_in_gate,
     spike.gate_exclusion_reason,
     -- The gate stops at 'COVID regime', so the COVID sensitivity checks these itself
-    COALESCE(arrears.is_arrears, FALSE) AS is_arrears,
+    COALESCE(spike.is_arrears, FALSE) AS is_arrears,
     spike.pay_march_index,
     spike.non_pay_march_index,
     spike.pay_mar_gbp,
@@ -68,6 +57,3 @@ FROM positions
 LEFT JOIN spike
     ON positions.group_code = spike.group_code
     AND positions.fy = spike.fy
-LEFT JOIN arrears
-    ON positions.group_code = arrears.group_code
-    AND positions.fy = arrears.fy
