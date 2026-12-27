@@ -7,6 +7,7 @@ hide_toc: true
 SELECT DISTINCT fy
 FROM yearend.phasing
 WHERE mar_m IS NOT NULL
+ORDER BY fy DESC
 ```
 
 ```sql department_options
@@ -18,7 +19,7 @@ FROM yearend.departments
 GROUP BY group_code
 ```
 
-<Dropdown data={fy_options} name=fy value=fy title="Financial year" order="fy desc" /> <Dropdown data={department_options} name=department value=group_code label=department title="Department" order="is_named_10 desc, department" defaultValue="DFT004" /> <Dropdown name=budget title="Control budget"><DropdownOption value=RDEL /><DropdownOption value=CDEL /></Dropdown> <Checkbox name=first_reported title="March as first reported" />
+<Dropdown data={fy_options} name=fy value=fy title="Financial year" order="fy desc" defaultValue={fy_options[0]?.fy} /> <Dropdown data={department_options} name=department value=group_code label=department title="Department" order="is_named_10 desc, department" defaultValue="DFT004" /> <Dropdown name=budget title="Control budget"><DropdownOption value=RDEL /><DropdownOption value=CDEL /></Dropdown> <Checkbox name=first_reported title="March as first reported" />
 
 ```sql selection
 SELECT

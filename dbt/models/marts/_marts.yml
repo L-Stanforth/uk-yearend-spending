@@ -591,6 +591,19 @@ unit_tests:
         - {group_code: Z, fiscal_month: 1, first_reported_return_no: 1, first_reported_gbp: 5000000, final_gbp: 0, revision_share: null}
         - {group_code: Z, fiscal_month: 2, first_reported_return_no: 2, first_reported_gbp: 0, final_gbp: 0, revision_share: null}
 
+  - name: wording_rule_keeps_a_row_per_variant_with_no_data
+    model: mart_wording_rule
+    description: >
+      With no department-years, each variant still has a row, worded insufficient data, so the
+      site reads two rows rather than an empty table.
+    given:
+      - input: ref('int_wording_rule_department_year')
+        rows: []
+    expect:
+      rows:
+        - {variant: headline, above_count: 0, at_or_below_count: 0, is_behaviour_wording_allowed: false, wording: insufficient data}
+        - {variant: with_covid_years, above_count: 0, at_or_below_count: 0, is_behaviour_wording_allowed: false, wording: insufficient data}
+
   - name: wording_rule_pools_each_side_of_the_limit
     model: mart_wording_rule
     description: >

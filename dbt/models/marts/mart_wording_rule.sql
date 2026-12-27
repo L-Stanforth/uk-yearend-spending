@@ -39,20 +39,26 @@ population AS (
 ),
 
 pooled AS (
+    -- From variants, so each variant has a row (insufficient data) even with no department-years
     SELECT
-        variant,
-        COUNT(*) FILTER (WHERE is_above_limit) AS above_count,
-        COUNT(*) FILTER (WHERE NOT is_above_limit) AS at_or_below_count,
-        SUM(non_pay_mar_gbp) FILTER (WHERE is_above_limit) AS above_non_pay_mar_gbp,
-        SUM(non_pay_run_rate_gbp) FILTER (WHERE is_above_limit) AS above_non_pay_run_rate_gbp,
-        SUM(pay_mar_gbp) FILTER (WHERE is_above_limit) AS above_pay_mar_gbp,
-        SUM(pay_run_rate_gbp) FILTER (WHERE is_above_limit) AS above_pay_run_rate_gbp,
-        SUM(non_pay_mar_gbp) FILTER (WHERE NOT is_above_limit) AS below_non_pay_mar_gbp,
-        SUM(non_pay_run_rate_gbp) FILTER (WHERE NOT is_above_limit) AS below_non_pay_run_rate_gbp,
-        SUM(pay_mar_gbp) FILTER (WHERE NOT is_above_limit) AS below_pay_mar_gbp,
-        SUM(pay_run_rate_gbp) FILTER (WHERE NOT is_above_limit) AS below_pay_run_rate_gbp
-    FROM population
-    GROUP BY variant
+        variants.variant,
+        COUNT(population.group_code) FILTER (WHERE population.is_above_limit) AS above_count,
+        COUNT(population.group_code) FILTER (WHERE NOT population.is_above_limit) AS at_or_below_count,
+        SUM(population.non_pay_mar_gbp) FILTER (WHERE population.is_above_limit) AS above_non_pay_mar_gbp,
+        SUM(population.non_pay_run_rate_gbp) FILTER (WHERE population.is_above_limit)
+            AS above_non_pay_run_rate_gbp,
+        SUM(population.pay_mar_gbp) FILTER (WHERE population.is_above_limit) AS above_pay_mar_gbp,
+        SUM(population.pay_run_rate_gbp) FILTER (WHERE population.is_above_limit) AS above_pay_run_rate_gbp,
+        SUM(population.non_pay_mar_gbp) FILTER (WHERE NOT population.is_above_limit) AS below_non_pay_mar_gbp,
+        SUM(population.non_pay_run_rate_gbp) FILTER (WHERE NOT population.is_above_limit)
+            AS below_non_pay_run_rate_gbp,
+        SUM(population.pay_mar_gbp) FILTER (WHERE NOT population.is_above_limit) AS below_pay_mar_gbp,
+        SUM(population.pay_run_rate_gbp) FILTER (WHERE NOT population.is_above_limit)
+            AS below_pay_run_rate_gbp
+    FROM variants
+    LEFT JOIN population
+        ON variants.variant = population.variant
+    GROUP BY variants.variant
 ),
 
 excesses AS (
