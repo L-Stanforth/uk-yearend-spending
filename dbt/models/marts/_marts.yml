@@ -119,7 +119,8 @@ models:
       - name: period_0_gbp
         description: >
           The final return's Period 0, the numerator of K37. Zero for a group that filed its
-          final months without one.
+          final months without one; null in a year with no Period 0 rows at all (the OSCAR II
+          years, from 2022-23).
         config: {meta: {kpi: K37}}
       - name: apr_to_mar_and_period_0_gbp
         description: Σ S(1–12) + Period 0, the denominator of K37.
@@ -440,7 +441,8 @@ unit_tests:
       R1 has 9m in each month and a Period 0 of 12m: March stays 9m and K37 = 12 / (108 + 12)
       = 0.1. R2 has no Period 0 row, so its Period 0 is 0 and K37 is 0. R3 has only a Period
       0 (as the Northern Ireland Office does in 2019-20), so its months are missing and K37 is
-      null.
+      null. R4 is in 2022-23, a year with no Period 0 rows (the in-year files have none), so
+      its Period 0 and K37 are null, not zero.
     given:
       - input: ref('int_oscar_month_outturn')
         format: sql
@@ -462,6 +464,9 @@ unit_tests:
           WHERE calendar_month.fiscal_month > 0 OR slice.period_0 IS NOT NULL
           UNION ALL
           SELECT 'R3', '2019-20', 'RDEL', 'non-pay', 0, 5000000, NULL
+          UNION ALL
+          SELECT 'R4', '2022-23', 'RDEL', 'non-pay', calendar_month.fiscal_month, 9000000, 9000000
+          FROM range(1, 13) AS calendar_month (fiscal_month)
       - input: ref('included_groups')
         rows: []
       - input: ref('int_oscar_return_dept')
@@ -474,6 +479,8 @@ unit_tests:
         - {group_code: R2, cost_type: non-pay, mar_gbp: 9000000, period_0_gbp: 0, period_0_share: 0}
         - {group_code: R3, cost_type: all, mar_gbp: null, period_0_gbp: 5000000, period_0_share: null}
         - {group_code: R3, cost_type: non-pay, mar_gbp: null, period_0_gbp: 5000000, period_0_share: null}
+        - {group_code: R4, cost_type: all, mar_gbp: 9000000, period_0_gbp: null, period_0_share: null}
+        - {group_code: R4, cost_type: non-pay, mar_gbp: 9000000, period_0_gbp: null, period_0_share: null}
 
   - name: non_pay_index_null_rule_mirrors_the_pay_floor
     model: mart_phasing

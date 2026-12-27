@@ -65,6 +65,17 @@ Every metric column in the dbt models carries its KPI ID in `meta`. After `dbt p
 uv run python -m uk_yearend_spending.kpi_meta
 ```
 
+The public site is a [Legacy Evidence](https://legacy-docs.evidence.dev) project in `site/` ([ADR 0018](docs/decisions/0018-legacy-evidence-for-the-public-site.md)). It reads the pinned data release (`data-2026-11`, set in `site/package.json`) straight from its Parquet files. It needs Node.js; Evidence's usage telemetry is switched off in `site/evidence.settings.json`:
+
+```zsh
+cd site
+npm install
+npm run sources
+npm run dev
+```
+
+`npm run build:strict` builds the static site into `site/build/` and fails on any query error. `uv run pytest` also builds it from a release made from the trimmed fixtures (skipped if `site/node_modules` is missing).
+
 ## Planned stack
 
 Python (uv, httpx) for ingestion, DuckDB and Parquet for storage, dbt for transformations, tests and the metric layer, an Evidence.dev site on GitHub Pages, and a MetricFlow semantic layer in the dbt project. GitHub Actions for CI. Everything is free and runs locally.

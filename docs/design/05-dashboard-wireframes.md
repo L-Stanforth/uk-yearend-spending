@@ -193,6 +193,17 @@ These are **low-fidelity** layouts: what goes where, which chart form, which met
 
 Status colours appear **only** here, always with an icon and label. Elsewhere, colour means identity or polarity, never good or bad.
 
+## As built in stage 1 (chunk 9)
+
+Pages 2 and 6 are built in `site/` (Legacy Evidence, [ADR 0018](../decisions/0018-legacy-evidence-for-the-public-site.md)) from the stage 1 marts. Where the build differs from the sketches above:
+
+- Everything from the £25k files (cash vs accruals on page 2, K23 coverage and K25/K26 on page 6, K07, K08, K28 and K30 in the table) shows a labelled "not built yet" note until stage 3.
+- The budget filter offers RDEL and CDEL only. There's no RDEL plus CDEL row in `mart_phasing`, and adding them up on the page would put metric logic in the site.
+- The department filter opens on one department (DfT); the heatmap already shows all 10.
+- The pay control is two dots per year without a connecting line, and the COVID years are a shaded band rather than hatching (the heatmap's table carries the COVID flag).
+- Year labels on the heatmap and pay chart are shortened (`19-20`) so every year fits.
+- Status icons on page 6 are emoji with a text label, so they don't use the status palette yet. The accessibility checks below are still Phase 3 work.
+
 ## Evidence and the semantic layer: who builds what
 
 | | Evidence (public site) | MetricFlow semantic layer (in the dbt project) |

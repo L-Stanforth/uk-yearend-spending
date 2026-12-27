@@ -34,6 +34,13 @@ WITH by_cost_type AS (
         fiscal_month
 ),
 
+period_0_years AS (
+    -- Only OSCAR I final returns carry a Period 0; the in-year files have none (doc 03)
+    SELECT DISTINCT fy
+    FROM {{ ref('int_oscar_month_outturn') }}
+    WHERE fiscal_month = 0
+),
+
 slice_years AS (
     SELECT
         group_code,
@@ -56,9 +63,10 @@ slice_years AS (
             WHEN COUNT(amount_final_gbp) FILTER (WHERE fiscal_month BETWEEN 1 AND 12) = 12
                 THEN SUM(amount_final_gbp) FILTER (WHERE fiscal_month BETWEEN 1 AND 12)
         END AS apr_to_mar_gbp,
-        -- K37: a group that filed its final months without a Period 0 has a Period 0 of zero
+        -- K37: a group that filed its final months without a Period 0 has a Period 0 of zero,
+        -- in a year whose final returns have Period 0 rows at all; otherwise K37 is null
         CASE
-            WHEN COUNT(amount_final_gbp) > 0
+            WHEN COUNT(amount_final_gbp) > 0 AND fy IN (SELECT fy FROM period_0_years)
                 THEN COALESCE(MAX(amount_final_gbp) FILTER (WHERE fiscal_month = 0), 0)
         END AS period_0_gbp,
         MAX(amount_first_reported_gbp) FILTER (WHERE fiscal_month = 12) AS mar_first_reported_gbp,

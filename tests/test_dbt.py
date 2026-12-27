@@ -1,26 +1,8 @@
-import json
 from decimal import ROUND_HALF_UP, Decimal
-from pathlib import Path
 
 import duckdb
-from dbt.cli.main import dbtRunner
+from conftest import FixtureWarehouse
 
-from uk_yearend_spending.ingest.oscar1 import load_oscar1_zip
-from uk_yearend_spending.ingest.oscar2 import load_annual, load_inyear
-from uk_yearend_spending.ingest.reference import load_reference_pesa
-
-DBT_DIR = Path(__file__).parents[1] / "dbt"
-FIXTURES = Path(__file__).parent / "fixtures/oscar1"
-INYEAR_FIXTURE = (
-    Path(__file__).parent
-    / "fixtures/oscar2/Transparency_MFO_In_Year_data_2021-22_trimmed.zip"
-)
-ANNUAL_FIXTURE = (
-    Path(__file__).parent / "fixtures/oscar2/OSCAR_Annual_Data_2025-26_trimmed.xlsx"
-)
-PSS_FIXTURE = (
-    Path(__file__).parent / "fixtures/reference/PSS_Nov_2026_Budgets_trimmed.xlsx"
-)
 FISCAL_MONTHS = {
     "Period 0 - 19-20": 0,
     "Apr-19": 1,
@@ -53,78 +35,15 @@ def control_budget(budget_label: str, economic_budget: str) -> str:
     return "CDEL" if economic_budget == "CAPITAL" else "RDEL"
 
 
-def test_dbt_build_passes_on_the_fixture(tmp_path: Path, monkeypatch) -> None:
-    bronze = tmp_path / "bronze"
-    loaded = load_oscar1_zip(
-        FIXTURES / "2022_OSCAR_Extract_2019_20_trimmed.zip",
-        bronze,
-        "https://example.test/2022.zip",
-    )
-    # The year's earlier release is in bronze too but not selected, so none of it may
-    # reach staging. It has groups the 2022 release dropped, which have no seed rows.
-    load_oscar1_zip(
-        FIXTURES / "2021_OSCAR_Extract_2019_20_trimmed.zip",
-        bronze,
-        "https://example.test/2021.zip",
-    )
-    # 2021-22 is in both eras: OSCAR I has Plans and R13, the in-year file R1 to R13
-    loaded_2021_22 = load_oscar1_zip(
-        FIXTURES / "2022_OSCAR_Extract_2021_22_trimmed.zip",
-        bronze,
-        "https://example.test/2022_2021_22.zip",
-    )
-    loaded_inyear = load_inyear(
-        INYEAR_FIXTURE, bronze, "https://example.test/inyear_2021_22.zip"
-    )
-    sources = tmp_path / "oscar1.csv"
-    sources.write_text(
-        "url,release,fy,bytes,sha256,is_selected\n"
-        "https://example.test/2021.zip,2021-11,2019-20,0,,false\n"
-        "https://example.test/2022.zip,2022-11,2019-20,0,,true\n"
-        "https://example.test/2022_2021_22.zip,2022-11,2021-22,0,,true\n"
-    )
-    inyear_sources = tmp_path / "oscar2_inyear.csv"
-    inyear_sources.write_text(
-        "url,release,fy,bytes,sha256,is_selected\n"
-        "https://example.test/inyear_2021_22.zip,2022-11,2021-22,0,,true\n"
-    )
-    (loaded_annual,) = load_annual(
-        ANNUAL_FIXTURE, bronze, "https://example.test/annual_2025_26.xlsx"
-    )
-    load_reference_pesa(PSS_FIXTURE, bronze, "https://example.test/pss.xlsx")
-    annual_sources = tmp_path / "oscar2_annual.csv"
-    annual_sources.write_text(
-        "url,release,fy,bytes,sha256,is_selected\n"
-        "https://example.test/annual_2025_26.xlsx,2026-11,2025-26,0,,true\n"
-    )
-    reference_sources = tmp_path / "reference_pesa.csv"
-    reference_sources.write_text(
-        "url,release,fy,bytes,sha256,is_selected\n"
-        "https://example.test/pss.xlsx,2026-11,2025-26,0,,true\n"
-    )
-    warehouse = tmp_path / "warehouse.duckdb"
-    monkeypatch.setenv("DBT_DUCKDB_PATH", str(warehouse))
+def test_dbt_build_passes_on_the_fixture(fixture_warehouse: FixtureWarehouse) -> None:
+    bronze = fixture_warehouse.bronze
+    warehouse = fixture_warehouse.warehouse
+    loaded = fixture_warehouse.loaded
+    loaded_2021_22 = fixture_warehouse.loaded_2021_22
+    loaded_inyear = fixture_warehouse.loaded_inyear
+    loaded_annual = fixture_warehouse.loaded_annual
 
-    result = dbtRunner().invoke(
-        [
-            "build",
-            "--project-dir", str(DBT_DIR),
-            "--profiles-dir", str(DBT_DIR),
-            "--target-path", str(tmp_path / "target"),
-            "--log-path", str(tmp_path / "logs"),
-            "--vars", json.dumps(
-                {
-                    "bronze_dir": str(bronze),
-                    "oscar1_sources": str(sources),
-                    "oscar2_inyear_sources": str(inyear_sources),
-                    "oscar2_annual_sources": str(annual_sources),
-                    "reference_pesa_sources": str(reference_sources),
-                }
-            ),
-        ]
-    )  # fmt: skip
-
-    assert result.success
+    assert fixture_warehouse.dbt_success
     with duckdb.connect(str(warehouse)) as con:
         rows = con.execute(
             """SELECT raw.AMOUNT, raw.VERSION_CODE, raw.MONTH_SHORT_NAME,

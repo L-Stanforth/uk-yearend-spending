@@ -1,6 +1,6 @@
 # 0001. Project: UK government spend analytics, hybrid BI, free tools only
 
-Date: 21/12/2026. Status: accepted. **BI amended by [ADR 0014](0014-metricflow-semantic-layer.md)**: the Power BI model is replaced by a MetricFlow semantic layer in the dbt project, because licensed Windows on a Mac isn't free.
+Date: 21/12/2026. Status: accepted. **BI amended by [ADR 0014](0014-metricflow-semantic-layer.md)**: the Power BI model is replaced by a MetricFlow semantic layer in the dbt project, because licensed Windows on a Mac isn't free. **Evidence pinned to its legacy open-source release by [ADR 0018](0018-legacy-evidence-for-the-public-site.md)**: the new Evidence has no static export.
 
 ## Context
 My portfolio has a statistics project (UFC peak age) and a data engineering project (quote-to-cash lakehouse). I want a finance analytics project next, aimed at **finance / FP&A analyst** roles. Five candidates and three BI options are compared in [ideas.md](../ideas.md).
