@@ -1,6 +1,6 @@
 # 0014. MetricFlow semantic layer instead of Power BI
 
-Date: 24/12/2026. Status: accepted. Amends [ADR 0001](0001-project-scope-and-tooling.md) (BI: hybrid) and [ADR 0004](0004-tooling-and-semantic-layer.md) D4 and its consequences. Closes the open question of how to get Windows for Power BI Desktop.
+Date: 24/12/2026. Status: accepted. Built in stage 2 as [ADR 0020](0020-metricflow-metrics-and-parity-check.md) records (null-rule measures, cost-type filters, the parity check). Amends [ADR 0001](0001-project-scope-and-tooling.md) (BI: hybrid) and [ADR 0004](0004-tooling-and-semantic-layer.md) D4 and its consequences. Closes the open question of how to get Windows for Power BI Desktop.
 
 ## Context
 ADR 0001 planned a Power BI semantic model (PBIP/TMDL in git) on the same gold layer as the Evidence site, unpublished, because the project uses free tools only. Authoring it needs Power BI Desktop, which is Windows-only, and this project is built on an Apple Silicon Mac. Checked on 24/12/2026:

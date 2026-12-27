@@ -143,7 +143,7 @@ Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PES
 ### Serving
 - **Evidence** reads the metric marts from a pinned data release tag, plus a slim detail table. It never reads `fct_spend_line`. Target: site data under about 50 MB.
 - **MetricFlow** ([ADR 0014](../decisions/0014-metricflow-semantic-layer.md)) defines semantic models over the gold star schema and the metric marts. Every ratio KPI is a ratio metric of its numerator and denominator, so it follows the additivity rules. Fiscal years are mapped to a 1 April date for its time dimension.
-- **Parity:** a CI test queries each metric with `mf query` on the fixtures and compares it with the mart column.
+- **Parity** ([ADR 0020](../decisions/0020-metricflow-metrics-and-parity-check.md)): each ratio measure counts only rows where the mart's ratio is defined, and each metric over `mart_phasing` filters on one cost type. `uk_yearend_spending.semantic` queries every KPI metric with `mf query` at the mart's grain and pooled by financial year, and compares both with the mart.
 
 ## 6. Data volumes (estimates, to measure in build)
 
@@ -186,10 +186,10 @@ The heaviest step is the one-off stream parse of OSCAR I. Its output persists in
 | Lint (CI) | ruff on Python; sqlfluff on every dbt and site SQL file, with rules set to the house style in `.sqlfluff` ([ADR 0019](../decisions/0019-pull-request-ci.md)) | CI step |
 | Release (CI) | **T5:** the packaging step fails if any table outside the allowlist of non-personal tables is included (no supplier names, no £25k line-level data). Every bronze table and warehouse relation must be classified in `release/allowlist.csv` (`publish`, `rebuild` for views, `never`), and the written folder is scanned against the manifest before it's renamed into place ([ADR 0017](../decisions/0017-release-packaging-and-kpi-check.md)) | Build test (`tests/test_release.py`) |
 | Docs (CI) | **T6:** after `dbt parse`, the K-IDs in model column `meta` match the catalogue in doc 03, both ways; catalogue IDs not built yet are listed in `NOT_YET_BUILT`, which fails while it holds a built ID ([ADR 0017](../decisions/0017-release-packaging-and-kpi-check.md)) | Script check (`uk_yearend_spending.kpi_meta`) |
-| Semantic layer (CI) | `mf validate-configs` passes; every ratio KPI in doc 03 has a metric; `mf query` results equal the mart columns on the fixtures | Script check |
+| Semantic layer (CI) | Every built ratio KPI in the additivity table has a metric; `mf query` equals the mart column at the mart's grain and pooled by FY, on the fixtures and on synthetic values that make every ratio both defined and null ([ADR 0020](../decisions/0020-metricflow-metrics-and-parity-check.md)) | Script check (`uk_yearend_spending.semantic`), run by `tests/test_semantic.py` |
 | Evidence (CI) | Site builds and every page's queries run on fixtures; fails rather than skips in CI when Node or `site/node_modules` is missing | Build test (`tests/test_site.py`) |
 
-Every pull request runs these on the fixtures in one GitHub Actions job, `.github/workflows/ci.yml` ([ADR 0019](../decisions/0019-pull-request-ci.md)); the semantic layer row joins it in stage 2.
+Every pull request runs these on the fixtures in one GitHub Actions job, `.github/workflows/ci.yml` ([ADR 0019](../decisions/0019-pull-request-ci.md)).
 
 **Test fixtures** (ADR 0004 D6): trimmed real £25k files covering every header, encoding and format variant, a trimmed OSCAR I extract (pipe text, including `TYPE_BUDEX`, Locked and lower/upper-case status rows), a trimmed forecast XLSX pair (to test the null rule and the calendar), a trimmed R11/R12/R13 set with an arrears department and an entirely Locked R13 department, and a trimmed ONS / GIAS sample for sector matching.
 

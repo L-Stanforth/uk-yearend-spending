@@ -18,6 +18,7 @@ warehouse,release_calendar,publish,dbt seed
 warehouse,stg_oscar,rebuild,dbt view over bronze
 warehouse,stg_oscar_annual,rebuild,dbt view over bronze
 warehouse,stg_reference_pesa,rebuild,dbt view over bronze
+warehouse,metricflow_time_spine,rebuild,dbt view: MetricFlow's day spine
 warehouse,int_oscar_annual_outturn,publish,dbt intermediate model
 warehouse,int_oscar_era_cross_check,publish,dbt intermediate model
 warehouse,int_oscar_month_outturn,publish,dbt intermediate model
