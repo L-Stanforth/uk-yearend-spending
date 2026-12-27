@@ -81,6 +81,12 @@ semantic_models:
       - name: period_0_denominator_gbp
         agg: sum
         expr: "CASE WHEN period_0_share IS NOT NULL THEN apr_to_mar_and_period_0_gbp END"
+      - name: late_spend_up_numerator_gbp
+        agg: sum
+        expr: "CASE WHEN late_spend_up_share IS NOT NULL THEN late_spend_up_gbp END"
+      - name: late_spend_up_denominator_gbp
+        agg: sum
+        expr: "CASE WHEN late_spend_up_share IS NOT NULL THEN forecast_at_r_se_gbp END"
 
   - name: pay_accounts
     description: mart_pay_accounts, one row per named department and seeded FY.
@@ -207,6 +213,16 @@ metrics:
     type: simple
     type_params:
       measure: period_0_denominator_gbp
+  - name: late_spend_up_numerator_gbp
+    label: Final less December forecast, where K18 is defined (£)
+    type: simple
+    type_params:
+      measure: late_spend_up_numerator_gbp
+  - name: late_spend_up_denominator_gbp
+    label: December (r_SE) forecast, where K18 is defined (£)
+    type: simple
+    type_params:
+      measure: late_spend_up_denominator_gbp
   - name: pay_accounts_numerator_gbp
     label: OSCAR RDEL pay, where the K35 ratio is defined (£)
     type: simple
@@ -386,6 +402,21 @@ metrics:
         column: period_0_share
         numerator: period_0_gbp
         denominator: apr_to_mar_and_period_0_gbp
+        rows: "cost_type = 'all'"
+  - name: late_spend_up_share
+    label: Late spend-up after the December forecast (K18)
+    type: ratio
+    type_params:
+      numerator: late_spend_up_numerator_gbp
+      denominator: late_spend_up_denominator_gbp
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    config:
+      meta:
+        kpi: K18
+        model: mart_phasing
+        column: late_spend_up_share
+        numerator: late_spend_up_gbp
+        denominator: forecast_at_r_se_gbp
         rows: "cost_type = 'all'"
   - name: pay_accounts_ratio
     label: OSCAR pay vs annual accounts (K35)

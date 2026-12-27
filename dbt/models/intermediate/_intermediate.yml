@@ -219,6 +219,21 @@ models:
       - name: is_implausible
         description: The total is out of band (over 10 times or under a tenth) against both compared returns, or the only one there is.
 
+  - name: int_wording_rule_department_year
+    description: >
+      The wording rule's inputs per named department and plan year (2016-17 to 2021-22): K17 at the
+      December return against K12 on RDEL, and the spike test's headline first-reported pay and
+      non-pay March and run rate. is_above_limit is null where either side is null (a plan that
+      missed its benchmark, a null December return). Also feeds the dashboard's linking scatter.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy"
+    columns:
+      - name: is_above_limit
+        description: forecast_underspend_at_r_se_gbp > carry_forward_limit_gbp.
+      - name: is_arrears
+        description: The department-year is in arrears; the COVID sensitivity needs it because the gate stops at COVID regime.
+
 unit_tests:
   - name: status_rule_prefers_confirmed_or_locked_within_a_key
     model: int_oscar_status_resolved

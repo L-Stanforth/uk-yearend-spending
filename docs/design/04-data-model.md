@@ -119,10 +119,13 @@ Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PES
 |---|---|---|
 | `mart_phasing` | Dept × control budget × **cost type** × FY | `cost_type` = all, pay, non-pay (pay and non-pay on the RDEL slice only). K01 (12 month columns), K02 (mean + median), K03, K03b, K04, K05, K06 (split by cost type), **K31–K33 and K31b–K33b** (pay and non-pay rows), K18, K37, the COVID regime flag, the arrears flag |
 | `mart_cash_comparison` | Dept × FY | K07, K08, K28, K30, the coverage gate flag, date basis |
-| `mart_budget_outturn` | Dept × control total × FY (plan years) | K09–K13 with the benchmark result (`plan_check`); K17 at `r_SE` vs K12 (above or below the limit) for the K36 wording rule comes in chunk 5 |
+| `mart_budget_outturn` | Dept × control total × FY (plan years) | K09–K13 with the benchmark result (`plan_check`) |
 | `mart_budget_benchmark` | Named dept × FY × published measure | K09 against the Supplementary Estimates limits, ±1% or £50m (ADR 0023) |
 | `mart_forecast_accuracy` | Dept × control budget × FY × return (R0–R12) | K14, K15 (£100m floor, ADR 0024), K17 at the budget group, null flags |
 | `mart_forecast_funnel` | Dept (and all included, named 10) × control budget × horizon | K16 bias, MAPE, n, with the sums |
+| `int_wording_rule_department_year` | Named dept × plan year | K17 at `r_SE` vs K12 (above or below the limit) on RDEL, with the first-reported pay and non-pay March and run rate; the K36 wording rule's inputs and the linking scatter's split. Not in `mart_budget_outturn`, because `mart_forecast_accuracy` reads that mart |
+| `mart_wording_rule` | Variant (headline, with COVID years) | The K36 wording rule: counts and pooled excess each side of the limit, the gap, the wording (ADR 0025) |
+| `mart_revisions` | Dept × FY × control budget × month | K29 (until `mart_data_quality` is built) |
 | `mart_spike_test` | Test variant × department (pooled over gate years), plus one `'all'` row per variant holding the outcome | K34 (placebo rank and the 11 placebo excesses), pass flag, pooled numerators and denominators, **K36** outcome; variants: headline, without DHSC and DfE, without DfT 2019-20, final-return, pay excluding ESA-P2, utilisation of provisions kept in |
 | `mart_march_detail` | Dept × category × FY × March/other | K20, K22, top private-sector suppliers (organisations only) |
 | `mart_transfers` | Dept × sector × FY × month | Public-sector flows by recipient sector (K19), shown separately from purchases |
