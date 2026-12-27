@@ -3,7 +3,7 @@
 Date: 27/12/2026. Status: accepted (benchmark approach chosen by me on 27/12/2026, before any K11 to K13 result). Builds K09 to K13 (doc 03 Q2) and amends doc 03's K13 wording. Decided in stage 2, chunk 3.
 
 ## Context
-K09 is the OSCAR I plan as at Supplementary Estimates (ADR 0021). Nothing checked that figure against what HM Treasury published, and OSCAR's plans have gaps a sum can't show: FCO keeps its plans in the selected extracts but its outturn sits under FCDO, so FCDO looks 24% to 29% underspent in 2016-17 to 2019-20. K24 checks outturn against PESA. K09 needed the same kind of check.
+K09 is the OSCAR I plan as at Supplementary Estimates (ADR 0021). Nothing checked that figure against what HM Treasury published, and OSCAR's plans have gaps a sum can't show: the selected extracts (November 2021 and 2022, after the FCDO merger) keep FCO's plans under FCO but move its R13 outturn into FCDO through Period 0 (2018-19: −£2.23bn on FCO, +£2.24bn on FCDO), so FCDO looks 24% to 29% overspent and FCO fully underspent in 2016-17 to 2019-20. K24 checks outturn against PESA. K09 needed the same kind of check.
 
 K13 also needed a reading of the Budget Exchange rules. Doc 03 defined the carry-forward taken as −Σ `TYPE_BUDEX`, but the plan records hold two things: last year's surrender drawn down (dated before 1 April) and this year's surrender (dated in the year, negative). The Consolidated Budgeting Guidance nets the first off the allowance for the second (§2.9).
 

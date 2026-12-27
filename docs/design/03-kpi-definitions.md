@@ -172,11 +172,11 @@ This shows how much of the allowed carry-forward a department used, and how much
 
 **K14 Forecast full-year spend.** `F(r) = Σ` controllable spend over months 1–12 in return *r*. Null under the missing-return rule, and for a forecast return (R0–R11) whose full-year total is more than 10× or under a tenth of both returns it's compared with, with at least £100m among them: a data-entry error, not a forecast ([ADR 0022](../decisions/0022-implausible-forecast-returns.md)).
 
-**K15 Forecast error.** `E(r) = (F(r) − A) / A`, where `A = F(final return)` = Σ final-return months 1–12 (ADR 0003 C3). Negative = under-forecast. Absolute error `|E(r)|`.
+**K15 Forecast error.** `E(r) = (F(r) − A) / A`, where `A = F(final return)` = Σ final-return months 1–12 (ADR 0003 C3). Negative = under-forecast. Absolute error `|E(r)|`. Measured only where `A` is at least **£100m** ([ADR 0024](../decisions/0024-forecast-accuracy-floor-and-budget-group.md)), so small bodies' ratios don't swamp K16.
 
-**K16 Bias and MAPE by horizon.** Across years (and departments, for the overview) at the same horizon: `Bias(h)` = mean of E, `MAPE(h)` = mean of |E|, both over non-null values only. `n` (department-years) is shown with every point.
+**K16 Bias and MAPE by horizon.** Across years (and departments, for the overview) at the same horizon: `Bias(h)` = mean of E, `MAPE(h)` = mean of |E|, both over non-null values only. `n` (department-years) is shown with every point. Included groups only, by control budget; pooled for all included groups and for the named 10.
 
-**K17 Forecast underspend vs plan.** `FU(r) = K09 − F(r)`, on the control-total definition. Plan years only. Compared with K12, it shows whether the expected underspend at `r_SE` was **above the carry-forward limit**, the situation where "spend it or lose it" applies most.
+**K17 Forecast underspend vs plan.** `FU(r) = K09 − F(r)`, on the control-total definition. Plan years only. At the budget group, so FCO's forecasts join FCDO's as its plans do; null where K09 missed its benchmark ([ADR 0024](../decisions/0024-forecast-accuracy-floor-and-budget-group.md)). Compared with K12, it shows whether the expected underspend at `r_SE` was **above the carry-forward limit**, the situation where "spend it or lose it" applies most.
 
 **K18 Late spend-up.** `LS = (F(final) − F(r_SE)) / F(r_SE)`: how much forecast full-year spending rose after the December carry-forward deadline. Positive = the department ended up spending more than it forecast at the deadline.
 - It needs no Plans, so it covers every forecast year.

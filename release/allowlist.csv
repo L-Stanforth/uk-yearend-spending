@@ -33,6 +33,8 @@ warehouse,int_spike_test_department_year,publish,dbt intermediate model
 warehouse,fct_budget_annual,publish,annual snapshot fact (K09-K10)
 warehouse,mart_budget_benchmark,publish,K09 benchmark against Supplementary Estimates
 warehouse,mart_budget_outturn,publish,metric mart (K09-K13)
+warehouse,mart_forecast_accuracy,publish,metric mart (K14-K15, K17)
+warehouse,mart_forecast_funnel,publish,metric mart (K16)
 warehouse,mart_parse_rejects,publish,metric mart (K27)
 warehouse,mart_pay_accounts,publish,metric mart (K35)
 warehouse,mart_phasing,publish,metric mart
