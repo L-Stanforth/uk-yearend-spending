@@ -147,6 +147,31 @@ seeds:
         control_budget: varchar
         explanation: varchar
 
+  - name: spend25k_header_aliases
+    description: >
+      The £25k files' header names (as ingest.spend25k_load tidies them) that map to a canonical
+      column, measured against all 2,815 files on 28/12/2026. alias_rank orders the names that can
+      stand for one column: when a file has two, the lower rank wins (YJB's amount over its
+      distribution line amount, which leaves out VAT). Names not listed stay in bronze only. The
+      loader also uses it to find the header row.
+    config:
+      column_types:
+        alias: varchar
+        canonical_column: varchar
+        alias_rank: integer
+    columns:
+      - name: alias
+        data_tests:
+          - unique
+          - not_null
+      - name: canonical_column
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [department_family, entity, payment_date, expense_type, expense_area,
+                  supplier, transaction_number, amount, description, supplier_postcode,
+                  supplier_type, contract_number, project_code, expenditure_type]
+
   - name: explained_rejects
     description: >
       Rejected source rows that have been looked at and explained, by file and row number. K27

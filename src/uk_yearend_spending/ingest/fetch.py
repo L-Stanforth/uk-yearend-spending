@@ -12,8 +12,8 @@ are downloaded only, into data/landing/annual_reports_<fy>_<group_code>/: their 
 costs are read by hand into the pay_accounts_check seed (K35).
 
 sources/spend25k.csv lists the £25k spend files, written by ingest.spend25k from GOV.UK.
-They land in data/landing/spend25k_<fy>_<group_code>/ and are loaded into bronze from
-stage 3 chunk 2.
+They land in data/landing/spend25k_<fy>_<group_code>/ and load into bronze as
+spend_line_raw (ingest.spend25k_load).
 
     uv run python -m uk_yearend_spending.ingest.fetch
 """
@@ -34,6 +34,7 @@ from uk_yearend_spending.ingest.oscar1 import (
 )
 from uk_yearend_spending.ingest.oscar2 import load_annual, load_inyear
 from uk_yearend_spending.ingest.reference import load_reference_pesa
+from uk_yearend_spending.ingest.spend25k_load import load_spend25k
 
 DEFAULT_SOURCES = [
     Path("sources/oscar1.csv"),
@@ -49,7 +50,7 @@ LOADERS = {
     "oscar2_annual": load_annual,
     "reference_pesa": load_reference_pesa,
     "annual_reports": lambda path, bronze_dir, url: [],
-    "spend25k": lambda path, bronze_dir, url: [],
+    "spend25k": load_spend25k,
 }
 DEFAULT_LANDING_DIR = Path("data/landing")
 # GOV.UK access rules (doc 01): a generic User-Agent, one request at a time, a pause.

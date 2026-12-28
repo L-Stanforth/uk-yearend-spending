@@ -9,6 +9,7 @@ bronze,spend_line_raw,never,"supplier-level or £25k line-level, ADR 0007"
 bronze,spend_reject,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,account_flags,publish,dbt seed
 warehouse,explained_rejects,publish,dbt seed
+warehouse,spend25k_header_aliases,publish,dbt seed
 warehouse,included_groups,publish,dbt seed
 warehouse,k24_known_differences,publish,dbt seed
 warehouse,pay_accounts_check,publish,dbt seed

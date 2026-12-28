@@ -209,9 +209,10 @@ def load_workbook(
     parser_version: str,
     records: Callable[[Path], AbstractContextManager[Records]] = _xlsx_records,
 ) -> list[LoadResult]:
-    """Load one XLSX file into bronze as <era>_raw, keyed by the sha256 of its bytes.
+    """Load one file into bronze as <era>_raw, keyed by the sha256 of its bytes.
 
-    records turns the file into a header and rows; by default the rows of its one sheet.
+    records turns the file into a header and rows; by default the rows of an XLSX's
+    one sheet.
     Idempotent: a file already in bronze at this parser version is skipped. When the file
     at source_url is re-published with different bytes, the earlier version is removed
     once the new one is in place.
@@ -229,6 +230,8 @@ def load_workbook(
         zip_member=None,
         source_bytes=path.stat().st_size,
     )
+    # Even after a skip: a crash may have stopped the last run before this, or the URL
+    # may now serve bytes another URL already loaded.
     remove_superseded(bronze_dir, era, source_url, {result.file_id})
     return [result]
 

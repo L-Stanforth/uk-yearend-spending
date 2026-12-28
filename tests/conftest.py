@@ -9,6 +9,7 @@ from dbt.cli.main import dbtRunner
 from uk_yearend_spending.ingest.oscar1 import LoadResult, load_oscar1_zip
 from uk_yearend_spending.ingest.oscar2 import load_annual, load_inyear
 from uk_yearend_spending.ingest.reference import load_reference_pesa
+from uk_yearend_spending.ingest.spend25k_load import load_spend25k
 
 DBT_DIR = Path(__file__).parents[1] / "dbt"
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -65,6 +66,11 @@ def fixture_warehouse(tmp_path_factory: pytest.TempPathFactory) -> FixtureWareho
         FIXTURES / "reference/PSS_Nov_2026_Budgets_trimmed.xlsx",
         bronze,
         "https://example.test/pss.xlsx",
+    )
+    load_spend25k(
+        FIXTURES / "spend25k/synthetic_spend_over_25000_march_2020.csv",
+        bronze,
+        "https://example.test/spend_march_2020.csv",
     )
     sources = tmp_path / "oscar1.csv"
     sources.write_text(

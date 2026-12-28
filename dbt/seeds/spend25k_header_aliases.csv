@@ -1,0 +1,107 @@
+alias,canonical_column,alias_rank
+department family,department_family,1
+departmental family,department_family,2
+department,department_family,3
+dept family,department_family,4
+dept/family,department_family,5
+family,department_family,6
+dept,department_family,7
+entity,entity,1
+date,payment_date,1
+payment date,payment_date,2
+date paid,payment_date,3
+invoice paid date,payment_date,4
+transaction date,payment_date,5
+date paid on statement,payment_date,6
+expense type,expense_type,1
+expense type 6,expense_type,2
+expenses type,expense_type,3
+invoice account description,expense_type,4
+account code description,expense_type,5
+account description,expense_type,6
+expense area,expense_area,1
+expense area rev,expense_area,2
+expense area (rev),expense_area,3
+expense area(rev),expense_area,4
+exp area (rev),expense_area,5
+expenses area,expense_area,6
+expense area 1,expense_area,7
+invoice cost centre description,expense_area,8
+cost centre description,expense_area,9
+business area description,expense_area,10
+business area,expense_area,11
+supplier,supplier,1
+supplier name,supplier,2
+sop supplier name,supplier,3
+vendor (supplier) name,supplier,4
+name,supplier,5
+transaction number,transaction_number,1
+transaction no,transaction_number,2
+transction number,transaction_number,3
+transaction nr,transaction_number,4
+transaction id,transaction_number,5
+payment / transaction number,transaction_number,6
+invoice/transaction number,transaction_number,7
+invoice/ transaction number,transaction_number,8
+system transaction number,transaction_number,9
+payment number,transaction_number,10
+voucher number,transaction_number,11
+po/voucher number,transaction_number,12
+invoice number,transaction_number,13
+ref no,transaction_number,14
+transaction reference,transaction_number,15
+chaps reference number,transaction_number,16
+urn,transaction_number,17
+amount,amount,1
+£,amount,2
+œ,amount,3
+amount (£),amount,4
+amount £,amount,5
+amount (œ),amount,6
+amount (�),amount,7
+£amount,amount,8
+£ amount,amount,9
+spend,amount,10
+sum of amount,amount,11
+transparency invoice amount,amount,12
+total transparency amount,amount,13
+paid amount,amount,14
+distribution line amount,amount,15
+invoice distribution amount,amount,16
+sum of invoice distribution amount,amount,17
+invoice line amount,amount,18
+total line spend,amount,19
+invoice amount,amount,20
+total amount,amount,21
+base amount,amount,22
+gross amount,amount,23
+total,amount,24
+value,amount,25
+total cash paid,amount,26
+description,description,1
+item text,description,2
+text,description,3
+payment description,description,4
+transaction description,description,5
+publication description,description,6
+po line description,description,7
+invoice line description,description,8
+item description,description,9
+invoice description,description,10
+narrative,description,11
+plain eng,description,12
+supplier postcode,supplier_postcode,1
+postal code,supplier_postcode,2
+postcode,supplier_postcode,3
+post code,supplier_postcode,4
+supplier post code,supplier_postcode,5
+supplier site post code,supplier_postcode,6
+supplier site postcode,supplier_postcode,7
+supplier postalcode,supplier_postcode,8
+supplier's postal code,supplier_postcode,9
+supplier type,supplier_type,1
+supplier class,supplier_type,2
+contract number,contract_number,1
+latest contract number,contract_number,2
+project code,project_code,1
+expenditure type,expenditure_type,1

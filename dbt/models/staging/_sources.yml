@@ -23,6 +23,15 @@ sources:
         description: One row per source row a loader couldn't parse, with its row number, raw text and reason (K27).
       - name: source_file
         description: One manifest row per loaded file. The loader writes it last, so a raw file without one is an incomplete load.
+      - name: spend_line_raw
+        description: >
+          Every data row of a department's £25k spend file, each column as published under its tidied
+          header name (ingest.spend25k_load), plus file_id, row_number and sheet. Never published
+          (ADR 0007); spend25k_header_aliases maps the names to canonical columns.
+      - name: spend_reject
+        description: >
+          £25k rows a loader couldn't place (values beyond the header), with row number, raw text and
+          reason (K27). Kept apart from rejects because the text names suppliers; never published.
 
   - name: source_list
     description: The committed lists of files to download.
