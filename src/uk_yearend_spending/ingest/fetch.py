@@ -1,9 +1,9 @@
 """Download the files in the source lists and load each into bronze.
 
 Each list is named after its source era (sources/oscar1.csv, sources/oscar2_inyear.csv,
-sources/oscar2_annual.csv, sources/reference_pesa.csv), which picks the loader. Each
-file lands in data/landing/<era>_<fy>_<release>/, so the same year from two annual
-releases never collides. A file already downloaded is not
+sources/oscar2_annual.csv, sources/reference_pesa.csv, sources/reference_pscg.csv), which
+picks the loader. Each file lands in data/landing/<era>_<fy>_<release>/, so the same year
+from two annual releases never collides. A file already downloaded is not
 fetched again and a file already in bronze is not loaded again, so a rerun only
 does what is missing.
 
@@ -33,7 +33,10 @@ from uk_yearend_spending.ingest.oscar1 import (
     load_oscar1_zip,
 )
 from uk_yearend_spending.ingest.oscar2 import load_annual, load_inyear
-from uk_yearend_spending.ingest.reference import load_reference_pesa
+from uk_yearend_spending.ingest.reference import (
+    load_reference_pesa,
+    load_reference_pscg,
+)
 from uk_yearend_spending.ingest.spend25k_load import load_spend25k
 
 DEFAULT_SOURCES = [
@@ -41,6 +44,7 @@ DEFAULT_SOURCES = [
     Path("sources/oscar2_inyear.csv"),
     Path("sources/oscar2_annual.csv"),
     Path("sources/reference_pesa.csv"),
+    Path("sources/reference_pscg.csv"),
     Path("sources/annual_reports.csv"),
     Path("sources/spend25k.csv"),
 ]
@@ -49,6 +53,7 @@ LOADERS = {
     "oscar2_inyear": load_inyear,
     "oscar2_annual": load_annual,
     "reference_pesa": load_reference_pesa,
+    "reference_pscg": load_reference_pscg,
     "annual_reports": lambda path, bronze_dir, url: [],
     "spend25k": load_spend25k,
 }

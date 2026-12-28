@@ -204,3 +204,57 @@ def test_dbt_build_passes_on_the_fixture(fixture_warehouse: FixtureWarehouse) ->
     ]
     assert compared_years == ["2025-26"]
     assert rejects == [("oscar2_annual", loaded_annual.rows_read, 0, 0)]
+
+
+def test_recipient_sectors_on_the_fixture(fixture_warehouse: FixtureWarehouse) -> None:
+    with duckdb.connect(str(fixture_warehouse.warehouse)) as con:
+        references = con.execute(
+            "SELECT reference_norm, CAST(valid_from AS VARCHAR), recipient_sector, sector_source"
+            " FROM int_sector_reference ORDER BY reference_norm, valid_from"
+        ).fetchall()
+        lines = con.execute(
+            "SELECT supplier_norm, recipient_sector, sector_source FROM int_spend_line_sector"
+            " ORDER BY supplier_norm"
+        ).fetchall()
+        (k25,) = con.execute(
+            "SELECT k25_classified_share FROM mart_data_quality"
+            " WHERE group_code = 'DFT004' AND fy = '2019-20'"
+        ).fetchone()
+
+    # The real guide's rows: the Education Funding Agency closed and keeps its sector, RBS left
+    # the public sector on 1 June 2024, the guide marks Public Health England private on closing
+    # so GOV.UK's sector wins, and NHS Blood and Transplant (a public corporation) is NHS
+    assert references == [
+        ("DEPARTMENT FOR TRANSPORT", "1900-01-01", "central government", "ons guide"),
+        ("DFT", "1900-01-01", "central government", "govuk abbreviation"),
+        ("EDUCATION FUNDING AGENCY", "1900-01-01", "central government", "ons guide"),
+        ("EFA", "1900-01-01", "central government", "govuk abbreviation"),
+        (
+            "KENT COUNTY COUNCIL",
+            "1900-01-01",
+            "local government and schools",
+            "ons guide",
+        ),
+        ("NHS BLOOD AND TRANSPLANT", "1900-01-01", "NHS", "ons guide"),
+        ("PHE", "1900-01-01", "central government", "govuk abbreviation"),
+        (
+            "PUBLIC HEALTH ENGLAND",
+            "1900-01-01",
+            "central government",
+            "govuk organisations",
+        ),
+        ("ROYAL BANK OF SCOTLAND", "1900-01-01", "other public sector", "ons guide"),
+        (
+            "ROYAL BANK OF SCOTLAND",
+            "2024-06-01",
+            "private and third sector",
+            "ons guide",
+        ),
+    ]
+    # The synthetic file's two companies are private; its arm's-length body is in neither list
+    assert lines == [
+        ("EXAMPLE ARMS LENGTH BODY", "unclassified", "unmatched"),
+        ("EXAMPLE CONSULTING", "private and third sector", "company name"),
+        ("EXAMPLE IT", "private and third sector", "company name"),
+    ]
+    assert k25 == (30000 + 25500.5) / (30000 + 1200000 + 25500.5)

@@ -307,3 +307,37 @@ seeds:
     data_tests:
       - unique:
           column_name: "fy || '|' || group_code"
+
+  - name: supplier_sector_review
+    description: >
+      K19 step 1 and K26: the hand-checked recipient sector of each department's 50 largest £25k
+      suppliers by value either way, FY 2016-17 to 2025-26, keyed by normalised supplier name
+      (normalise_supplier_name). A supplier the ONS reclassified has one row per sector, with dates
+      that don't overlap. evidence says where the sector comes from. Never published: it names
+      suppliers from the £25k files (ADR 0007).
+    config:
+      column_types:
+        supplier_norm: varchar
+        valid_from: date
+        valid_to: date
+        recipient_sector: varchar
+        evidence: varchar
+    columns:
+      - name: supplier_norm
+        data_tests:
+          - not_null
+      - name: valid_from
+        data_tests:
+          - not_null
+      - name: valid_to
+        data_tests:
+          - not_null
+      - name: recipient_sector
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['central government', 'local government and schools', 'NHS', 'other public sector',
+                  'private and third sector', 'unclassified']
+      - name: evidence
+        data_tests:
+          - not_null

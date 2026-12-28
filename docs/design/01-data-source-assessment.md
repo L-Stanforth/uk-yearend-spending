@@ -150,6 +150,22 @@ Measured, from HM Treasury's [OSCAR annual release November 2026](https://www.go
 - **What I use:** the Budget Exchange limits table in each year (Table 2.A: 2016-17 p34, 2017-18 p34, 2018-19 p37, 2019-20 p36; Table 1.B: 2020-21 p21, 2021-22 p21), in the `budget_exchange_rates` seed. The rates are the same every year: 0.75% of RDEL and 1.5% of CDEL over £14bn of total DEL, 1% and 2% from £2bn to £14bn, 2% and 4% under £2bn.
 - **Rules that shape K13 (measured in the 2016-17 text, unchanged later):** the limit is "a percentage of Resource DEL and Capital DEL in the year"; approval up to it is automatic, and HM Treasury can agree more (§2.6); any carry-forward brought in from the previous year is netted off what can be carried into the next (§2.9); the surrender goes through the Supplementary Estimate and the drawdown comes at the next Main Estimate (§2.12).
 
+## Reference source: ONS public sector classification guide
+
+- **What it is (measured, 28/12/2026):** the Office for National Statistics' list of every body it has classified to a sector for the national accounts, with the sector, its ESA 2010 code, the date the classification applies from, any previous classification, and the sponsoring department. The [December 2026 edition](https://www.ons.gov.uk/methodology/classificationsandstandards/economicstatisticsclassifications/introductiontoeconomicstatisticsclassifications) is one 745 KB XLSX; its "Organisation|Institutional Unit" sheet has 3,382 bodies. Disbanded bodies stay in with the ESA code "Disbanded or Deleted Entity". Classes of body are listed en bloc rather than one by one (academies, FE colleges, NHS trusts, councils, police and crime commissioners).
+- **Use:** K19 step 3 and the name rules of step 4 ([ADR 0029](../decisions/0029-recipient-sector.md)). The edition is pinned by sha256 in `sources/reference_pscg.csv`; the loader stops if the sheet's header changes.
+- **Access:** one file from `www.ons.gov.uk`, which publishes no robots.txt (checked 28/12/2026) and needs no key. Updated monthly; I'll move the pin with each data release.
+
+## Reference source: GOV.UK organisations
+
+- **What it is (measured, 28/12/2026):** the [GOV.UK Organisations API](https://www.gov.uk/api/organisations) lists every organisation with a GOV.UK presence, 1,274 in 64 pages of 20, including 604 closed bodies (Public Health England, the Education Funding Agency) with the bodies that replaced them. Each has a title, abbreviation, type (ministerial department, executive agency, public corporation and others) and status.
+- **Use:** K19 step 3, for central government bodies the ONS guide names differently. `uk_yearend_spending.ingest.organisations` snapshots it to one JSON file sorted by slug, so an unchanged list isn't loaded twice.
+- **Access:** the same public API family as discovery, no key, one request at a time with the 1.5 s pause.
+
+## Reference source considered: Get Information About Schools
+
+- The Department for Education's register of schools and academy trusts was doc 03's plan for matching schools. Its download site's robots.txt disallows every path, so it isn't used. The ONS guide's en-bloc classes cover the same bodies by name (ADR 0029).
+
 ## Context sources
 
 - **Why departments might rush: Budget Exchange.** Departments can carry a forecast underspend into the next year, but only within a limit set by department size (measured, from [Consolidated Budgeting Guidance 2025-26](https://www.gov.uk/government/publications/consolidated-budgeting-guidance-2025-to-2026/consolidated-budgeting-guidance-2025-26)):
@@ -166,7 +182,7 @@ Measured, from HM Treasury's [OSCAR annual release November 2026](https://www.go
 
 ## Licence and terms
 
-- All sources, PESA, Public Spending Statistics and the Supplementary Estimates included: **Open Government Licence v3.0**. The README must carry the attribution statement "Contains public sector information licensed under the Open Government Licence v3.0."
+- All sources, PESA, Public Spending Statistics, the Supplementary Estimates, the ONS public sector classification guide and the GOV.UK organisations list included: **Open Government Licence v3.0**. The README must carry the attribution statement "Contains public sector information licensed under the Open Government Licence v3.0."
 - GOV.UK Search and Content APIs: public, no key. No published rate limit found (checked again 28/12/2026). Ingestion makes one request at a time, with a 1.5 s pause, a generic User-Agent and two retries on a dropped connection, a 429 or a 5xx.
 - No scraping of HTML pages is needed. File discovery goes through the APIs, and downloads come from `assets.publishing.service.gov.uk`.
 
@@ -188,7 +204,7 @@ Measured, from HM Treasury's [OSCAR annual release November 2026](https://www.go
 | £25k covers a small share of comparable spending (Home Office 22%, V3) | Cash vs accruals gaps read as timing when they're coverage | Compare like with like (non-pay, matched organisations) and gate on cash coverage ≥ 50% (K28) |
 | Release vintage and reorganisations (DfE→DWP £4.5bn in 2025-26, V7) | False variances and late underspends | Plans and outturn from the same extract; forecasts compared only with forecasts; K24 on latest release vs latest PESA |
 | Date basis differs by department (payment vs invoice date) | Phasing comparisons skewed | Record each department's date basis from its glossary page. Test the April lag per department |
-| Transfers between public bodies misclassified (DfE cash March index 0.11–0.97 depending on the rule, V8) | Totals double counted, cash indices unstable | Recipient sector classification from the ONS public sector classification guide, Get Information About Schools and the GOV.UK organisations list, suffix-insensitive matching, top suppliers reviewed by hand. Headline cash metrics use private and third sector only |
+| Transfers between public bodies misclassified (DfE cash March index 0.11–0.97 depending on the rule, V8) | Totals double counted, cash indices unstable | Recipient sector classification from the ONS public sector classification guide (its en-bloc classes stand in for Get Information About Schools) and the GOV.UK organisations list, suffix-insensitive matching, top suppliers reviewed by hand (ADR 0029). Headline cash metrics use private and third sector only |
 | Old files in PDF or XLS | Gaps or extra parsing work | Skip PDFs (record them as known gaps). Parse XLS, XLSX and ODS |
 | OSCAR files are large (OSCAR I about 15 GB unpacked) | Slow ingestion, CI limits | Stream-unzip straight to Parquet. Cache locally. CI runs on a small fixture extract |
 | Reorganisations (e.g. BEIS split, 2023) | Breaks in department series | The chosen departments were mostly stable. Document any changes |

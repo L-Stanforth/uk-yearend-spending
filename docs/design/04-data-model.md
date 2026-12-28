@@ -12,7 +12,7 @@ flowchart LR
         S1[£25k spend files<br/>CSV / XLS / XLSX / ODS]
         S2[OSCAR I extracts<br/>2016-17 – 2021-22<br/>pipe text in zips]
         S3[OSCAR II annual + in-year<br/>XLSX / zips]
-        S4[Reference lists<br/>ONS classification guide,<br/>GIAS, GOV.UK orgs, PESA]
+        S4[Reference lists<br/>ONS classification guide,<br/>GOV.UK orgs, PESA]
     end
     API[[GOV.UK Search +<br/>Content APIs]] -.discover.-> S1 & S2 & S3
     S1 & S2 & S3 & S4 -->|Python ingest:<br/>download, hash, stream-parse| BRZ[(Bronze<br/>Parquet, text columns,<br/>one table per source era)]
@@ -40,7 +40,7 @@ All of it runs locally: one DuckDB file plus Parquet. No server. Built data is p
 | `bronze.oscar2_annual_raw` | OSCAR II annual | One row of an annual XLSX | Version `Outturn`, month `P00` only |
 | `bronze.oscar2_inyear_raw` | OSCAR II in-year | One row of an in-year zip member (CSV per return, e.g. `MFO-R12-2021-22.csv`) or a forecast XLSX (2025-26) | 91 columns, months `P01`–`P12`, version `Forecast`. No `Period 0` |
 | `bronze.oscar_quarterly_raw` | OSCAR II quarterly CSV | One row | The 16-column current-year file, used only to keep the dashboard current between annual releases |
-| `bronze.reference_*` | reference | One row per list | ONS public sector classification guide, GIAS establishments and trusts, GOV.UK organisations, PESA outturn tables |
+| `bronze.reference_*` | reference | One row per list | ONS public sector classification guide (`reference_pscg_raw`), a GOV.UK organisations snapshot (`reference_govuk_org_raw`), PESA outturn tables |
 
 **Storage and streaming.** OSCAR I zips are 50–115 MB, and each unpacks to about 3 GB of text (about 15 GB across the years). They are **stream-unzipped and parsed straight to Parquet** in chunks and never fully held in memory or on disk as text. Bronze measured 445 MB of Parquet for all ten OSCAR I files (six years, two vintages for four of them). Downloads are listed in the committed `sources/oscar1.csv` (URL, release, year, size, sha256, and `is_selected`, the one vintage per year that dbt reads, [ADR 0010](../decisions/0010-oscar-i-vintage-per-year.md)). Each goes to a temporary path, is checked against the expected size, then renamed into `data/landing/<era>_<fy>_<release>/`, so an interrupted download never looks complete. Bronze files are keyed by hash. The November 2022 zips use Deflate64, so the loader streams them through Info-ZIP `unzip`. Everything under `data/` is gitignored.
 
@@ -63,8 +63,10 @@ All of it runs locally: one DuckDB file plus Parquet. No server. Built data is p
 | `int_oscar_return_implausible` | Dept × FY × forecast return × control total | Flags a full-year total more than 10× or under a tenth of both returns it's compared with (previous and next, or the two nearest at either end of the year), with at least £100m among them. Forecast metrics for those combinations are **null** ([ADR 0022](../decisions/0022-implausible-forecast-returns.md)) |
 | `int_oscar_month_outturn` | Dept × control budget (RDEL / CDEL) × cost type (pay / non-pay) × FY × month | Monthly values from the **final return** (K01), plus the **first-reported** value from R12 per the release calendar (K03b, K06, K29, K31b–K33b, K34), null for arrears department-years. OSCAR I `Period 0` is kept as a separate annual row (K37), never added to March |
 | `int_spike_test_department_year` | Variant × dept × FY | Pay and non-pay monthly values, run rates and indices for each spike test variant, with `is_in_gate` and the exclusion reason (COVID, arrears, no first-reported March, null pay index, null non-pay index). Feeds `mart_spike_test` and the data quality page |
-| `int_supplier_match` | Raw supplier → normalised supplier | `supplier_norm_key` from the tested `normalise_supplier_name` macro (case, punctuation, legal suffixes). Then exact normalised match, then the reviewed seed, then postcode-assisted grouping. Records `match_method` |
-| `int_recipient_sector` | One normalised supplier | The K19 cascade: ONS classification guide → GIAS → GOV.UK orgs → `Supplier type` → reviewed seed → company-style name → unclassified. Records `sector_source` |
+| `int_sector_reference` | Reference name × valid_from | The ONS guide's and GOV.UK's names with their recipient sector over dates that don't overlap: a closed body keeps its sector, a reclassified one changes on its date ([ADR 0029](../decisions/0029-recipient-sector.md)) |
+| `int_supplier_match` | Raw supplier spelling | `supplier_norm` from the tested `normalise_supplier_name` macro (case, punctuation, brackets, supplier numbers, cost codes, legal suffixes) and whether the spelling has a company form. Postcode-assisted grouping is chunk 6's |
+| `int_recipient_sector` | Normalised supplier × valid_from | The K19 cascade: reviewed seed → placeholder → ONS guide or GOV.UK → ONS en-bloc name rule → public-sector prefix → `Supplier type` → company-style name → unclassified. Records `sector_source` |
+| `int_spend_line_sector` | One £25k line | The line's sector on its payment date |
 
 ## 4. Gold: star schema
 
@@ -103,7 +105,7 @@ erDiagram
 | `dim_department` | **One row per departmental group** | name, code (`DEPARTMENT_GROUP_CODE`), Budget Exchange group per FY (via seed / `BX_VALIDATION_GROUP`), **`is_named_10`**, **`is_included`**, `exclusion_reason` (devolved, parliamentary) | Type 1. Inclusion from the `included_groups` seed |
 | `dim_organisation` | OSCAR organisation | code, name, `department_key`, organisation type (department / agency / ALB / NHS / LA), **`publishes_25k`**, **`in_matched_scope`** | Effective-dated department link (organisations move between departments) |
 | `map_source_org` (seed) | Department × £25k entity spelling × page × valid_from | → `organisation_code` (null outside the matched scope), `valid_to`, a note | Effective-dated; a row for one GOV.UK page wins over the department's. Defines the **matched scope** (V2). Executive agencies map to their department's own organisation, trading funds and companies to none ([ADR 0028](../decisions/0028-spend-lines-in-silver.md)) |
-| `dim_supplier` | Normalised supplier | display name, `sector_key`, `is_individual_suspected`, `match_method` | Type 1 |
+| `dim_supplier` | Normalised supplier | display name (most common spelling), latest `recipient_sector`, `sector_source`; `is_individual_suspected` comes in chunk 6 | Type 1; a line's own sector is effective-dated in `int_spend_line_sector` |
 | `dim_recipient_sector` | Sector (6) | central government, local government and schools, NHS, other public sector, private and third sector, unclassified | Static |
 | `dim_expense_category` + `map_expense_type` | ~15 categories / dept × raw type | category, group | Seeds. Unmapped value is tracked |
 | `dim_account` | OSCAR economic category / account | code, name, PESA economic group, ESA group, **`is_non_cash`**, **`is_provision_utilisation`** (ADR 0009), **`is_pay`** (`STAFF COSTS`, all ESA codes; ESA group kept for the excluding-ESA-P2 sensitivity), **`is_income_unclassified`** (DEL rows neither resource nor capital), `is_comparable_to_25k` | Seed of codes, checked across eras |
@@ -111,9 +113,9 @@ erDiagram
 | `dim_forecast_return` | FY × return × era | return label, `months_outturn` (Rn → n), `horizon_months`, **`is_r_se`** (last before Supplementary Estimates), **`is_first_march_actual`** (R12), `is_final` | From the **release calendar seed**, validated against the data (V4) |
 
 ### Seeds (small CSVs in git, reviewed by hand)
-`release_calendar` (return → months of outturn, `r_SE`, first-March-actual return; arrears is derived from the data in `int_oscar_return_dept`), `supplementary_estimates` (plan year → Supplementary Estimates publication date, for K09; ADR 0021), `included_groups` (group code × FY → included, `is_named_10`, exclusion reason; ADR 0006), `pay_accounts_check` (staff costs from annual reports and accounts, 10 departments × 2018-19 and 2023-24, cited; K35), `map_source_org`, `map_expense_type`, `dim_expense_category`, `supplier_sector_review` (top 50 per department, K26), `budget_exchange_rates` (rates by FY, Budget Exchange group and control total, from the Consolidated Budgeting Guidance; K12), `estimates_limits` (the named 10's published Supplementary Estimates limits, cited; K09's benchmark, ADR 0023), `budget_group_map` (FCO's plans into FCDO), `account_flags` (non-cash, pay, comparable), `plans_2022_26` (**optional**, only if a reliable source is found: one cited row per department × year × control total).
+`release_calendar` (return → months of outturn, `r_SE`, first-March-actual return; arrears is derived from the data in `int_oscar_return_dept`), `supplementary_estimates` (plan year → Supplementary Estimates publication date, for K09; ADR 0021), `included_groups` (group code × FY → included, `is_named_10`, exclusion reason; ADR 0006), `pay_accounts_check` (staff costs from annual reports and accounts, 10 departments × 2018-19 and 2023-24, cited; K35), `map_source_org`, `map_expense_type`, `dim_expense_category`, `supplier_sector_review` (each department's top 50 by value over the period, 430 suppliers with dated rows where the ONS reclassified one, and the evidence; K19 step 1, K26; never released), `budget_exchange_rates` (rates by FY, Budget Exchange group and control total, from the Consolidated Budgeting Guidance; K12), `estimates_limits` (the named 10's published Supplementary Estimates limits, cited; K09's benchmark, ADR 0023), `budget_group_map` (FCO's plans into FCDO), `account_flags` (non-cash, pay, comparable), `plans_2022_26` (**optional**, only if a reliable source is found: one cited row per department × year × control total).
 
-Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PESA tables) are **downloaded by ingestion**, not committed, because they change monthly.
+Large reference lists (ONS classification guide, GOV.UK organisations, PESA tables) are **downloaded by ingestion**, not committed, because they change monthly.
 
 ## 5. Metric marts: the semantic layer
 
@@ -131,8 +133,9 @@ Large reference lists (ONS classification guide, GIAS, GOV.UK organisations, PES
 | `mart_spike_test` | Test variant × department (pooled over gate years), plus one `'all'` row per variant holding the outcome | K34 (placebo rank and the 11 placebo excesses), pass flag, pooled numerators and denominators, **K36** outcome; variants: headline, without DHSC and DfE, without DfT 2019-20, final-return, pay excluding ESA-P2, utilisation of provisions kept in |
 | `mart_march_detail` | Dept × category × FY × March/other | K20, K22, top private-sector suppliers (organisations only) |
 | `mart_transfers` | Dept × sector × FY × month | Public-sector flows by recipient sector (K19), shown separately from purchases |
-| `mart_concentration` | Dept (and "all") × FY × March/other | K21, ΔHHI, K25 |
-| `mart_data_quality` | Dept × FY (+ file / return detail) | K23, K25, K26, K29, status fallback log, null returns, arrears department-years |
+| `mart_concentration` | Dept (and "all") × FY × March/other | K21, ΔHHI, with K25 alongside |
+| `mart_data_quality` | Named dept × FY | K23, K25 |
+| `mart_supplier_review` | Named dept | K26 over the whole period |
 | `mart_reconciliation` | Publication × PESA department × FY × control total | K24 ([ADR 0015](../decisions/0015-reconciliation-rules.md)): a PESA department can cover several OSCAR groups, and MHCLG splits across two |
 | `mart_parse_rejects` | Bronze file | K27: rows read, rejected and explained |
 | `mart_pay_accounts` | Named dept × seeded FY | K35 ([ADR 0016](../decisions/0016-pay-vs-accounts-check.md)): its own mart until `mart_data_quality` is built |
@@ -198,7 +201,7 @@ The heaviest step is the one-off stream parse of OSCAR I. Its output persists in
 
 Every pull request runs these on the fixtures in one GitHub Actions job, `.github/workflows/ci.yml` ([ADR 0019](../decisions/0019-pull-request-ci.md)).
 
-**Test fixtures** (ADR 0004 D6): trimmed real £25k files covering every header, encoding and format variant, a trimmed OSCAR I extract (pipe text, including `TYPE_BUDEX`, Locked and lower/upper-case status rows), a trimmed forecast XLSX pair (to test the null rule and the calendar), a trimmed R11/R12/R13 set with an arrears department and an entirely Locked R13 department, and a trimmed ONS / GIAS sample for sector matching.
+**Test fixtures** (ADR 0004 D6): trimmed real £25k files covering every header, encoding and format variant, a trimmed OSCAR I extract (pipe text, including `TYPE_BUDEX`, Locked and lower/upper-case status rows), a trimmed forecast XLSX pair (to test the null rule and the calendar), a trimmed R11/R12/R13 set with an arrears department and an entirely Locked R13 department, and a trimmed ONS guide and GOV.UK organisations sample for sector matching (`scripts/trim_k19_fixtures.py`).
 
 ## 8. Tool decisions
 

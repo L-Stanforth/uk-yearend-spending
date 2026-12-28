@@ -3,10 +3,12 @@ from pathlib import Path
 
 import duckdb
 import pytest
+from test_oscar2 import write_xlsx
 
 from uk_yearend_spending.ingest.reference import (
     HEADER,
     load_reference_pesa,
+    load_reference_pscg,
     table_records,
 )
 
@@ -125,3 +127,62 @@ def test_loading_the_same_workbook_twice_leaves_bronze_unchanged(
     assert len(before) == 3
     assert {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()} == before
     assert second == [replace(result, skipped=True) for result in first]
+
+
+PSCG_HEADER_CELLS = [
+    "Name", "Sector Classification", "ESA 2010 Code", "Classification Applies from",
+    "Date Classified", "Parent Company", "Subsidiaries", "Sponsoring Entity",
+    "Information", "Additional Information", "Previous Sector Classification",
+    "Previous ESA 2010 Code", "Previous Sponsoring Entity",
+]  # fmt: skip
+
+
+def pscg_workbook(path: Path, header: list[str] = PSCG_HEADER_CELLS) -> Path:
+    """The ONS guide's layout: a cover sheet, then the organisations below notes."""
+    return write_xlsx(
+        path,
+        {
+            "Cover_sheet": [["Public sector classification guide"]],
+            "Organisation|Institutional Unit": [
+                ["Organisation|Institutional Unit"],
+                ["This page contains the list of organisations ..."],
+                [],
+                header,
+                ["Education Funding Agency", "Not in the Public Sector",
+                 "Disbanded or Deleted Entity", 42826, 42900, "", "", "DfE", "", "",
+                 "Central Government", "S.1311", "DfE"],
+                ["Kent County Council", "Local Government", "S.1313", "", "", "", "",
+                 "", "", "", "", "", ""],
+                [],
+            ],
+        },
+    )  # fmt: skip
+
+
+def test_pscg_loads_each_organisation_as_published_text(tmp_path: Path) -> None:
+    path = pscg_workbook(tmp_path / "pscgdec2026.xlsx")
+    (result,) = load_reference_pscg(path, tmp_path / "bronze", URL)
+    path = tmp_path / "bronze" / "reference_pscg_raw" / f"{result.file_id}.parquet"
+    rows = duckdb.execute(
+        "SELECT * EXCLUDE (file_id, row_number) FROM read_parquet(?) ORDER BY row_number",
+        [str(path)],
+    ).fetchall()
+
+    assert (result.rows_read, result.rows_rejected) == (2, 0)
+    assert rows[0][:4] == (
+        "Education Funding Agency",
+        "Not in the Public Sector",
+        "Disbanded or Deleted Entity",
+        "42826",
+    )
+    assert rows[0][10] == "Central Government"
+    assert rows[1][:2] == ("Kent County Council", "Local Government")
+
+
+def test_pscg_with_a_changed_header_stops_the_load(tmp_path: Path) -> None:
+    path = pscg_workbook(
+        tmp_path / "pscg.xlsx",
+        [*PSCG_HEADER_CELLS[:2], "ESA Code", *PSCG_HEADER_CELLS[3:]],
+    )
+    with pytest.raises(ValueError, match="header"):
+        load_reference_pscg(path, tmp_path / "bronze", URL)

@@ -6,9 +6,13 @@ import pytest
 from dbt.adapters.duckdb.connections import DuckDBConnectionManager
 from dbt.cli.main import dbtRunner
 
+from uk_yearend_spending.ingest.organisations import load_organisations
 from uk_yearend_spending.ingest.oscar1 import LoadResult, load_oscar1_zip
 from uk_yearend_spending.ingest.oscar2 import load_annual, load_inyear
-from uk_yearend_spending.ingest.reference import load_reference_pesa
+from uk_yearend_spending.ingest.reference import (
+    load_reference_pesa,
+    load_reference_pscg,
+)
 from uk_yearend_spending.ingest.spend25k_load import load_spend25k
 
 DBT_DIR = Path(__file__).parents[1] / "dbt"
@@ -67,6 +71,12 @@ def fixture_warehouse(tmp_path_factory: pytest.TempPathFactory) -> FixtureWareho
         bronze,
         "https://example.test/pss.xlsx",
     )
+    load_reference_pscg(
+        FIXTURES / "reference/pscgdec2026_trimmed.xlsx",
+        bronze,
+        "https://example.test/pscg.xlsx",
+    )
+    load_organisations(FIXTURES / "reference/govuk_organisations_trimmed.json", bronze)
     load_spend25k(
         FIXTURES / "spend25k/synthetic_spend_over_25000_march_2020.csv",
         bronze,
@@ -94,6 +104,11 @@ def fixture_warehouse(tmp_path_factory: pytest.TempPathFactory) -> FixtureWareho
         "url,release,fy,bytes,sha256,is_selected\n"
         "https://example.test/pss.xlsx,2026-11,2025-26,0,,true\n"
     )
+    pscg_sources = tmp_path / "reference_pscg.csv"
+    pscg_sources.write_text(
+        "url,release,fy,bytes,sha256,is_selected\n"
+        "https://example.test/pscg.xlsx,2026-12,2026-27,0,,true\n"
+    )
     # The synthetic file is filed under DfT so its blank entity maps through map_source_org
     spend25k_sources = tmp_path / "spend25k.csv"
     spend25k_sources.write_text(
@@ -120,6 +135,7 @@ def fixture_warehouse(tmp_path_factory: pytest.TempPathFactory) -> FixtureWareho
                         "oscar2_annual_sources": str(annual_sources),
                         "reference_pesa_sources": str(reference_sources),
                         "spend25k_sources": str(spend25k_sources),
+                        "reference_pscg_sources": str(pscg_sources),
                     }
                 ),
             ]

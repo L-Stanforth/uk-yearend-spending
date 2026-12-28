@@ -43,3 +43,13 @@ models:
       - name: amount_gbp
         description: Pounds.
         config: {meta: {kpi: [K09, K10]}}
+
+  - name: dim_supplier
+    description: >
+      One row per normalised £25k supplier with its most common published spelling and its latest
+      K19 recipient sector. Never published (ADR 0007).
+    columns:
+      - name: supplier_norm
+        data_tests:
+          - unique
+          - not_null

@@ -23,6 +23,14 @@ sources:
         description: One row per source row a loader couldn't parse, with its row number, raw text and reason (K27).
       - name: source_file
         description: One manifest row per loaded file. The loader writes it last, so a raw file without one is an incomplete load.
+      - name: reference_pscg_raw
+        description: >
+          Every organisation on the ONS public sector classification guide's institutional units
+          sheet, each column as stored (dates as Excel serial numbers), plus file_id and row_number.
+      - name: reference_govuk_org_raw
+        description: >
+          A snapshot of the GOV.UK organisations list (ingest.organisations), closed bodies
+          included, one row per organisation, plus file_id and row_number.
       - name: spend_line_raw
         description: >
           Every data row of a department's £25k spend file, each column as published under its tidied
@@ -98,6 +106,21 @@ sources:
             data_tests:
               - relationships:
                   description: Every selected edition is in bronze.
+                  arguments:
+                    to: source('bronze', 'source_file')
+                    field: source_url
+                  config:
+                    where: is_selected
+      - name: reference_pscg
+        description: >
+          The edition of the ONS public sector classification guide K19 reads, pinned by sha256.
+        meta:
+          external_location: "read_csv('{{ var('reference_pscg_sources') }}', header = true)"
+        columns:
+          - name: url
+            data_tests:
+              - relationships:
+                  description: The selected edition is in bronze.
                   arguments:
                     to: source('bronze', 'source_file')
                     field: source_url

@@ -494,7 +494,9 @@ models:
     description: >
       K23 (doc 03 section 4) per named department and FY, 2016-17 to 2025-26: months with a
       loaded £25k file over the 12 expected, with the missing months listed. A nil return counts,
-      and a file covering several months covers each. K25, K26 and K29 join it in later chunks.
+      and a file covering several months covers each. K25: the share of the year's £25k value,
+      counted either way, with a normalised supplier and a recipient sector other than
+      unclassified. K26 is in mart_supplier_review and K29 in mart_revisions, at their own grains.
     data_tests:
       - unique:
           column_name: "group_code || '|' || fy"
@@ -510,8 +512,81 @@ models:
         config: {meta: {kpi: K23}}
       - name: months_missing
         description: The uncovered months (YYYY-MM), null when none.
+      - name: spend_value_gbp
+        description: The year's £25k line value counted either way, the K25 denominator. Null with no lines.
+        config: {meta: {kpi: K25}}
+      - name: classified_value_gbp
+        description: The part of spend_value_gbp with a normalised supplier and a known sector, the K25 numerator.
+        config: {meta: {kpi: K25}}
+      - name: k25_classified_share
+        description: >
+          classified_value_gbp / spend_value_gbp; null with no lines. The target is 0.9. DfE falls
+          short because of its own "Various" and "Redactions" placeholders (ADR 0029).
+        config: {meta: {kpi: K25}}
+
+  - name: mart_supplier_review
+    description: >
+      K26 (doc 03 section 4) per named department: of its 50 largest normalised £25k suppliers by
+      value counted either way, FY 2016-17 to 2025-26, how many have a row in
+      supplier_sector_review. Its own mart because the review covers the whole period. A new
+      release can bring a supplier into the top 50 that isn't reviewed yet, and K26 shows it.
+    data_tests:
+      - unique:
+          column_name: group_code
+    columns:
+      - name: suppliers_top
+        description: 50, or fewer for a department with fewer suppliers. The K26 denominator.
+        config: {meta: {kpi: K26}}
+      - name: suppliers_reviewed
+        description: Top suppliers with a reviewed sector, the K26 numerator.
+        config: {meta: {kpi: K26}}
+      - name: k26_reviewed_share
+        description: suppliers_reviewed / suppliers_top. The target is 1.
+        config: {meta: {kpi: K26}}
+      - name: value_top_gbp
+        description: The top suppliers' value counted either way.
+
+  - name: mart_transfers
+    description: >
+      £25k cash by K19 recipient sector per named department, FY and month, FY 2016-17 to 2025-26:
+      the flows to other public bodies (transfers, kept and shown apart, never dropped) beside what
+      goes to the private and third sector. Signed sums, so credit notes net off.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || spend_month || '|' || recipient_sector"
+    columns:
+      - name: recipient_sector
+        description: One of doc 03's six recipient sectors.
+        config: {meta: {kpi: K19}}
+        data_tests:
+          - not_null
+      - name: is_public_sector
+        description: True for central government, local government and schools, NHS and other public sector.
+      - name: amount_gbp
+        config: {meta: {kpi: K19}}
 
 unit_tests:
+  - name: k26_counts_a_reclassified_supplier_once
+    model: mart_supplier_review
+    description: >
+      G1's three suppliers are all in its top 50; B has two reviewed rows (a reclassification) and
+      counts once; C isn't reviewed. A blank supplier and years outside 2016-17 to 2025-26 don't count.
+    given:
+      - input: ref('int_spend_line_sector')
+        rows:
+          - {group_code: G1, fy: 2019-20, supplier_norm: A, amount_gbp: 100}
+          - {group_code: G1, fy: 2019-20, supplier_norm: B, amount_gbp: -200}
+          - {group_code: G1, fy: 2019-20, supplier_norm: C, amount_gbp: 50}
+          - {group_code: G1, fy: 2019-20, supplier_norm: "", amount_gbp: 1000}
+          - {group_code: G1, fy: 2026-27, supplier_norm: D, amount_gbp: 1000}
+      - input: ref('supplier_sector_review')
+        rows:
+          - {supplier_norm: A, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: NHS}
+          - {supplier_norm: B, valid_from: 1900-01-01, valid_to: 2024-05-31, recipient_sector: other public sector}
+          - {supplier_norm: B, valid_from: 2024-06-01, valid_to: 2099-12-31, recipient_sector: private and third sector}
+    expect:
+      rows:
+        - {group_code: G1, suppliers_top: 3, suppliers_reviewed: 2, value_top_gbp: 350}
   - name: late_spend_up_k18_on_the_all_row
     model: mart_phasing
     description: >
@@ -1361,7 +1436,9 @@ unit_tests:
     model: mart_data_quality
     description: >
       G1's two files span April 2016 to March 2026 except January 2020, so 2019-20 has 11 months
-      and lists 2020-01. G2 isn't one of the named 10.
+      and lists 2020-01. G2 isn't one of the named 10. K25 counts value either way: in 2019-20 a
+      £300 credit and a £500 line are classified and £200 is unclassified or has no name, so 0.8;
+      a year with no lines has no K25.
     given:
       - input: ref('included_groups')
         rows:
@@ -1372,15 +1449,21 @@ unit_tests:
           - {file_id: F1, group_code: G1, period_start: 2016-04-01, period_end: 2019-12-31}
           - {file_id: F2, group_code: G1, period_start: 2020-02-01, period_end: 2026-03-31}
           - {file_id: F3, group_code: G2, period_start: 2019-04-01, period_end: 2019-04-30}
+      - input: ref('int_spend_line_sector')
+        rows:
+          - {group_code: G1, fy: 2019-20, amount_gbp: -300, supplier_norm: A, recipient_sector: NHS}
+          - {group_code: G1, fy: 2019-20, amount_gbp: 500, supplier_norm: B, recipient_sector: private and third sector}
+          - {group_code: G1, fy: 2019-20, amount_gbp: 100, supplier_norm: C, recipient_sector: unclassified}
+          - {group_code: G1, fy: 2019-20, amount_gbp: 100, supplier_norm: "", recipient_sector: unclassified}
     expect:
       rows:
-        - {group_code: G1, fy: 2016-17, months_covered: 12, months_missing: null}
-        - {group_code: G1, fy: 2017-18, months_covered: 12, months_missing: null}
-        - {group_code: G1, fy: 2018-19, months_covered: 12, months_missing: null}
-        - {group_code: G1, fy: 2019-20, months_covered: 11, months_missing: 2020-01}
-        - {group_code: G1, fy: 2020-21, months_covered: 12, months_missing: null}
-        - {group_code: G1, fy: 2021-22, months_covered: 12, months_missing: null}
-        - {group_code: G1, fy: 2022-23, months_covered: 12, months_missing: null}
-        - {group_code: G1, fy: 2023-24, months_covered: 12, months_missing: null}
-        - {group_code: G1, fy: 2024-25, months_covered: 12, months_missing: null}
-        - {group_code: G1, fy: 2025-26, months_covered: 12, months_missing: null}
+        - {group_code: G1, fy: 2016-17, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2017-18, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2018-19, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2019-20, months_covered: 11, months_missing: 2020-01, k25_classified_share: 0.8}
+        - {group_code: G1, fy: 2020-21, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2021-22, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2022-23, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2023-24, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2024-25, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2025-26, months_covered: 12, months_missing: null, k25_classified_share: null}

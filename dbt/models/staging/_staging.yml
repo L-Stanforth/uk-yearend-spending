@@ -195,6 +195,16 @@ models:
       - name: fy
         description: Financial year of spend_month, e.g. 2019-20.
 
+  - name: stg_reference_pscg
+    description: >
+      One row per organisation in the selected edition of the ONS public sector classification
+      guide (K19), with its normalised name, its classification and previous classification, the
+      date the classification applies from, and whether the guide marks it disbanded.
+  - name: stg_govuk_org
+    description: >
+      One row per organisation in the GOV.UK organisations snapshot (K19), closed bodies included,
+      with its normalised title and abbreviation.
+
 unit_tests:
   - name: spend_line_dates_amounts_and_columns_per_file
     model: stg_spend_line

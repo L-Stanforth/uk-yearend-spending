@@ -188,15 +188,16 @@ This shows how much of the allowed carry-forward a department used, and how much
 
 ### Q4: What gets bought in March (private-sector cash spend)
 
-**K19 Recipient sector.** Each £25k supplier is assigned a sector, in order:
-  1. A match to the **ONS public sector classification guide** (central government, local government, public corporations, NHS bodies)
-  2. A match to **Get Information About Schools** (academy trusts and schools → local government and schools)
-  3. A match to the **GOV.UK organisations list** (central government)
-  4. Published `Supplier type` = Public Sector → other public sector
-  5. A hand-reviewed seed for the top suppliers by value
-  6. Everything left with a company-style name → private and third sector. Anything still unmatched → unclassified
+**K19 Recipient sector.** Each £25k supplier is assigned a sector per date range, from the first step that names it ([ADR 0029](../decisions/0029-recipient-sector.md)):
+  1. The hand-reviewed seed for each department's top 50 suppliers by value
+  2. A placeholder name (blank, "Various", "Redacted") → unclassified
+  3. An exact match to the **ONS public sector classification guide** or the **GOV.UK organisations list**. The ONS guide wins, with its dates: a closed body keeps its sector, a reclassified one changes on the date the guide gives
+  4. A name rule for the classes the ONS guide lists en bloc: NHS bodies → NHS; councils, combined authorities, police and crime commissioners, schools, academies and colleges → local government and schools. Get Information About Schools was the plan for schools, but its site doesn't allow automated access
+  5. The longest public-sector reference name the supplier starts with (two words and ten characters or more)
+  6. Published `Supplier type` (DHSC only): government → central government, other public → other public sector, company types → private and third sector
+  7. A company-style name → private and third sector. Anything still unmatched → unclassified
 
-  Matching normalises case, punctuation and legal suffixes (`LTD`, `LIMITED`, `PLC`), so "STUDENT LOANS COMPANY LTD" matches "Student Loans Company". Public-sector flows are kept and shown separately as transfers. They are never dropped.
+  Matching normalises case, punctuation, brackets, leading supplier numbers, trailing cost codes and legal suffixes (`LTD`, `LIMITED`, `PLC`), so "STUDENT LOANS COMPANY LTD" matches "Student Loans Company". A line takes its supplier's sector on the payment date. Public-sector flows are kept and shown separately as transfers. They are never dropped.
 
 **K20 March index by expense category.** K07 on private-sector cash spend, per standard category (about 15, mapped from departments' expense types). Contribution = category March excess ÷ total March excess.
 
