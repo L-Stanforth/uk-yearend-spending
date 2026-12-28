@@ -66,14 +66,20 @@ def test_wrong_sha256_leaves_no_file(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
-def test_existing_complete_file_is_not_fetched_again(tmp_path: Path) -> None:
+def test_existing_complete_file_is_not_fetched_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     (tmp_path / "extract.zip").write_bytes(BODY)
     client, requests = serving(lambda: BODY)
+    pauses: list[float] = []
+    monkeypatch.setattr("uk_yearend_spending.ingest.download.time.sleep", pauses.append)
 
-    path = download(client, URL, tmp_path, len(BODY))
+    path = download(client, URL, tmp_path, len(BODY), pause_seconds=1.5)
 
     assert path.read_bytes() == BODY
     assert requests == []
+    # A rerun with nothing new to fetch doesn't wait between files
+    assert pauses == []
 
 
 def test_existing_wrong_size_file_is_replaced(tmp_path: Path) -> None:

@@ -11,6 +11,10 @@ sources/annual_reports.csv lists departments' annual reports and accounts (PDF).
 are downloaded only, into data/landing/annual_reports_<fy>_<group_code>/: their staff
 costs are read by hand into the pay_accounts_check seed (K35).
 
+sources/spend25k.csv lists the £25k spend files, written by ingest.spend25k from GOV.UK.
+They land in data/landing/spend25k_<fy>_<group_code>/ and are loaded into bronze from
+stage 3 chunk 2.
+
     uv run python -m uk_yearend_spending.ingest.fetch
 """
 
@@ -37,6 +41,7 @@ DEFAULT_SOURCES = [
     Path("sources/oscar2_annual.csv"),
     Path("sources/reference_pesa.csv"),
     Path("sources/annual_reports.csv"),
+    Path("sources/spend25k.csv"),
 ]
 LOADERS = {
     "oscar1": lambda path, bronze_dir, url: [load_oscar1_zip(path, bronze_dir, url)],
@@ -44,6 +49,7 @@ LOADERS = {
     "oscar2_annual": load_annual,
     "reference_pesa": load_reference_pesa,
     "annual_reports": lambda path, bronze_dir, url: [],
+    "spend25k": lambda path, bronze_dir, url: [],
 }
 DEFAULT_LANDING_DIR = Path("data/landing")
 # GOV.UK access rules (doc 01): a generic User-Agent, one request at a time, a pause.
@@ -61,10 +67,8 @@ def fetch(
     with sources.open(newline="") as f:
         rows = list(csv.DictReader(f))
     results = []
-    for i, row in enumerate(rows):
-        if i:
-            time.sleep(PAUSE_SECONDS)
-        # Annual reports have no release; one per department and year
+    for row in rows:
+        # Annual reports and £25k files have no release; they're kept by department and year
         release = row.get("release") or row["group_code"]
         path = download(
             client,
@@ -72,6 +76,7 @@ def fetch(
             landing_dir / f"{sources.stem}_{row['fy']}_{release}",
             int(row["bytes"]),
             row["sha256"] or None,
+            PAUSE_SECONDS,
         )
         started = time.perf_counter()
         loaded = load(path, bronze_dir, row["url"])
@@ -91,9 +96,7 @@ def main(argv: list[str] | None = None) -> None:
         level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
     )
     with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=60) as client:
-        for i, sources in enumerate(args.sources):
-            if i:
-                time.sleep(PAUSE_SECONDS)
+        for sources in args.sources:
             fetch(sources, args.landing_dir, args.bronze_dir, client)
 
 

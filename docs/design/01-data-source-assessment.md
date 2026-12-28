@@ -42,22 +42,34 @@ All four are core FP&A methods: phasing, variance analysis, forecast accuracy an
 
 ### What's actually published (measured, 21/12/2026, via the GOV.UK Search and Content APIs)
 
-**Coverage.** Months of data found per calendar year, inferred from attachment titles:
+**Coverage.** Measured again file by file on 27–28/12/2026 (stage 3 chunk 1), from the manifest `sources/spend25k.csv` that `uk_yearend_spending.ingest.spend25k` builds. These are the months covered in each financial year, with multi-month files expanded:
 
-| Department | 2015–2025 | 2026 so far | Formats seen |
-|---|---|---|---|
-| Department for Transport | 12 every year | 8 | CSV, XLS, XLSX |
-| HM Revenue & Customs | 12 every year | 10 | CSV, XLS, **PDF** (33 files) |
-| Health and Social Care | 12 every year | 8 | CSV, XLS |
-| Home Office | 12 every year | 11 | CSV, XLS, ODS |
-| Education | 12 every year | 9 | CSV, XLS |
-| Cabinet Office | 12 every year | 10 | CSV |
-| Ministry of Justice | 12 every year | 8 | CSV, XLS, ZIP |
-| Ministry of Defence | 12 (11 in 2018) | 4 | CSV, XLS, ODS |
-| Work and Pensions | 12 from 2017 (11 in 2022) | 9 | CSV |
-| HM Treasury | 12 every year | 3 | CSV, XLS, XLSX |
+| Department | 2016-17 | 2017-18 | 2018-19 to 2025-26 | April 2026 | Files | Formats kept |
+|---|---|---|---|---|---|---|
+| Cabinet Office | 12 | 12 | 12 every year | yes | 127 | CSV, XLSX |
+| Education | 12 | 12 | 12 every year | yes | 121 | CSV |
+| Transport | 12 | 12 | 12 every year | yes | 121 | CSV, XLSX |
+| Health and Social Care | 12 | 12 | 12 every year | yes | 121 | CSV |
+| Work and Pensions | **3** (from January 2017) | 12 | 12 every year | yes | 114 | CSV |
+| HM Revenue & Customs | 12 | 12 | 12 every year | yes | 190 | CSV |
+| HM Treasury | 12 | 12 | 12 every year | no (latest March 2026) | 120 | CSV, XLSX |
+| Home Office | 12 | 12 | 12 every year | yes | 261 | CSV |
+| Ministry of Defence | 12 | **11** (no March 2018) | 12 every year | no (latest March 2026) | 121 | CSV, XLSX, ODS |
+| Ministry of Justice | 12 | 12 | 12 every year | yes | 1,593 | CSV, XLSX |
 
-These counts come from a title-matching probe. They show what is listed, not that every file parses. Checking file by file is a build-phase task.
+That's 2,815 files and 1.0 GB. Every file downloaded at the size GOV.UK lists. The only gaps are DWP before January 2017 (publishing starts then) and MoD March 2018 (the 2018 page goes from February to April). MoD's 2017-18 cash March index is therefore null. No PDF or ZIP is needed: HMRC's PDFs are either outside the window or duplicated as CSV.
+
+**How the files are found.** Four searches per organisation ("spending over £25,000", "spend over £25,000", "transactions over £25000", "over 25000") return transparency and collection pages. Then the Content API lists each page's attachments, and the month comes from the attachment title, its file name or the page title, in that order. What needed handling:
+- **Titles that don't say £25k.** DfT titled its January to October 2017 £25k files "spending over £500". They sit on £25,000 pages, so a "£500" title is excluded only on a page that isn't a £25,000 page.
+- **What's excluded:** card spending (GPC, procurement card, and MoJ's card page, which passes a title search because "2025" contains "25"), glossaries, notes, exemptions, and spend control returns (a separate quarterly publication).
+- **Two months in one file** ("November and December 2016", MoD), part files (DWP April and August 2020), and annual or part-year files for some Home Office bodies (IOPC, GLAA, SIA).
+- **Separate bodies sharing a month:** RCDTS (HMRC's technology subsidiary) beside HMRC, and one file per arm's length body at MoJ (about 15 bodies, from HMCTS and the LAA to the JAC).
+- **DExEU's last two months** (December 2019, January 2020) are tagged to the Cabinet Office on GOV.UK. DExEU is its own OSCAR group (DEU077), so silver maps it there.
+- **One format per file:** where the same file is attached as CSV and ODS or XLS, CSV is kept.
+
+**Access.** No published rate limit and no key. I use a generic User-Agent (`uk-yearend-spending/0.1`), one request at a time and a 1.5 s pause. Discovery makes about 1,200 requests and takes 30–90 minutes. GOV.UK reset the connection once in three runs, so each request retries twice (after 30 s and 60 s) on a dropped connection, a 429 or a 5xx. The first full download took 78 minutes. A rerun only fetches files that are new or a different size.
+
+**The £500 files.** DfT's £25k files hold every line over £500 (about 85% of lines but 1–3% of value). The guidance publishes split invoice lines under £25k, so the threshold has to apply to the transaction, not the line. Silver applies one rule to every department.
 
 **Publishing is inconsistent in ways the ingestion must handle:**
 - **Discovery:** some departments publish one GOV.UK page per month (DfT, HMRC, DHSC). Others publish one page per year with many attachments (Home Office, DfE, MoD), or one page holding every month since 2010 (Cabinet Office, 209 files). Titles vary too ("spending over £25,000", "spend over £25,000", "Transactions over £25000"), and so do organisation slugs (`department-for-work-pensions`). **The source list must be config per department, not one search.**
@@ -77,7 +89,7 @@ These counts come from a title-matching probe. They show what is listed, not tha
 - **Sole traders:** supplier names can be individuals. Outputs at supplier level should only show organisations.
 
 ### Volume (inferred)
-Monthly files range from about 0.1 MB (Cabinet Office) to 6 MB (DfE). Ten departments over 11 years is roughly 1,300 files and **1–3 GB raw**. DuckDB handles that comfortably on a laptop.
+Monthly files range from about 0.1 MB (Cabinet Office) to 6 MB (DfE). Measured: 2,815 files and **1.0 GB** for FY 2016-17 to April 2026, more files than the 1,300 I estimated because MoJ publishes one per arm's length body. DfE is half the volume (491 MB). DuckDB handles that comfortably on a laptop.
 
 ## Source 2: OSCAR annual release (Plans and Outturn)
 
@@ -155,7 +167,7 @@ Measured, from HM Treasury's [OSCAR annual release November 2026](https://www.go
 ## Licence and terms
 
 - All sources, PESA, Public Spending Statistics and the Supplementary Estimates included: **Open Government Licence v3.0**. The README must carry the attribution statement "Contains public sector information licensed under the Open Government Licence v3.0."
-- GOV.UK Search and Content APIs: public, no key. I didn't find a published rate limit (to verify). Ingestion will make one request at a time, with a short delay and a generic User-Agent.
+- GOV.UK Search and Content APIs: public, no key. No published rate limit found (checked again 28/12/2026). Ingestion makes one request at a time, with a 1.5 s pause, a generic User-Agent and two retries on a dropped connection, a 429 or a 5xx.
 - No scraping of HTML pages is needed. File discovery goes through the APIs, and downloads come from `assets.publishing.service.gov.uk`.
 
 ## Proposed scope
@@ -163,7 +175,7 @@ Measured, from HM Treasury's [OSCAR annual release November 2026](https://www.go
 | | Proposal | Why |
 |---|---|---|
 | Departments | DfT, HMRC, DHSC, Home Office, DfE, Cabinet Office, MoJ, MoD, DWP, HM Treasury | Measured near-complete coverage. A mix of large and small departments, and therefore of carry-forward limits. |
-| Years (£25k) | FY 2016-17 to FY 2025-26 (10 financial years) | Complete for all 10 except DWP (starts 2017) |
+| Years (£25k) | FY 2016-17 to FY 2025-26 (10 financial years) | Complete for all 10 except DWP (starts January 2017) and MoD March 2018 (measured file by file, 28/12/2026) |
 | Years (OSCAR) | Monthly outturn FY 2016-17 to 2025-26. **Plans FY 2016-17 to 2021-22 only** (plus a cited seed for later years if a reliable source exists). Forecasts in every year where returns exist | Plans aren't published after 2021-22 (V1). See [ADR 0005](../decisions/0005-design-corrections-from-phase-1-review.md) |
 | Scope | **Group** (whole departmental group, ALBs included) for budgets, forecasts and accruals phasing. **Matched** (organisations in both sources) for the cash vs accruals comparison only | Budgets apply at group level; the £25k files cover only part of the group (V2, V3) |
 

@@ -19,6 +19,11 @@ INYEAR_URL = "https://example.test/media/def/Transparency_MFO_In_Year_data_2021-
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
+@pytest.fixture(autouse=True)
+def no_pause(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("uk_yearend_spending.ingest.fetch.PAUSE_SECONDS", 0)
+
+
 def test_fetch_downloads_into_a_folder_per_release_and_loads_once(
     tmp_path: Path,
 ) -> None:
