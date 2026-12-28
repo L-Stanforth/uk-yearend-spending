@@ -172,6 +172,35 @@ seeds:
                   supplier, transaction_number, amount, description, supplier_postcode,
                   supplier_type, contract_number, project_code, expenditure_type]
 
+  - name: map_source_org
+    description: >
+      The matched scope (ADR 0028): each £25k entity spelling (lower case, spaces collapsed; blank
+      is a spelling) in a department's files, mapped to the OSCAR organisation whose accounts hold
+      it, for the dates in valid_from to valid_to. An executive agency maps to its department's own
+      organisation, as OSCAR doesn't split them out; a body with no OSCAR organisation (a trading
+      fund, a company) has none and is outside the matched scope. A row with a page applies only to
+      files from that GOV.UK page and wins over the department's general row. Built from the
+      entity survey of 28/12/2026.
+    config:
+      column_types:
+        group_code: varchar
+        entity: varchar
+        page: varchar
+        valid_from: date
+        valid_to: date
+        organisation_code: varchar
+        note: varchar
+    columns:
+      - name: group_code
+        data_tests:
+          - not_null
+      - name: valid_from
+        data_tests:
+          - not_null
+      - name: valid_to
+        data_tests:
+          - not_null
+
   - name: explained_rejects
     description: >
       Rejected source rows that have been looked at and explained, by file and row number. K27

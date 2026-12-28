@@ -141,3 +141,111 @@ models:
         description: The cell text as stored. A dash is nil.
       - name: value_gbp
         description: The value in pounds, from the table's unit (£ million or £ billion). Null where the table states no unit.
+
+  - name: stg_spend_file
+    description: >
+      One row per £25k file in bronze, with the department, months and GOV.UK page from the
+      discovery manifest (sources/spend25k.csv). A file whose bytes match one already loaded isn't
+      in bronze under its own URL (ADR 0027): all 98 are MoJ nil returns, and K23 doesn't change,
+      as each of their months has another MoJ file.
+    columns:
+      - name: file_id
+        description: sha256 of the file, from the loader.
+        data_tests:
+          - unique
+          - not_null
+      - name: group_code
+        data_tests:
+          - not_null
+      - name: period_start
+        description: First day of the first month the file covers.
+        data_tests:
+          - not_null
+      - name: period_end
+        description: Last day of the last month the file covers.
+        data_tests:
+          - not_null
+
+  - name: stg_spend_line
+    description: >
+      One row per £25k bronze row (ADR 0028), never published (ADR 0007). Each file's columns map
+      to canonical ones through spend25k_header_aliases (the lowest alias_rank the file has wins),
+      and the date and amount are parsed. Rows that aren't spend lines are kept;
+      int_spend_line says what each row is. assert_stg_spend_line_keeps_every_bronze_row checks
+      no row is lost.
+    columns:
+      - name: date_text
+        description: The payment date as published.
+      - name: payment_date
+        description: >
+          The date, read day first or month first: where only one reading falls within 31 days of
+          the file's months, that one; otherwise the reading most of the file's dates fit. Excel
+          serials, ISO dates, month names and run-together digits (17102024) are read too. Null
+          when blank, unreadable, after the file's months or over two years before them (a typo).
+      - name: amount_text
+        description: The amount as published.
+      - name: amount_gbp
+        description: >
+          The amount in pounds: currency signs and commas dropped, negative in brackets or with a
+          minus. Null when the text isn't a number (blank, "-", a reference in the wrong column).
+      - name: spend_month
+        description: First day of the payment month; the file's month when there's no date and the file covers one month.
+      - name: spend_month_source
+        description: payment date or file. Null when there's no date and the file covers several months.
+      - name: fy
+        description: Financial year of spend_month, e.g. 2019-20.
+
+unit_tests:
+  - name: spend_line_dates_amounts_and_columns_per_file
+    model: stg_spend_line
+    description: >
+      F1 is day first and has both amount and total, so amount wins. F2 is month first and its
+      amount column is empty, so total stands in. 03/04/20 fits F1's months both ways and takes
+      F1's order; F2's 01/04/2020 only fits as 1 April. 22/03/0223 is a typo and falls back to the
+      file's month; F3 covers several months, so its undated row has none.
+    given:
+      - input: source('bronze', 'spend_line_raw')
+        format: sql
+        rows: |
+          SELECT *
+          FROM (
+              VALUES
+                  ('F1', 1, '', '15/03/2020', '£30,000.00', '9'),
+                  ('F1', 2, '', '03/04/20', '(1,250.50)', '9'),
+                  ('F1', 3, '', '43900', '$ 26,000', '9'),
+                  ('F1', 4, '', '2020-03-31T00:00:00', '-25500.5', '9'),
+                  ('F1', 5, '', '17-Mar-2020', '30000 GBP', '9'),
+                  ('F1', 6, '', '17032020', '-', '9'),
+                  ('F1', 7, '', '22/03/0223', 'XF300-1', '9'),
+                  ('F1', 8, '', 'Monday, March 16, 2020', '1,000.00-', '9'),
+                  ('F2', 1, '', '03/16/2020', NULL, '5'),
+                  ('F2', 2, '', '03/20/2020', NULL, '6'),
+                  ('F2', 3, '', '03/02/2020', NULL, '7'),
+                  ('F2', 4, '', '01/04/2020', NULL, '8'),
+                  ('F3', 1, '', '', '100', '')
+          ) AS bronze (file_id, row_number, sheet, "date", amount, total)
+      - input: ref('spend25k_header_aliases')
+        rows:
+          - {alias: date, canonical_column: payment_date, alias_rank: 1}
+          - {alias: amount, canonical_column: amount, alias_rank: 1}
+          - {alias: total, canonical_column: amount, alias_rank: 2}
+      - input: ref('stg_spend_file')
+        rows:
+          - {file_id: F1, group_code: G1, period_start: 2020-03-01, period_end: 2020-03-31}
+          - {file_id: F2, group_code: G1, period_start: 2020-03-01, period_end: 2020-03-31}
+          - {file_id: F3, group_code: G1, period_start: 2019-04-01, period_end: 2019-12-31}
+    expect:
+      rows:
+        - {file_id: F1, row_number: 1, payment_date: 2020-03-15, amount_gbp: 30000.00, spend_month_source: payment date, fy: 2019-20}
+        - {file_id: F1, row_number: 2, payment_date: 2020-04-03, amount_gbp: -1250.50, spend_month_source: payment date, fy: 2020-21}
+        - {file_id: F1, row_number: 3, payment_date: 2020-03-10, amount_gbp: 26000.00, spend_month_source: payment date, fy: 2019-20}
+        - {file_id: F1, row_number: 4, payment_date: 2020-03-31, amount_gbp: -25500.50, spend_month_source: payment date, fy: 2019-20}
+        - {file_id: F1, row_number: 5, payment_date: 2020-03-17, amount_gbp: 30000.00, spend_month_source: payment date, fy: 2019-20}
+        - {file_id: F1, row_number: 6, payment_date: 2020-03-17, amount_gbp: null, spend_month_source: payment date, fy: 2019-20}
+        - {file_id: F1, row_number: 7, payment_date: null, amount_gbp: null, spend_month_source: file, fy: 2019-20}
+        - {file_id: F1, row_number: 8, payment_date: 2020-03-16, amount_gbp: -1000.00, spend_month_source: payment date, fy: 2019-20}
+        - {file_id: F2, row_number: 1, payment_date: 2020-03-16, amount_gbp: 5.00, spend_month_source: payment date, fy: 2019-20}
+        - {file_id: F2, row_number: 2, payment_date: 2020-03-20, amount_gbp: 6.00, spend_month_source: payment date, fy: 2019-20}
+        - {file_id: F2, row_number: 3, payment_date: 2020-03-02, amount_gbp: 7.00, spend_month_source: payment date, fy: 2019-20}
+        - {file_id: F2, row_number: 4, payment_date: 2020-04-01, amount_gbp: 8.00, spend_month_source: payment date, fy: 2020-21}
+        - {file_id: F3, row_number: 1, payment_date: null, amount_gbp: 100.00, spend_month_source: null, fy: null}

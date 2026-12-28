@@ -50,14 +50,14 @@ All four are core FP&A methods: phasing, variance analysis, forecast accuracy an
 | Education | 12 | 12 | 12 every year | yes | 121 | CSV |
 | Transport | 12 | 12 | 12 every year | yes | 121 | CSV, XLSX |
 | Health and Social Care | 12 | 12 | 12 every year | yes | 121 | CSV |
-| Work and Pensions | **3** (from January 2017) | 12 | 12 every year | yes | 114 | CSV |
+| Work and Pensions | 12 | 12 | 12 every year | yes | 123 | CSV |
 | HM Revenue & Customs | 12 | 12 | 12 every year | yes | 190 | CSV |
 | HM Treasury | 12 | 12 | 12 every year | no (latest March 2026) | 120 | CSV, XLSX |
 | Home Office | 12 | 12 | 12 every year | yes | 261 | CSV |
 | Ministry of Defence | 12 | **11** (no March 2018) | 12 every year | no (latest March 2026) | 121 | CSV, XLSX, ODS |
 | Ministry of Justice | 12 | 12 | 12 every year | yes | 1,593 | CSV, XLSX |
 
-That's 2,815 files and 1.0 GB. Every file downloaded at the size GOV.UK lists. The only gaps are DWP before January 2017 (publishing starts then) and MoD March 2018 (the 2018 page goes from February to April). MoD's 2017-18 cash March index is therefore null. No PDF or ZIP is needed: HMRC's PDFs are either outside the window or duplicated as CSV.
+That's 2,824 files and 1.0 GB. Every file downloaded at the size GOV.UK lists. The only gap is MoD March 2018 (the 2018 page goes from February to April). DWP's April to December 2016 files were missed at first: their page is titled "DWP payments over £25,000 for 2016", and discovery only took titles with spend, transaction or expenditure in them. K23 showed the gap in stage 3 chunk 3, and "payments over" titles are now taken too. MoD's 2017-18 cash March index is therefore null. No PDF or ZIP is needed: HMRC's PDFs are either outside the window or duplicated as CSV.
 
 **How the files are found.** Four searches per organisation ("spending over £25,000", "spend over £25,000", "transactions over £25000", "over 25000") return transparency and collection pages. Then the Content API lists each page's attachments, and the month comes from the attachment title, its file name or the page title, in that order. What needed handling:
 - **Titles that don't say £25k.** DfT titled its January to October 2017 £25k files "spending over £500". They sit on £25,000 pages, so a "£500" title is excluded only on a page that isn't a £25,000 page.
@@ -89,7 +89,7 @@ That's 2,815 files and 1.0 GB. Every file downloaded at the size GOV.UK lists. T
 - **Sole traders:** supplier names can be individuals. Outputs at supplier level should only show organisations.
 
 ### Volume (inferred)
-Monthly files range from about 0.1 MB (Cabinet Office) to 6 MB (DfE). Measured: 2,815 files and **1.0 GB** for FY 2016-17 to April 2026, more files than the 1,300 I estimated because MoJ publishes one per arm's length body. DfE is half the volume (491 MB). DuckDB handles that comfortably on a laptop.
+Monthly files range from about 0.1 MB (Cabinet Office) to 6 MB (DfE). Measured: 2,824 files and **1.0 GB** for FY 2016-17 to April 2026, more files than the 1,300 I estimated because MoJ publishes one per arm's length body. DfE is half the volume (491 MB). DuckDB handles that comfortably on a laptop.
 
 ## Source 2: OSCAR annual release (Plans and Outturn)
 
@@ -175,7 +175,7 @@ Measured, from HM Treasury's [OSCAR annual release November 2026](https://www.go
 | | Proposal | Why |
 |---|---|---|
 | Departments | DfT, HMRC, DHSC, Home Office, DfE, Cabinet Office, MoJ, MoD, DWP, HM Treasury | Measured near-complete coverage. A mix of large and small departments, and therefore of carry-forward limits. |
-| Years (£25k) | FY 2016-17 to FY 2025-26 (10 financial years) | Complete for all 10 except DWP (starts January 2017) and MoD March 2018 (measured file by file, 28/12/2026) |
+| Years (£25k) | FY 2016-17 to FY 2025-26 (10 financial years) | Complete for all 10 except MoD March 2018 (measured file by file, 28/12/2026) |
 | Years (OSCAR) | Monthly outturn FY 2016-17 to 2025-26. **Plans FY 2016-17 to 2021-22 only** (plus a cited seed for later years if a reliable source exists). Forecasts in every year where returns exist | Plans aren't published after 2021-22 (V1). See [ADR 0005](../decisions/0005-design-corrections-from-phase-1-review.md) |
 | Scope | **Group** (whole departmental group, ALBs included) for budgets, forecasts and accruals phasing. **Matched** (organisations in both sources) for the cash vs accruals comparison only | Budgets apply at group level; the £25k files cover only part of the group (V2, V3) |
 

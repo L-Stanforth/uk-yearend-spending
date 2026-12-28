@@ -94,6 +94,13 @@ def fixture_warehouse(tmp_path_factory: pytest.TempPathFactory) -> FixtureWareho
         "url,release,fy,bytes,sha256,is_selected\n"
         "https://example.test/pss.xlsx,2026-11,2025-26,0,,true\n"
     )
+    # The synthetic file is filed under DfT so its blank entity maps through map_source_org
+    spend25k_sources = tmp_path / "spend25k.csv"
+    spend25k_sources.write_text(
+        "group_code,fy,period_start,period_end,title,page,url,format,bytes,sha256\n"
+        "DFT004,2019-20,2020-03,2020-03,Synthetic March 2020,/government/publications/example,"
+        "https://example.test/spend_march_2020.csv,csv,0,\n"
+    )
     warehouse = tmp_path / "warehouse.duckdb"
 
     with pytest.MonkeyPatch.context() as monkeypatch:
@@ -112,6 +119,7 @@ def fixture_warehouse(tmp_path_factory: pytest.TempPathFactory) -> FixtureWareho
                         "oscar2_inyear_sources": str(inyear_sources),
                         "oscar2_annual_sources": str(annual_sources),
                         "reference_pesa_sources": str(reference_sources),
+                        "spend25k_sources": str(spend25k_sources),
                     }
                 ),
             ]

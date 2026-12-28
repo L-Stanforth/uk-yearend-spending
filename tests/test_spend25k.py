@@ -218,9 +218,10 @@ def test_discover_writes_a_manifest_that_fetch_downloads_once(
     monkeypatch.setattr("uk_yearend_spending.ingest.fetch.PAUSE_SECONDS", 0)
     body = b"Department family,Entity,Date,Amount\n"
     pages = {
+        # DWP's 2016 page says "payments", not spending
         "/dft-march-2020": page(
             "/dft-march-2020",
-            "DfT: spending over £25,000, March 2020",
+            "DfT payments over £25,000 for 2020",
             attachment(
                 "DfT's spending over £25,000 for March 2020", "mar20.csv", len(body)
             ),

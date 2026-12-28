@@ -234,6 +234,35 @@ models:
       - name: is_arrears
         description: The department-year is in arrears; the COVID sensitivity needs it because the gate stops at COVID regime.
 
+  - name: int_spend_line
+    description: >
+      One row per £25k bronze row with what it is, whether its transaction reaches £25,000 and its
+      OSCAR organisation (ADR 0028). Never published (ADR 0007). Only line_status = 'line' is
+      spend; the other rows are kept so what's left out can be counted.
+    columns:
+      - name: line_status
+        description: >
+          line; no amount (counters, nil returns, notes); total row (no date, and no supplier or
+          at least 5% of the file's dated value); in a later file (the same line in a later file
+          of the department, which keeps it, as IOPC's files repeat the year so far).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [line, no amount, total row, in a later file]
+      - name: resolved_entity_key
+        description: The entity in lower case with spaces collapsed; a blank one takes its file's most common entity.
+      - name: is_25k_transaction
+        description: >
+          The line's transaction (lines sharing a transaction number in the file; with none, the
+          line alone) totals £25,000 or more either way. Null unless line_status = 'line'.
+      - name: organisation_code
+        description: >
+          The OSCAR organisation from map_source_org, for the payment date (the file's first
+          month when undated). Null for a body outside the matched scope.
+      - name: is_entity_mapped
+        description: map_source_org has a row for the department, entity and date. assert_spend_lines_map_to_an_organisation fails on an unmapped line.
+
 unit_tests:
   - name: status_rule_prefers_confirmed_or_locked_within_a_key
     model: int_oscar_status_resolved
@@ -768,3 +797,57 @@ unit_tests:
         - {group_code: N, return_no: 2, control_budget: RDEL, is_implausible: false}
         - {group_code: T, return_no: 10, control_budget: RDEL, is_implausible: false}
         - {group_code: T, return_no: 11, control_budget: RDEL, is_implausible: false}
+
+  - name: spend_line_status_threshold_and_organisation
+    model: int_spend_line
+    description: >
+      F1 row 5 has no date or supplier and row 6 is undated and large, so both are totals; row 7
+      is undated but small, so it stays. T2 is split across two lines that reach £25,000
+      together. F1 row 9 is repeated in the later F2, which keeps it; F2's two identical lines
+      both stay. F1 row 2's blank entity takes the file's. F2's page has its own row for core,
+      the agency's code ends on 15 March, and F2 row 4's entity isn't mapped.
+    given:
+      - input: ref('stg_spend_line')
+        rows:
+          - {file_id: F1, row_number: 1, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: A, transaction_number: T1, payment_date: 2020-03-05, amount_gbp: 30000}
+          - {file_id: F1, row_number: 2, group_code: G1, page: /p1, period_start: 2020-03-01, entity: "", supplier: B, transaction_number: T2, payment_date: 2020-03-06, amount_gbp: 20000}
+          - {file_id: F1, row_number: 3, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: C, transaction_number: T2, payment_date: 2020-03-06, amount_gbp: 10000}
+          - {file_id: F1, row_number: 4, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: D, transaction_number: "", payment_date: 2020-03-07, amount_gbp: 24000}
+          - {file_id: F1, row_number: 5, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: "", transaction_number: "", payment_date: null, amount_gbp: 74000}
+          - {file_id: F1, row_number: 6, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: E, transaction_number: "", payment_date: null, amount_gbp: 100000}
+          - {file_id: F1, row_number: 7, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: F, transaction_number: "", payment_date: null, amount_gbp: 1000}
+          - {file_id: F1, row_number: 8, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: G, transaction_number: "", payment_date: 2020-03-08, amount_gbp: null}
+          - {file_id: F1, row_number: 9, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: H, transaction_number: T9, payment_date: 2020-03-09, amount_gbp: 26000}
+          - {file_id: F1, row_number: 10, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Agency, supplier: I, transaction_number: T10, payment_date: 2020-03-20, amount_gbp: 26000}
+          - {file_id: F1, row_number: 11, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Agency, supplier: J, transaction_number: T11, payment_date: 2020-03-10, amount_gbp: 27000}
+          - {file_id: F2, row_number: 1, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: H, transaction_number: T9, payment_date: 2020-03-09, amount_gbp: 26000}
+          - {file_id: F2, row_number: 2, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: K, transaction_number: T20, payment_date: 2020-04-02, amount_gbp: 40000}
+          - {file_id: F2, row_number: 3, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: K, transaction_number: T20, payment_date: 2020-04-02, amount_gbp: 40000}
+          - {file_id: F2, row_number: 4, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Unknown, supplier: L, transaction_number: "", payment_date: 2020-04-03, amount_gbp: 30000}
+      - input: ref('stg_spend_file')
+        rows:
+          - {file_id: F1, group_code: G1, url: u1, period_start: 2020-03-01, period_end: 2020-03-31}
+          - {file_id: F2, group_code: G1, url: u2, period_start: 2020-04-01, period_end: 2020-04-30}
+      - input: ref('map_source_org')
+        rows:
+          - {group_code: G1, entity: core, page: null, valid_from: 2015-04-01, valid_to: 2099-03-31, organisation_code: ORG1}
+          - {group_code: G1, entity: core, page: /p2, valid_from: 2015-04-01, valid_to: 2099-03-31, organisation_code: ORG2}
+          - {group_code: G1, entity: agency, page: null, valid_from: 2015-04-01, valid_to: 2020-03-15, organisation_code: ORG3}
+          - {group_code: G1, entity: agency, page: null, valid_from: 2020-03-16, valid_to: 2099-03-31, organisation_code: null}
+    expect:
+      rows:
+        - {file_id: F1, row_number: 1, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 2, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 3, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 4, resolved_entity_key: core, line_status: line, is_25k_transaction: false, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 5, resolved_entity_key: core, line_status: total row, is_25k_transaction: null, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 6, resolved_entity_key: core, line_status: total row, is_25k_transaction: null, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 7, resolved_entity_key: core, line_status: line, is_25k_transaction: false, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 8, resolved_entity_key: core, line_status: no amount, is_25k_transaction: null, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 9, resolved_entity_key: core, line_status: in a later file, is_25k_transaction: null, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 10, resolved_entity_key: agency, line_status: line, is_25k_transaction: true, organisation_code: null, is_entity_mapped: true}
+        - {file_id: F1, row_number: 11, resolved_entity_key: agency, line_status: line, is_25k_transaction: true, organisation_code: ORG3, is_entity_mapped: true}
+        - {file_id: F2, row_number: 1, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG2, is_entity_mapped: true}
+        - {file_id: F2, row_number: 2, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG2, is_entity_mapped: true}
+        - {file_id: F2, row_number: 3, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG2, is_entity_mapped: true}
+        - {file_id: F2, row_number: 4, resolved_entity_key: unknown, line_status: line, is_25k_transaction: true, organisation_code: null, is_entity_mapped: false}

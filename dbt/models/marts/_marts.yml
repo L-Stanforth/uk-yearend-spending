@@ -490,6 +490,27 @@ models:
       - name: expected_difference
         description: From pay_accounts_check. Set for DfE and DfT 2018-19, which the test skips.
 
+  - name: mart_data_quality
+    description: >
+      K23 (doc 03 section 4) per named department and FY, 2016-17 to 2025-26: months with a
+      loaded £25k file over the 12 expected, with the missing months listed. A nil return counts,
+      and a file covering several months covers each. K25, K26 and K29 join it in later chunks.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy"
+    columns:
+      - name: months_expected
+        description: 12, the K23 denominator.
+        config: {meta: {kpi: K23}}
+      - name: months_covered
+        description: Months with at least one loaded file, the K23 numerator.
+        config: {meta: {kpi: K23}}
+      - name: k23_coverage
+        description: months_covered / months_expected. The target is 1.
+        config: {meta: {kpi: K23}}
+      - name: months_missing
+        description: The uncovered months (YYYY-MM), null when none.
+
 unit_tests:
   - name: late_spend_up_k18_on_the_all_row
     model: mart_phasing
@@ -1335,3 +1356,31 @@ unit_tests:
         - {group_code: G3, fy: 2018-19, oscar_source: null, oscar_rdel_pay_gbp: null, k35_ratio: null, is_within_tolerance: null, oscar_rdel_ame_pay_gbp: null, expected_difference: academies}
         - {group_code: G4, fy: 2018-19, oscar_source: final return, oscar_rdel_pay_gbp: 50, k35_ratio: null, is_within_tolerance: null, oscar_rdel_ame_pay_gbp: 50, expected_difference: null}
         - {group_code: G1, fy: 2023-24, oscar_source: annual file, oscar_rdel_pay_gbp: 90, k35_ratio: 0.9, is_within_tolerance: true, oscar_rdel_ame_pay_gbp: 94, expected_difference: null}
+
+  - name: k23_counts_every_month_a_file_covers
+    model: mart_data_quality
+    description: >
+      G1's two files span April 2016 to March 2026 except January 2020, so 2019-20 has 11 months
+      and lists 2020-01. G2 isn't one of the named 10.
+    given:
+      - input: ref('included_groups')
+        rows:
+          - {fy: 2019-20, group_code: G1, is_named_10: true}
+          - {fy: 2019-20, group_code: G2, is_named_10: false}
+      - input: ref('stg_spend_file')
+        rows:
+          - {file_id: F1, group_code: G1, period_start: 2016-04-01, period_end: 2019-12-31}
+          - {file_id: F2, group_code: G1, period_start: 2020-02-01, period_end: 2026-03-31}
+          - {file_id: F3, group_code: G2, period_start: 2019-04-01, period_end: 2019-04-30}
+    expect:
+      rows:
+        - {group_code: G1, fy: 2016-17, months_covered: 12, months_missing: null}
+        - {group_code: G1, fy: 2017-18, months_covered: 12, months_missing: null}
+        - {group_code: G1, fy: 2018-19, months_covered: 12, months_missing: null}
+        - {group_code: G1, fy: 2019-20, months_covered: 11, months_missing: 2020-01}
+        - {group_code: G1, fy: 2020-21, months_covered: 12, months_missing: null}
+        - {group_code: G1, fy: 2021-22, months_covered: 12, months_missing: null}
+        - {group_code: G1, fy: 2022-23, months_covered: 12, months_missing: null}
+        - {group_code: G1, fy: 2023-24, months_covered: 12, months_missing: null}
+        - {group_code: G1, fy: 2024-25, months_covered: 12, months_missing: null}
+        - {group_code: G1, fy: 2025-26, months_covered: 12, months_missing: null}

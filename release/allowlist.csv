@@ -10,6 +10,7 @@ bronze,spend_reject,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,account_flags,publish,dbt seed
 warehouse,explained_rejects,publish,dbt seed
 warehouse,spend25k_header_aliases,publish,dbt seed
+warehouse,map_source_org,publish,dbt seed
 warehouse,included_groups,publish,dbt seed
 warehouse,k24_known_differences,publish,dbt seed
 warehouse,pay_accounts_check,publish,dbt seed
@@ -37,6 +38,7 @@ warehouse,mart_budget_benchmark,publish,K09 benchmark against Supplementary Esti
 warehouse,mart_budget_outturn,publish,metric mart (K09-K13)
 warehouse,mart_forecast_accuracy,publish,metric mart (K14-K15, K17)
 warehouse,mart_forecast_funnel,publish,metric mart (K16)
+warehouse,mart_data_quality,publish,metric mart (K23)
 warehouse,mart_parse_rejects,publish,metric mart (K27)
 warehouse,mart_pay_accounts,publish,metric mart (K35)
 warehouse,mart_phasing,publish,metric mart
@@ -46,5 +48,7 @@ warehouse,mart_spike_test,publish,metric mart
 warehouse,mart_wording_rule,publish,metric mart (K36 wording rule)
 warehouse,spend_line_raw,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,stg_spend_line,never,"supplier-level or £25k line-level, ADR 0007"
+warehouse,stg_spend_file,rebuild,dbt view over bronze
+warehouse,int_spend_line,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,dim_supplier,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,fct_spend_line,never,"supplier-level or £25k line-level, ADR 0007"

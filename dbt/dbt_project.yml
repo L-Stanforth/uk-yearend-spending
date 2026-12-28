@@ -12,6 +12,7 @@ vars:
   oscar2_inyear_sources: ../sources/oscar2_inyear.csv
   oscar2_annual_sources: ../sources/oscar2_annual.csv
   reference_pesa_sources: ../sources/reference_pesa.csv
+  spend25k_sources: ../sources/spend25k.csv
 
 models:
   uk_yearend_spending:

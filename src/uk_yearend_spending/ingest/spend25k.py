@@ -256,7 +256,8 @@ def search_pages(client: httpx.Client, organisation: str) -> list[str]:
             if (
                 result.get("format") in PAGE_FORMATS
                 and "25" in title
-                and re.search(r"spen|transaction|expenditure", title)
+                # DWP's 2016 page is "payments over £25,000"; "prompt payment" pages aren't
+                and re.search(r"spen|transaction|expenditure|payments over", title)
                 # "2025" holds a 25: MoJ's card spending page passes the two tests above
                 and not NOT_25K.search(f"{result['link']} {title}")
             ):
