@@ -74,7 +74,7 @@ These are **low-fidelity** layouts: what goes where, which chart form, which met
 | Element | Form (and why) | Data |
 |---|---|---|
 | Monthly profile | **Columns** with a reference line. First-reported March shown as a tick on the March column, so year-end revisions are visible (ADR 0005 rule 1) | `mart_phasing` month columns, K02, K06 |
-| Cash vs accruals | **Indexed lines on one axis**: two measures on different scales become comparable without a dual axis. Shown only when cash coverage ≥ 50%, otherwise a labelled empty state | `mart_cash_comparison` K30 path (comparable accruals), K07/K08 path (cash), K28 |
+| Cash vs accruals | **Indexed lines on one axis**: two measures on different scales become comparable without a dual axis. Shown only when 0.5 ≤ K28 ≤ 2.0 ([ADR 0030](../decisions/0030-cash-vs-accruals.md)), otherwise a labelled empty state that says why | `mart_cash_comparison` K30 path (comparable accruals), K07/K08 path (cash), K28 |
 | Heatmap | **Diverging heatmap**: above or below a 1.0 baseline is a polarity job. Grid of departments × years | `mart_phasing` K03 |
 | First-reported toggle | Checkbox. Switches K03 to K03b and the pay control to K31b–K33b (March before year-end revisions, from R12) | `mart_phasing` K03b, K31b–K33b |
 | Pay control | **Paired dots (dumbbell) on one axis**: two indices on the same scale, so the gap reads as a length without a dual axis. Pay can't be rushed, so a gap means non-pay rose beyond the year-end accounting that also hits pay ([ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)) | `mart_phasing` rows with `cost_type` pay and non-pay: K31, K32, K33 |

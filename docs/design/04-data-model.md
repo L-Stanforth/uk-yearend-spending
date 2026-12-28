@@ -67,6 +67,8 @@ All of it runs locally: one DuckDB file plus Parquet. No server. Built data is p
 | `int_supplier_match` | Raw supplier spelling | `supplier_norm` from the tested `normalise_supplier_name` macro (case, punctuation, brackets, supplier numbers, cost codes, legal suffixes) and whether the spelling has a company form. Postcode-assisted grouping is chunk 6's |
 | `int_recipient_sector` | Normalised supplier × valid_from | The K19 cascade: reviewed seed → placeholder → ONS guide or GOV.UK → ONS en-bloc name rule → public-sector prefix → `Supplier type` → company-style name → unclassified. Records `sector_source` |
 | `int_spend_line_sector` | One £25k line | The line's sector on its payment date |
+| `int_cash_month` | OSCAR group × FY × fiscal month | Matched £25k cash by payment month, less payments to central government and NHS recipients, under the paying organisation's OSCAR group ([ADR 0030](../decisions/0030-cash-vs-accruals.md)) |
+| `int_comparable_accruals_month` | OSCAR group × FY × fiscal month | Comparable accruals (`is_comparable_to_25k`) from the final return for the organisations with matched lines that FY, with utilisation of provisions kept apart |
 
 ## 4. Gold: star schema
 
@@ -113,7 +115,7 @@ erDiagram
 | `dim_forecast_return` | FY × return × era | return label, `months_outturn` (Rn → n), `horizon_months`, **`is_r_se`** (last before Supplementary Estimates), **`is_first_march_actual`** (R12), `is_final` | From the **release calendar seed**, validated against the data (V4) |
 
 ### Seeds (small CSVs in git, reviewed by hand)
-`release_calendar` (return → months of outturn, `r_SE`, first-March-actual return; arrears is derived from the data in `int_oscar_return_dept`), `supplementary_estimates` (plan year → Supplementary Estimates publication date, for K09; ADR 0021), `included_groups` (group code × FY → included, `is_named_10`, exclusion reason; ADR 0006), `pay_accounts_check` (staff costs from annual reports and accounts, 10 departments × 2018-19 and 2023-24, cited; K35), `map_source_org`, `map_expense_type`, `dim_expense_category`, `supplier_sector_review` (each department's top 50 by value over the period, 430 suppliers with dated rows where the ONS reclassified one, and the evidence; K19 step 1, K26; never released), `budget_exchange_rates` (rates by FY, Budget Exchange group and control total, from the Consolidated Budgeting Guidance; K12), `estimates_limits` (the named 10's published Supplementary Estimates limits, cited; K09's benchmark, ADR 0023), `budget_group_map` (FCO's plans into FCDO), `account_flags` (non-cash, pay, comparable), `plans_2022_26` (**optional**, only if a reliable source is found: one cited row per department × year × control total).
+`release_calendar` (return → months of outturn, `r_SE`, first-March-actual return; arrears is derived from the data in `int_oscar_return_dept`), `supplementary_estimates` (plan year → Supplementary Estimates publication date, for K09; ADR 0021), `included_groups` (group code × FY → included, `is_named_10`, exclusion reason; ADR 0006), `pay_accounts_check` (staff costs from annual reports and accounts, 10 departments × 2018-19 and 2023-24, cited; K35), `map_source_org`, `map_expense_type`, `dim_expense_category`, `supplier_sector_review` (each department's top 50 by value over the period, 430 suppliers with dated rows where the ONS reclassified one, and the evidence; K19 step 1, K26; never released), `budget_exchange_rates` (rates by FY, Budget Exchange group and control total, from the Consolidated Budgeting Guidance; K12), `estimates_limits` (the named 10's published Supplementary Estimates limits, cited; K09's benchmark, ADR 0023), `budget_group_map` (FCO's plans into FCDO), `account_flags` (non-cash, pay, comparable), `spend25k_date_basis` (each named department's £25k date basis, payment, mixed or not stated, with the evidence; K07, K08), `plans_2022_26` (**optional**, only if a reliable source is found: one cited row per department × year × control total).
 
 Large reference lists (ONS classification guide, GOV.UK organisations, PESA tables) are **downloaded by ingestion**, not committed, because they change monthly.
 
@@ -122,7 +124,7 @@ Large reference lists (ONS classification guide, GOV.UK organisations, PESA tabl
 | Mart | Grain | Metrics |
 |---|---|---|
 | `mart_phasing` | Dept × control budget × **cost type** × FY | `cost_type` = all, pay, non-pay (pay and non-pay on the RDEL slice only). K01 (12 month columns), K02 (mean + median), K03, K03b, K04, K05, K06 (split by cost type), **K31–K33 and K31b–K33b** (pay and non-pay rows), K18, K37, the COVID regime flag, the arrears flag |
-| `mart_cash_comparison` | Dept × FY | K07, K08, K28, K30, the coverage gate flag, date basis |
+| `mart_cash_comparison` | OSCAR group × FY | K07, K08, K28, K30 with their numerators and denominators, `coverage_status` and `is_comparable` (0.5 ≤ K28 ≤ 2.0), date basis, and K28 and K30 with utilisation of provisions added back ([ADR 0030](../decisions/0030-cash-vs-accruals.md)) |
 | `mart_budget_outturn` | Dept × control total × FY (plan years) | K09–K13 with the benchmark result (`plan_check`) |
 | `mart_budget_benchmark` | Named dept × FY × published measure | K09 against the Supplementary Estimates limits, ±1% or £50m (ADR 0023) |
 | `mart_forecast_accuracy` | Dept × control budget × FY × return (R0–R12) | K14, K15 (£100m floor, ADR 0024), K17 at the budget group, null flags |
@@ -191,7 +193,7 @@ The heaviest step is the one-off stream parse of OSCAR I. Its output persists in
 | Metric marts (dbt) | K35 pay vs accounts within ±10% (rows with a measured expected difference listed, not failed) | Data test, severity `warn` |
 | Metric marts (dbt) | Ratios = numerator ÷ denominator. Null when the denominator ≤ 0 or March ≤ 0 | Custom test |
 | Metric marts (dbt) | K24 reconciliation (latest release vs latest published outturn), unexplained breaches only | Data test, severity `warn` |
-| Metric marts (dbt) | Cash comparison shown only where K28 ≥ 50% | Custom test |
+| Metric marts (dbt) | Cash comparison shown only where 0.5 ≤ K28 ≤ 2.0, the April-of-next-year join and each null rule | Custom test (`assert_cash_comparison_gated`) and dbt `unit_tests` |
 | Seeds (dbt) | Top-50 sector review covers 100% (K26) | Data test |
 | Lint (CI) | ruff on Python; sqlfluff on every dbt and site SQL file, with rules set to the house style in `.sqlfluff` ([ADR 0019](../decisions/0019-pull-request-ci.md)) | CI step |
 | Release (CI) | **T5:** the packaging step fails if any table outside the allowlist of non-personal tables is included (no supplier names, no £25k line-level data). Every bronze table and warehouse relation must be classified in `release/allowlist.csv` (`publish`, `rebuild` for views, `never`), and the written folder is scanned against the manifest before it's renamed into place ([ADR 0017](../decisions/0017-release-packaging-and-kpi-check.md)) | Build test (`tests/test_release.py`) |

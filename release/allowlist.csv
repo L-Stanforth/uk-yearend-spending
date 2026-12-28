@@ -12,6 +12,7 @@ bronze,spend_reject,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,account_flags,publish,dbt seed
 warehouse,explained_rejects,publish,dbt seed
 warehouse,spend25k_header_aliases,publish,dbt seed
+warehouse,spend25k_date_basis,publish,dbt seed
 warehouse,map_source_org,publish,dbt seed
 warehouse,supplier_sector_review,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,included_groups,publish,dbt seed
@@ -47,6 +48,7 @@ warehouse,mart_forecast_funnel,publish,metric mart (K16)
 warehouse,mart_data_quality,publish,metric mart (K23 and K25)
 warehouse,mart_supplier_review,publish,metric mart (K26)
 warehouse,mart_transfers,publish,metric mart (K19 by sector and month)
+warehouse,mart_cash_comparison,publish,metric mart (K07 K08 K28 K30)
 warehouse,mart_parse_rejects,publish,metric mart (K27)
 warehouse,mart_pay_accounts,publish,metric mart (K35)
 warehouse,mart_phasing,publish,metric mart
@@ -61,5 +63,7 @@ warehouse,int_spend_line,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,int_supplier_match,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,int_recipient_sector,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,int_spend_line_sector,never,"supplier-level or £25k line-level, ADR 0007"
+warehouse,int_cash_month,publish,matched £25k cash by group and month (no supplier detail)
+warehouse,int_comparable_accruals_month,publish,comparable accruals by group and month
 warehouse,dim_supplier,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,fct_spend_line,never,"supplier-level or £25k line-level, ADR 0007"

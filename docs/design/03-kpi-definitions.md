@@ -37,10 +37,10 @@ This file is the **single source of truth for every metric**. The dbt models, th
 | **Control total** (accruals, group) | OSCAR Plans or Outturn for RDEL excluding depreciation and CDEL, as defined in that year | K09–K13 |
 | **Pay** (accruals, group) | The RDEL part of controllable spend with `PESA_ECONOMIC_GROUP_CODE = STAFF COSTS`, all ESA codes. Sensitivity: excluding ESA-P2 (bought-in staff). Capitalised staff costs (ESA-P51) sit in CDEL, outside the slice | K31, K33, K06 split ([ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)) |
 | **Non-pay** (accruals, group) | The RDEL part of controllable spend minus pay. Income rows stay in with their sign | K32, K33, K06 split |
-| **Comparable accruals** (accruals, matched) | Controllable spend restricted to **non-pay economic categories** (procurement, grants, capital) for matched organisations | K28, K30 |
+| **Comparable accruals** (accruals, matched) | Controllable spend restricted to **non-pay economic categories** (procurement, grants, capital) for matched organisations, from the final return. Utilisation of provisions stays out but is reported added back as a sensitivity ([ADR 0030](../decisions/0030-cash-vs-accruals.md)) | K28, K30 |
 | **Recipient sector** (cash) | Each £25k line is classified by who received it: central government · local government and schools · NHS · other public sector · **private and third sector** · unclassified (V8) | K07, K08, K19–K22 |
 | **Private-sector cash spend** | £25k lines whose recipient sector is private and third sector | K20–K22 (what gets bought) |
-| **All-recipient cash spend** (matched) | All £25k lines for matched organisations | K07, K08, K28 (timing comparison against comparable accruals) |
+| **Matched cash spend** | £25k lines for matched organisations, less those paid to central government or NHS recipients, which OSCAR records as the recipient's own spending ([ADR 0030](../decisions/0030-cash-vs-accruals.md)) | K07, K08, K28 (timing comparison against comparable accruals) |
 
 Why the exclusions: AME is demand-led with no use-it-or-lose-it limit. Non-cash entries (depreciation, impairments, provisions, disposals, write-offs, notional items) land at year end without any purchasing. Pay is in DEL but excluded from the £25k files by rule, so the cash vs accruals comparison must drop it from both sides.
 
@@ -116,15 +116,15 @@ K23–K27 and K35 (data quality) are in section 4. **Bold** marks the headline K
 
 **K06 March year-end revision share.** `(S(12) − S₀(12)) / |S(12)|`. How much of the final March figure arrived as year-end revision after March was first reported. Positive means revisions added to March. Reported next to K03 and K03b, so a reader can see when revisions drive the March index. The review found MoD's index moved from 1.42 to 1.72 from revisions alone.
 
-**K07 Cash March index.** All-recipient cash spend for **matched** organisations, by payment date: March ÷ mean of April–February, same FY. Same null rules as K03.
+**K07 Cash March index.** Matched cash spend, by payment date: March ÷ mean of April–February, same FY. Same null rules as K03, and shown only where K28 passes the gate.
 
-**K08 Cash April index.** April payments of FY *y+1* ÷ the April–February run rate of FY *y*, same scope. A rush paid for after year end shows up here.
+**K08 Cash April index.** April payments of FY *y+1* ÷ the April–February run rate of FY *y*, same scope and gate. A rush paid for after year end shows up here, but so do the new year's grants paid up front in April, so K08 alone can't tell them apart.
 
-**K30 Comparable accruals March index.** K03 computed on **comparable accruals** (matched organisations, non-pay categories). The fair counterpart to K07 and K08.
+**K30 Comparable accruals March index.** K03 computed on **comparable accruals** (matched organisations, non-pay categories). The fair counterpart to K07 and K08, under the same gate.
 
-**K28 Cash coverage.** All-recipient cash spend (matched) ÷ comparable accruals, for the year and for March.
-- **Gate:** the cash vs accruals comparison (K07, K08 vs K30) is shown only when FY coverage is **≥ 50%**. Otherwise it's labelled "not comparable: £25k covers X% of comparable spend". That keeps the dashboard from reading a coverage gap as payment timing (V3).
-- *Date basis:* a department whose £25k files use invoice date rather than payment date is flagged on K07 and K08.
+**K28 Cash coverage.** Matched cash spend ÷ comparable accruals, for the year and for March, with twelve months on both sides.
+- **Gate** ([ADR 0030](../decisions/0030-cash-vs-accruals.md)): the cash vs accruals comparison (K07, K08 vs K30) is shown only when **0.5 ≤ K28 ≤ 2.0**. Otherwise it's labelled "not comparable: £25k covers X% of comparable spend" or "not comparable: cash is X× comparable spend". Cash far above accruals is as much a scope mismatch as cash far below. That keeps the dashboard from reading a coverage gap as payment timing (V3).
+- *Date basis:* each department's basis is in the `spend25k_date_basis` seed (payment, mixed or not stated) and flagged on K07 and K08. Only the Home Office's pages say some lines carry an invoice or accounting date.
 
 ### Q1b: Behaviour or bookkeeping (the spike test, [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md))
 

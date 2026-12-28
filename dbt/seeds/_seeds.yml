@@ -147,6 +147,27 @@ seeds:
         control_budget: varchar
         explanation: varchar
 
+  - name: spend25k_date_basis
+    description: >
+      What each named department's £25k date column means, flagged on K07 and K08 (doc 03, ADR
+      0030). payment where most files head it payment date, invoice paid date or date paid; mixed
+      where the department's GOV.UK pages say some lines carry another date; not stated otherwise.
+      Measured on 28/12/2026 from every file's date header and every page's text.
+    config:
+      column_types:
+        group_code: varchar
+        date_basis: varchar
+        evidence: varchar
+    columns:
+      - name: group_code
+        data_tests:
+          - unique
+          - not_null
+      - name: date_basis
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [payment, mixed, not stated]
   - name: spend25k_header_aliases
     description: >
       The £25k files' header names (as ingest.spend25k_load tidies them) that map to a canonical

@@ -317,6 +317,26 @@ models:
       - unique:
           column_name: "file_id || '|' || row_number"
 
+  - name: int_cash_month
+    description: >
+      Matched-scope £25k cash by OSCAR group, FY and fiscal month by payment month (ADR 0030): lines
+      whose entity map_source_org maps to an OSCAR organisation, less those paid to central
+      government or NHS recipients, which OSCAR records as the recipient's own spending. Each
+      organisation takes its one OSCAR group. Never published (ADR 0007).
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || fiscal_month"
+
+  - name: int_comparable_accruals_month
+    description: >
+      Comparable accruals (is_comparable_to_25k) by OSCAR group, FY and fiscal month from the final
+      return, for the organisations with matched £25k lines that FY, with utilisation of provisions
+      kept apart for the ADR 0009 sensitivity. Rows for the months the group reported, in the
+      group-years with matched cash.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || fiscal_month"
+
 unit_tests:
   - name: status_rule_prefers_confirmed_or_locked_within_a_key
     model: int_oscar_status_resolved
@@ -1067,3 +1087,106 @@ unit_tests:
         - {file_id: F1, row_number: 1, recipient_sector: other public sector}
         - {file_id: F2, row_number: 1, recipient_sector: private and third sector}
         - {file_id: F2, row_number: 2, recipient_sector: private and third sector}
+
+  - name: cash_counts_matched_lines_to_non_central_recipients
+    model: int_cash_month
+    description: >
+      Org O1 (OSCAR group G1) pays a private supplier in April and March, and a central government
+      body and an NHS trust, which leave the cash side. O2's lines sit in G1's files but O2 is in
+      OSCAR group G2, so they go to G2. Unmatched lines, non-lines and undated lines don't count.
+    given:
+      - input: ref('int_oscar_status_resolved')
+        rows:
+          - {organisation_code: O1, group_code: G1}
+          - {organisation_code: O1, group_code: G1}
+          - {organisation_code: O2, group_code: G2}
+      - input: ref('int_spend_line')
+        rows:
+          - {file_id: F1, row_number: 1, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 100}
+          - {file_id: F1, row_number: 2, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 50}
+          - {file_id: F1, row_number: 3, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2020-03-01, amount_gbp: 70}
+          - {file_id: F1, row_number: 4, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 1000}
+          - {file_id: F1, row_number: 5, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 2000}
+          - {file_id: F1, row_number: 6, line_status: line, organisation_code: null, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 3000}
+          - {file_id: F1, row_number: 7, line_status: total row, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 4000}
+          - {file_id: F1, row_number: 8, line_status: line, organisation_code: O1, fy: null, spend_month: null, amount_gbp: 5000}
+          - {file_id: F1, row_number: 9, line_status: line, organisation_code: O2, fy: 2019-20, spend_month: 2019-05-01, amount_gbp: 9}
+      - input: ref('int_spend_line_sector')
+        rows:
+          - {file_id: F1, row_number: 1, recipient_sector: private and third sector}
+          - {file_id: F1, row_number: 2, recipient_sector: unclassified}
+          - {file_id: F1, row_number: 3, recipient_sector: local government and schools}
+          - {file_id: F1, row_number: 4, recipient_sector: central government}
+          - {file_id: F1, row_number: 5, recipient_sector: NHS}
+          - {file_id: F1, row_number: 6, recipient_sector: private and third sector}
+          - {file_id: F1, row_number: 7, recipient_sector: private and third sector}
+          - {file_id: F1, row_number: 8, recipient_sector: private and third sector}
+          - {file_id: F1, row_number: 9, recipient_sector: other public sector}
+    expect:
+      rows:
+        - {group_code: G1, fy: 2019-20, fiscal_month: 1, cash_gbp: 150, line_count: 2}
+        - {group_code: G1, fy: 2019-20, fiscal_month: 12, cash_gbp: 70, line_count: 1}
+        - {group_code: G2, fy: 2019-20, fiscal_month: 2, cash_gbp: 9, line_count: 1}
+
+  - name: comparable_accruals_follow_the_matched_scope
+    model: int_comparable_accruals_month
+    description: >
+      O1 has matched lines in 2019-20 and O3 doesn't, so only O1's rows count. Of O1's final-return
+      rows, the comparable account counts, the utilisation account goes to utilisation_gbp, and
+      pay, non-cash (utilisation accounts that are pay or non-cash too), AME, period 0 and the R12 rows don't count. G1 reported April and May but May
+      holds nothing comparable, so it's zero; June wasn't reported, so it has no row. G9 has no
+      matched cash, so no rows.
+    given:
+      - input: ref('int_spend_line')
+        rows:
+          - {line_status: line, organisation_code: O1, fy: 2019-20}
+          - {line_status: line, organisation_code: O3, fy: 2018-19}
+          - {line_status: total row, organisation_code: O3, fy: 2019-20}
+          - {line_status: line, organisation_code: O9, fy: 2019-20}
+      - input: ref('int_oscar_status_resolved')
+        rows:
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: GOODS, amount_gbp: 100}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: CDEL, account_code: GOODS, amount_gbp: 20}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: UTIL, amount_gbp: 7}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: PAY, amount_gbp: 1000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: PAY_UTIL, amount_gbp: 10000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: NONCASH_UTIL, amount_gbp: 20000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: DEPN, amount_gbp: 2000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: AME, account_code: GOODS, amount_gbp: 3000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 0, control_budget: RDEL, account_code: GOODS, amount_gbp: 4000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 12, fiscal_month: 1, control_budget: RDEL, account_code: GOODS, amount_gbp: 5000}
+          - {group_code: G1, organisation_code: O3, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: GOODS, amount_gbp: 6000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 2, control_budget: RDEL, account_code: PAY, amount_gbp: 8000}
+          - {group_code: G9, organisation_code: O9, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: GOODS, amount_gbp: 9000}
+      - input: ref('release_calendar')
+        rows:
+          - {fy: 2019-20, return_no: 12, is_final: false}
+          - {fy: 2019-20, return_no: 13, is_final: true}
+      - input: ref('account_flags')
+        rows:
+          - {account_code: GOODS, is_pay: false, is_non_cash: false, is_provision_utilisation: false, is_comparable_to_25k: true}
+          - {account_code: UTIL, is_pay: false, is_non_cash: false, is_provision_utilisation: true, is_comparable_to_25k: false}
+          - {account_code: PAY, is_pay: true, is_non_cash: false, is_provision_utilisation: false, is_comparable_to_25k: false}
+          - {account_code: DEPN, is_pay: false, is_non_cash: true, is_provision_utilisation: false, is_comparable_to_25k: false}
+          - {account_code: PAY_UTIL, is_pay: true, is_non_cash: false, is_provision_utilisation: true, is_comparable_to_25k: false}
+          - {account_code: NONCASH_UTIL, is_pay: false, is_non_cash: true, is_provision_utilisation: true, is_comparable_to_25k: false}
+      - input: ref('int_oscar_return_dept')
+        rows:
+          - {group_code: G1, fy: 2019-20, return_no: 12, is_null_return: false}
+          - {group_code: G1, fy: 2019-20, return_no: 13, is_null_return: false}
+          - {group_code: G9, fy: 2019-20, return_no: 13, is_null_return: false}
+      - input: ref('int_oscar_month_outturn')
+        rows:
+          - {group_code: G1, fy: 2019-20, fiscal_month: 0, amount_final_gbp: 1}
+          - {group_code: G1, fy: 2019-20, fiscal_month: 1, amount_final_gbp: 1}
+          - {group_code: G1, fy: 2019-20, fiscal_month: 2, amount_final_gbp: 1}
+          - {group_code: G1, fy: 2019-20, fiscal_month: 3, amount_final_gbp: null}
+          - {group_code: G9, fy: 2019-20, fiscal_month: 1, amount_final_gbp: 1}
+      - input: ref('int_cash_month')
+        rows:
+          - {group_code: G1, fy: 2019-20, fiscal_month: 1}
+          - {group_code: G1, fy: 2019-20, fiscal_month: 2}
+    expect:
+      rows:
+        - {group_code: G1, fy: 2019-20, fiscal_month: 1, comparable_gbp: 120, utilisation_gbp: 7}
+        - {group_code: G1, fy: 2019-20, fiscal_month: 2, comparable_gbp: 0, utilisation_gbp: 0}
