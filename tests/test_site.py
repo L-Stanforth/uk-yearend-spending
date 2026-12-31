@@ -69,6 +69,7 @@ def test_site_builds_on_a_release_from_the_fixtures(
         "phasing/index.html",
         "budget-vs-actual/index.html",
         "forecast-accuracy/index.html",
+        "what-gets-bought/index.html",
         "data-and-method/index.html",
     ):
         assert (site / "build" / page).is_file(), page

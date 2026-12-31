@@ -51,6 +51,7 @@ warehouse,mart_forecast_funnel,publish,metric mart (K16)
 warehouse,mart_data_quality,publish,metric mart (K23 and K25)
 warehouse,mart_supplier_review,publish,metric mart (K26)
 warehouse,mart_march_detail,publish,"metric mart (K20 K22), categories and counts only"
+warehouse,mart_march_detail_pooled,publish,"metric mart (K20 K22 for all named departments), categories and counts only"
 warehouse,mart_concentration,publish,"metric mart (K21), HHI only, no supplier names"
 warehouse,mart_transfers,publish,metric mart (K19 by sector and month)
 warehouse,mart_cash_comparison,publish,metric mart (K07 K08 K28 K30)

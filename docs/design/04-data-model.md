@@ -134,6 +134,7 @@ Large reference lists (ONS classification guide, GOV.UK organisations, PESA tabl
 | `mart_revisions` | Dept × FY × control budget × month | K29 (until `mart_data_quality` is built) |
 | `mart_spike_test` | Test variant × department (pooled over gate years), plus one `'all'` row per variant holding the outcome | K34 (placebo rank and the 11 placebo excesses), pass flag, pooled numerators and denominators, **K36** outcome; variants: headline, without DHSC and DfE, without DfT 2019-20, final-return, pay excluding ESA-P2, utilisation of provisions kept in |
 | `mart_march_detail` | Dept × category × FY | K20 (index, excess, contribution), K22 (March and April–February). No supplier names (ADR 0031) |
+| `mart_march_detail_pooled` | Category × FY | K20 and K22 for the named departments with a complete year together: page 5's "all departments" view. Its own mart, so the K20 MetricFlow metric doesn't count these rows twice |
 | `mart_transfers` | Dept × sector × FY × month | Public-sector flows by recipient sector (K19), shown separately from purchases |
 | `mart_concentration` | Dept (and "all") × FY | K21: March HHI, the mean of the eleven monthly HHIs, ΔHHI and the pooled HHI, with K25 alongside |
 | `mart_data_quality` | Named dept × FY | K23, K25 |

@@ -1,6 +1,7 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 import duckdb
+import pytest
 from conftest import FixtureWarehouse
 
 FISCAL_MONTHS = {
@@ -213,8 +214,8 @@ def test_recipient_sectors_on_the_fixture(fixture_warehouse: FixtureWarehouse) -
             " FROM int_sector_reference ORDER BY reference_norm, valid_from"
         ).fetchall()
         lines = con.execute(
-            "SELECT supplier_norm, recipient_sector, sector_source FROM int_spend_line_sector"
-            " ORDER BY supplier_norm"
+            "SELECT DISTINCT supplier_norm, recipient_sector, sector_source"
+            " FROM int_spend_line_sector ORDER BY supplier_norm"
         ).fetchall()
         (k25,) = con.execute(
             "SELECT k25_classified_share FROM mart_data_quality"
@@ -251,10 +252,16 @@ def test_recipient_sectors_on_the_fixture(fixture_warehouse: FixtureWarehouse) -
             "ons guide",
         ),
     ]
-    # The synthetic file's two companies are private; its arm's-length body is in neither list
+    # The synthetic files' two companies are private; the arm's-length body is in neither list
     assert lines == [
         ("EXAMPLE ARMS LENGTH BODY", "unclassified", "unmatched"),
         ("EXAMPLE CONSULTING", "private and third sector", "company name"),
         ("EXAMPLE IT", "private and third sector", "company name"),
     ]
-    assert k25 == (30000 + 25500.5) / (30000 + 1200000 + 25500.5)
+    # March's two company lines (the credit counted either way) plus the April to February
+    # file, all of it to the two companies: £495,000, £770,000 and one £1.5m payment
+    april_to_february = 495000 + 770000 + 1500000
+    assert k25 == pytest.approx(
+        (30000 + 25500.5 + april_to_february)
+        / (30000 + 1200000 + 25500.5 + april_to_february)
+    )

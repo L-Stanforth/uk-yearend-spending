@@ -61,6 +61,18 @@ WHERE control_budget = '${inputs.budget.value}'
 ORDER BY fy DESC
 ```
 
+```sql k21_tile
+-- The selected year first; all named departments with a complete year of £25k files
+SELECT
+    make_date(left(fy, 4)::INTEGER, 4, 1) AS fy_start,
+    fy,
+    k21_delta_hhi,
+    departments
+FROM yearend.concentration
+WHERE scope = 'all'
+ORDER BY fy = '${inputs.fy.value}' DESC, fy
+```
+
 ```sql k16_tile
 SELECT bias, mape, department_years
 FROM yearend.forecast_funnel
@@ -72,8 +84,9 @@ WHERE pool = 'named_10'
 <BigValue data={k03_tile} emptySet=pass emptyMessage="n/a" value=march_index title="March index (K03), {inputs.fy.value}" fmt="0.00" sparkline=fy_start comparison=change comparisonTitle="vs year before" comparisonFmt="+0.00;-0.00" sparklineColor=selected />
 <BigValue data={k11_tile} emptySet=pass emptyMessage="n/a" value=underspend_share title="Underspend (K11 %), {k11_tile[0]?.fy} †" fmt="0.0%" sparkline=fy_start sparklineColor=selected />
 <BigValue data={k16_tile} emptySet=pass emptyMessage="n/a" value=bias title="Forecast bias 6 months out (K16)" fmt="+0.0%;-0.0%" comparison=mape comparisonTitle="mean absolute error" comparisonFmt="0.0%" comparisonDelta=false />
+<BigValue data={k21_tile} emptySet=pass emptyMessage="n/a" value=k21_delta_hhi title="March supplier concentration (K21), {k21_tile[0]?.fy}" fmt="+#,##0;-#,##0" sparkline=fy_start sparklineColor=selected />
 
-The March index is March over the April–February average (1.0 = a normal month), and the tile's line runs across the years. † HM Treasury hasn't published Plans since 2021-22, so the underspend shows the latest year with Plans, whatever the year filter says. Forecast bias above zero means forecasts six months out were higher than what was spent, over all years with returns. March supplier concentration (K21) needs the £25k spend files, which arrive in stage 3.
+The March index is March over the April–February average (1.0 = a normal month), and the tile's line runs across the years. † HM Treasury hasn't published Plans since 2021-22, so the underspend shows the latest year with Plans, whatever the year filter says. Forecast bias above zero means forecasts six months out were higher than what was spent, over all years with returns. March supplier concentration is March's HHI less a typical month's, on the departments' £25k payments to private and third sector suppliers: below zero, March's extra spend went to more suppliers, not fewer ([what gets bought](/what-gets-bought)).
 
 ## March index by year
 
@@ -194,7 +207,7 @@ CROSS JOIN wording
 - <Value data={meaning} column=budget emptySet=pass emptyMessage="" /> <a href="/budget-vs-actual">Budget vs actual</a>
 - <Value data={meaning} column=forecasts emptySet=pass emptyMessage="" /> <a href="/forecast-accuracy">Forecast accuracy</a>
 
-How the numbers were checked, the spike test and the method notes are on [Data and method](/data-and-method). The "what gets bought in March" page needs the £25k spend files and comes in stage 3.
+How the numbers were checked, the spike test and the method notes are on [Data and method](/data-and-method). What the March excess buys, from departments' £25k payments, is on [What gets bought in March](/what-gets-bought).
 
 Data release: <Value data={release} column=tag />
 

@@ -32,6 +32,7 @@ Categories option 3, K21 option 2, and no supplier names (option 1).
 - **K21.** March's HHI against the mean of the eleven monthly HHIs, as ΔHHI, null unless every month has one. The pooled HHI is kept as a column, so the page can show why it isn't the comparison. Suppliers are normalised names (ADR 0029). A supplier that nets negative in a month counts as zero, and lines with no name are left out. There's an "all" row that pools the departments with a complete year. K25 sits alongside, as doc 03 asks.
 - **K22.** This counts lines of £1m or more, in March and in April to February. It's in `mart_march_detail` by category, rather than by month: page 5 needs March against the monthly average, and the category split is free.
 - **No supplier names.** `mart_march_detail` and `mart_concentration` hold categories, counts and HHI only. `int_private_spend_line`, `int_expense_category` and `map_expense_type` are classed *never* in the release allowlist. The expense type text is the departments' own, but the unreviewed types can carry names.
+- **All departments.** `mart_march_detail_pooled` pools the department-years with a complete year, per category and FY. Its index counts only the departments where the category's index is defined, as the MetricFlow metric does. It's a separate mart, because the metric would count pooled rows in `mart_march_detail` twice (added in chunk 7).
 - **MetricFlow.** K20's index is a ratio of additive parts, so it's a ratio metric (ADR 0020). Contribution, K21 and K22 are precomputed for display.
 
 ## Consequences

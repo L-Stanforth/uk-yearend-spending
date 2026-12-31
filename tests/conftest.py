@@ -82,6 +82,12 @@ def fixture_warehouse(tmp_path_factory: pytest.TempPathFactory) -> FixtureWareho
         bronze,
         "https://example.test/spend_march_2020.csv",
     )
+    load_spend25k(
+        FIXTURES
+        / "spend25k/synthetic_spend_over_25000_april_2019_to_february_2020.csv",
+        bronze,
+        "https://example.test/spend_2019_20.csv",
+    )
     sources = tmp_path / "oscar1.csv"
     sources.write_text(
         "url,release,fy,bytes,sha256,is_selected\n"
@@ -109,12 +115,15 @@ def fixture_warehouse(tmp_path_factory: pytest.TempPathFactory) -> FixtureWareho
         "url,release,fy,bytes,sha256,is_selected\n"
         "https://example.test/pscg.xlsx,2026-12,2026-27,0,,true\n"
     )
-    # The synthetic file is filed under DfT so its blank entity maps through map_source_org
+    # The synthetic files are filed under DfT, so their blank entity maps through map_source_org.
+    # Together they make DfT 2019-20 a complete year.
     spend25k_sources = tmp_path / "spend25k.csv"
     spend25k_sources.write_text(
         "group_code,fy,period_start,period_end,title,page,url,format,bytes,sha256\n"
         "DFT004,2019-20,2020-03,2020-03,Synthetic March 2020,/government/publications/example,"
         "https://example.test/spend_march_2020.csv,csv,0,\n"
+        "DFT004,2019-20,2019-04,2020-02,Synthetic April 2019 to February 2020,"
+        "/government/publications/example,https://example.test/spend_2019_20.csv,csv,0,\n"
     )
     warehouse = tmp_path / "warehouse.duckdb"
 

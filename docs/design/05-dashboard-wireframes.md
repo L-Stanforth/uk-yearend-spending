@@ -216,6 +216,17 @@ Pages 1, 3 and 4 are built from the stage 2 marts. Where the build differs from 
 - **Page 4's scatter uses colour, not shape, for the carry-forward position** (above the limit, at or below, no comparison: three categories). Evidence's scatter can't vary the marker shape by series. The selected department's years are small dark points with the selected year labelled; r and n are in the caption. Page 4 also shows the wording rule result ([ADR 0025](../decisions/0025-late-spend-up-revisions-and-wording-rule.md)).
 - `mart_wording_rule` always returns its two variant rows (worded "insufficient data" when there are no department-years), because Evidence can't read back an empty table.
 
+## As built in stage 3 (chunk 7)
+
+Page 5 is new, and pages 1, 2 and 6 lose their "not built yet" notes. Where the build differs from the sketches above:
+
+- **Page 2's cash vs accruals is dots per year, not a monthly line.** One chart pairs the March index of comparable accruals (K30) and cash (K07) for each year, and a second shows the next April's cash index (K08). A monthly indexed line would need each month divided by the run rate on the page. Years outside the coverage band have no dots; the table and the answer sentence give `coverage_status`. K08 has its own chart because the checked palette has two series colours.
+- **Page 5 has no category share dumbbell.** Contribution already says which categories make up the March excess. The top supplier table is a category table (ADR 0031).
+- **Page 5's "All named departments"** reads `mart_march_detail_pooled`, so contribution is pooled in dbt, not on the page. The K19 tile shows public-sector payments in March against the monthly average in £, for department-years with a complete year, rather than an index.
+- **Page 5's HHI chart uses short labels** (CO, DfE, DfT, DHSC, …), because the axis cuts off full names. The table carries both. A typical month (grey) is context; March is the accent.
+- **Page 6's coverage grid is department × year,** each cell showing months covered with an icon and words, the missing months, and K25. Only MoD's March 2018 is missing, so a month grid would be 119 ticks and one gap.
+- Long category names are cut off at the left of page 5's contribution chart ("custody, probation and asylum services"); the table has them in full.
+
 ## Evidence and the semantic layer: who builds what
 
 | | Evidence (public site) | MetricFlow semantic layer (in the dbt project) |

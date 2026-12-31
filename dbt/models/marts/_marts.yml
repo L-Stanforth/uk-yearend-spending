@@ -678,6 +678,38 @@ models:
         description: Lines of £1m or more April to February; / 11 for the monthly average.
         config: {meta: {kpi: K22}}
 
+  - name: mart_march_detail_pooled
+    description: >
+      mart_march_detail pooled over the named departments with a complete year of files, per K20
+      category and FY (ADR 0031): the "all departments" view of page 5. Its own mart, because its
+      grain differs and the K20 MetricFlow metric would count these rows twice.
+    data_tests:
+      - unique:
+          column_name: "fy || '|' || category"
+    columns:
+      - name: departments
+        description: Departments with a complete year that have the category.
+      - name: march_gbp
+        description: March cash in the category over those departments.
+      - name: run_rate_gbp
+        description: Their April to February cash / 11.
+      - name: k20_march_index
+        description: >
+          Pooled as MetricFlow pools it (ADR 0020): March over run rate, summed only over the
+          departments where the category's index is defined.
+        config: {meta: {kpi: K20}}
+      - name: march_excess_gbp
+        config: {meta: {kpi: K20}}
+      - name: total_march_excess_gbp
+        description: The pooled March excess over every category. Repeats on each row.
+      - name: k20_contribution
+        description: march_excess_gbp / total_march_excess_gbp; null unless that's > 0.
+        config: {meta: {kpi: K20}}
+      - name: large_payments_march
+        config: {meta: {kpi: K22}}
+      - name: large_payments_apr_feb
+        config: {meta: {kpi: K22}}
+
   - name: mart_concentration
     description: >
       K21 supplier concentration per department, and all named departments together, per FY (ADR
@@ -1758,3 +1790,24 @@ unit_tests:
         - {scope: all, fy: 2019-20, departments: 2, hhi_march: 6250, hhi_apr_feb_mean: 10000, k21_delta_hhi: -3750, hhi_apr_feb_pooled: 6250, suppliers_march: 2, suppliers_apr_feb_mean: 1, k25_classified_share: 0.975}
         - {scope: G4, fy: 2020-21, departments: 1, hhi_march: 10000, hhi_apr_feb_mean: null, k21_delta_hhi: null, hhi_apr_feb_pooled: 10000, suppliers_march: 1, suppliers_apr_feb_mean: 1, k25_classified_share: 0.5}
         - {scope: all, fy: 2020-21, departments: 1, hhi_march: 10000, hhi_apr_feb_mean: null, k21_delta_hhi: null, hhi_apr_feb_pooled: 10000, suppliers_march: 1, suppliers_apr_feb_mean: 1, k25_classified_share: 0.5}
+
+  - name: march_detail_pools_complete_departments
+    model: mart_march_detail_pooled
+    description: >
+      2019-20 pools G1 and G2 (G3's year is incomplete). IT's index is defined for G1 only, so it's
+      G1's 30 / 10, not (30 - 3) / (10 + 8). Excess adds up (20 - 11 = 9 for IT, 9 - 2 = 7 in all), so
+      IT contributes 9 / 7 and RENT -2 / 7. In 2020-21 the pooled excess is negative, so
+      contribution is null. Large payments add up.
+    given:
+      - input: ref('mart_march_detail')
+        rows:
+          - {group_code: G1, fy: 2019-20, category: IT, display_order: 4, is_complete_year: true, march_gbp: 30, run_rate_gbp: 10, k20_march_index: 3.0, march_excess_gbp: 20, large_payments_march: 2, large_payments_apr_feb: 5}
+          - {group_code: G2, fy: 2019-20, category: IT, display_order: 4, is_complete_year: true, march_gbp: -3, run_rate_gbp: 8, k20_march_index: null, march_excess_gbp: -11, large_payments_march: 1, large_payments_apr_feb: 0}
+          - {group_code: G2, fy: 2019-20, category: RENT, display_order: 8, is_complete_year: true, march_gbp: -1, run_rate_gbp: 1, k20_march_index: null, march_excess_gbp: -2, large_payments_march: 0, large_payments_apr_feb: 0}
+          - {group_code: G3, fy: 2019-20, category: IT, display_order: 4, is_complete_year: false, march_gbp: 99, run_rate_gbp: null, k20_march_index: null, march_excess_gbp: null, large_payments_march: 9, large_payments_apr_feb: 9}
+          - {group_code: G1, fy: 2020-21, category: IT, display_order: 4, is_complete_year: true, march_gbp: 5, run_rate_gbp: 10, k20_march_index: 0.5, march_excess_gbp: -5, large_payments_march: 0, large_payments_apr_feb: 3}
+    expect:
+      rows:
+        - {fy: 2019-20, category: IT, departments: 2, march_gbp: 27, run_rate_gbp: 18, k20_march_index: 3.0, march_excess_gbp: 9, total_march_excess_gbp: 7, k20_contribution: 1.2857142857142858, large_payments_march: 3, large_payments_apr_feb: 5}
+        - {fy: 2019-20, category: RENT, departments: 1, march_gbp: -1, run_rate_gbp: 1, k20_march_index: null, march_excess_gbp: -2, total_march_excess_gbp: 7, k20_contribution: -0.2857142857142857, large_payments_march: 0, large_payments_apr_feb: 0}
+        - {fy: 2020-21, category: IT, departments: 1, march_gbp: 5, run_rate_gbp: 10, k20_march_index: 0.5, march_excess_gbp: -5, total_march_excess_gbp: -5, k20_contribution: null, large_payments_march: 0, large_payments_apr_feb: 3}
