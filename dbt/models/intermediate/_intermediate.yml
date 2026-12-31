@@ -337,6 +337,29 @@ models:
       - unique:
           column_name: "group_code || '|' || fy || '|' || fiscal_month"
 
+  - name: int_expense_category
+    description: >
+      Each department's normalised £25k expense types with a K20 category: map_expense_type first,
+      then the first matching expense_category_rules pattern, else unmapped (ADR 0031). Holds
+      unreviewed expense type text, so it's never published.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || expense_type_norm"
+    columns:
+      - name: category_source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [reviewed, rule, unmapped]
+
+  - name: int_private_spend_line
+    description: >
+      £25k lines paid to the private and third sector, with fiscal month, normalised supplier and
+      K20 category: the base for K20, K21 and K22. Never published (ADR 0007).
+    data_tests:
+      - unique:
+          column_name: "file_id || '|' || row_number"
+
 unit_tests:
   - name: status_rule_prefers_confirmed_or_locked_within_a_key
     model: int_oscar_status_resolved
@@ -1190,3 +1213,42 @@ unit_tests:
       rows:
         - {group_code: G1, fy: 2019-20, fiscal_month: 1, comparable_gbp: 120, utilisation_gbp: 7}
         - {group_code: G1, fy: 2019-20, fiscal_month: 2, comparable_gbp: 0, utilisation_gbp: 0}
+
+  - name: expense_types_take_the_seed_then_the_first_rule
+    model: int_expense_category
+    description: >
+      G1's PFI rent is in the seed, so the seed wins over rule 10; G2's isn't, so rule 10 does.
+      Rule 10 beats rule 30 by order. "non-pfi" and "non it" don't match the PFI and IT patterns.
+      A type matching nothing is unmapped, a blank type takes the seed's blank row, and the type is
+      normalised (case, spaces, a leading account code) before either. Only lines count.
+    given:
+      - input: ref('int_spend_line')
+        rows:
+          - {group_code: G1, expense_type: "  123456 - PFI  Rent", line_status: line}
+          - {group_code: G1, expense_type: pfi rent, line_status: line}
+          - {group_code: G1, expense_type: non-pfi rent, line_status: line}
+          - {group_code: G1, expense_type: non it rent, line_status: line}
+          - {group_code: G1, expense_type: IT, line_status: line}
+          - {group_code: G1, expense_type: xyz, line_status: line}
+          - {group_code: G1, expense_type: null, line_status: line}
+          - {group_code: G1, expense_type: abc, line_status: total row}
+          - {group_code: G2, expense_type: PFI rent, line_status: line}
+      - input: ref('map_expense_type')
+        rows:
+          - {group_code: G1, expense_type: pfi rent, category: Z}
+          - {group_code: G1, expense_type: null, category: other}
+      - input: ref('expense_category_rules')
+        rows:
+          - {rule_order: 10, category: A, pattern: "\\bpfi\\b"}
+          - {rule_order: 20, category: B, pattern: "\\bit\\b"}
+          - {rule_order: 30, category: C, pattern: rent}
+          - {rule_order: 40, category: D, pattern: "it|rent"}
+    expect:
+      rows:
+        - {group_code: G1, expense_type_norm: pfi rent, category: Z, category_source: reviewed}
+        - {group_code: G1, expense_type_norm: non-pfi rent, category: C, category_source: rule}
+        - {group_code: G1, expense_type_norm: non it rent, category: C, category_source: rule}
+        - {group_code: G1, expense_type_norm: it, category: B, category_source: rule}
+        - {group_code: G1, expense_type_norm: xyz, category: unmapped, category_source: unmapped}
+        - {group_code: G1, expense_type_norm: "", category: other, category_source: reviewed}
+        - {group_code: G2, expense_type_norm: pfi rent, category: A, category_source: rule}

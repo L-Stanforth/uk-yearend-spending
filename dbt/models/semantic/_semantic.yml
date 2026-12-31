@@ -213,6 +213,37 @@ semantic_models:
         agg: sum
         expr: "CASE WHEN k30_accruals_march_index IS NOT NULL THEN accruals_run_rate_gbp END"
 
+  - name: march_detail
+    description: mart_march_detail, one row per department, K20 category and FY (ADR 0031).
+    model: ref('mart_march_detail')
+    defaults:
+      agg_time_dimension: fy_start
+    entities:
+      - name: march_detail_row
+        type: primary
+        expr: "group_code || '|' || fy || '|' || category"
+    dimensions:
+      - name: fy_start
+        type: time
+        expr: "CAST(LEFT(fy, 4) || '-04-01' AS DATE)"
+        type_params:
+          time_granularity: day
+      - name: fy
+        type: categorical
+      - name: group_code
+        type: categorical
+      - name: category
+        type: categorical
+      - name: is_covid_regime
+        type: categorical
+    measures:
+      - name: category_march_index_numerator_gbp
+        agg: sum
+        expr: "CASE WHEN k20_march_index IS NOT NULL THEN march_gbp END"
+      - name: category_march_index_denominator_gbp
+        agg: sum
+        expr: "CASE WHEN k20_march_index IS NOT NULL THEN run_rate_gbp END"
+
 metrics:
   # Numerators and denominators. A phasing row is one of three cost types, so every phasing
   # metric below filters on cost_type: summing across them would count the slice three times.
@@ -348,6 +379,16 @@ metrics:
     type: simple
     type_params:
       measure: accruals_march_index_denominator_gbp
+  - name: category_march_index_numerator_gbp
+    label: Private-sector March cash in a category, where K20 is defined (£)
+    type: simple
+    type_params:
+      measure: category_march_index_numerator_gbp
+  - name: category_march_index_denominator_gbp
+    label: Private-sector run rate in a category, where K20 is defined (£)
+    type: simple
+    type_params:
+      measure: category_march_index_denominator_gbp
 
   # KPIs
   - name: march_excess_gbp
@@ -603,3 +644,16 @@ metrics:
         column: k30_accruals_march_index
         numerator: accruals_march_gbp
         denominator: accruals_run_rate_gbp
+  - name: category_march_index
+    label: March index by expense category (K20)
+    type: ratio
+    type_params:
+      numerator: category_march_index_numerator_gbp
+      denominator: category_march_index_denominator_gbp
+    config:
+      meta:
+        kpi: K20
+        model: mart_march_detail
+        column: k20_march_index
+        numerator: march_gbp
+        denominator: run_rate_gbp

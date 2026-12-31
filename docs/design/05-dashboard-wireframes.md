@@ -152,8 +152,8 @@ These are **low-fidelity** layouts: what goes where, which chart form, which met
 │ 214 vs 120   │ March index  │ classification coverage per row (K25)      │
 │ (K22)        │ (K19)        │                                            │
 ├──────────────┴──────────────┴────────────────────────────────────────────┤
-│ Top 20 suppliers in March (organisations only): March £ · Apr–Feb avg ·  │
-│ ratio · category                                                         │
+│ Categories: March £ · Apr–Feb avg · March index · contribution ·         │
+│ payments ≥£1m (no supplier names, ADR 0031)                              │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -163,7 +163,7 @@ These are **low-fidelity** layouts: what goes where, which chart form, which met
 | Share shift | **Dumbbell**: before → after per item | `mart_march_detail` |
 | HHI | **Dumbbell** per department, with coverage alongside so a reader can judge it | `mart_concentration` K21, K25 |
 | Stat tiles | Single numbers with a comparison | K22; `mart_transfers` by recipient sector (K19) |
-| Top suppliers | **Table**: more than 7 items, and exact values matter | `mart_march_detail`, with sole traders excluded |
+| Category table | **Table**: more than 7 items, and exact values matter. No supplier names: ADR 0007 keeps supplier-level data out of every release ([ADR 0031](../decisions/0031-what-gets-bought-in-march.md)) | `mart_march_detail` K20, K22 |
 
 ## Page 6. Data and method
 

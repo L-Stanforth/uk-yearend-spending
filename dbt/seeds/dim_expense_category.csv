@@ -1,0 +1,21 @@
+category,display_order,is_mapped
+construction and capital works,1,true
+defence equipment,2,true
+transport services,3,true
+IT and digital,4,true
+professional services,5,true
+research and development,6,true
+facilities and estates,7,true
+property and leases,8,true
+PFI and service concessions,9,true
+health and care services,10,true
+"custody, probation and asylum services",11,true
+legal aid,12,true
+staffing and contractors,13,true
+training and education,14,true
+grants and subsidies,15,true
+supplies and inventory,16,true
+utilities and energy,17,true
+marketing and communications,18,true
+other,19,true
+unmapped,20,false

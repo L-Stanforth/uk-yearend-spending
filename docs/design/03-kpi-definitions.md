@@ -80,8 +80,8 @@ Why the exclusions: AME is demand-led with no use-it-or-lose-it limit. Non-cash 
 | K18 | **Late spend-up** | 3 | Accruals · group | Dept × control budget × FY |
 | K19 | Recipient sector | 4 | Cash | £25k line |
 | K20 | March index by expense category | 4 | Cash · private sector | Dept × category × FY |
-| K21 | **Supplier concentration (HHI)**, March vs other months | 4 | Cash · private sector | Dept × FY × March/other |
-| K22 | Large payment count (≥ £1m) | 4 | Cash · private sector | Dept × FY × fiscal month |
+| K21 | **Supplier concentration (HHI)**, March vs other months | 4 | Cash · private sector | Dept (and all) × FY |
+| K22 | Large payment count (≥ £1m) | 4 | Cash · private sector | Dept × category × FY, March and April–February |
 | K28 | Cash coverage | 1 | Cash vs accruals · matched | Dept × FY (and month) |
 | K29 | Revision to reported actuals | 3 | Accruals · group | Dept × FY × fiscal month |
 | K30 | Comparable accruals March index | 1 | Accruals · matched | Dept × FY |
@@ -199,11 +199,11 @@ This shows how much of the allowed carry-forward a department used, and how much
 
   Matching normalises case, punctuation, brackets, leading supplier numbers, trailing cost codes and legal suffixes (`LTD`, `LIMITED`, `PLC`), so "STUDENT LOANS COMPANY LTD" matches "Student Loans Company". A line takes its supplier's sector on the payment date. Public-sector flows are kept and shown separately as transfers. They are never dropped.
 
-**K20 March index by expense category.** K07 on private-sector cash spend, per standard category (about 15, mapped from departments' expense types). Contribution = category March excess ÷ total March excess.
+**K20 March index by expense category.** K07's index on private-sector cash spend, per category: 18 categories plus *other* and *unmapped*. The reviewed `map_expense_type` seed covers each department's types up to 95% of its value, and `expense_category_rules` drafts the rest ([ADR 0031](../decisions/0031-what-gets-bought-in-march.md)). It needs a complete year of files (K23 = 1), and it's null when March or the run rate is ≤ 0. All the department's private-sector lines count, not just the matched scope. Contribution = category March excess ÷ the department's March excess, null unless that's > 0.
 
-**K21 Supplier concentration (HHI).** `HHI = Σ_s (spend_s / total)² × 10,000` over normalised private-sector suppliers, for March and for April–February. **ΔHHI** = March − April–February. US 2023 merger-guideline bands (1,000 / 1,800) are context only. Shown with matching coverage (K25).
+**K21 Supplier concentration (HHI).** `HHI = Σ_s (spend_s / total)² × 10,000` over normalised private-sector suppliers, for March and for each of April to February. **ΔHHI** = March − the mean of the eleven monthly HHIs, null unless every month has one. It's one month against one month, because an HHI over eleven months pooled is lower for that reason alone. The pooled HHI is kept for comparison ([ADR 0031](../decisions/0031-what-gets-bought-in-march.md)). A supplier that nets negative counts as zero, and lines with no supplier name are left out. US 2023 merger-guideline bands (1,000 / 1,800) are context only. Shown with matching coverage (K25).
 
-**K22 Large payment count.** Private-sector lines ≥ £1m per month.
+**K22 Large payment count.** Private-sector lines ≥ £1m in March, against the April to February count ÷ 11.
 
 ## 4. Data quality and reconciliation metrics
 

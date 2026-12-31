@@ -18,11 +18,7 @@ DEFAULT_MANIFEST = Path("dbt/target/manifest.json")
 KPI_ID = re.compile(r"K\d{2}b?")
 # Catalogue metrics no model column has yet (stages 2 and 3). The check fails while a
 # built ID stays here, so remove each one as its column gets tagged.
-NOT_YET_BUILT = frozenset(
-    {
-        "K20", "K21", "K22",
-    }
-)  # fmt: skip
+NOT_YET_BUILT: frozenset[str] = frozenset()
 
 log = logging.getLogger(__name__)
 

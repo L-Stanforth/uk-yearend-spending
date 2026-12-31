@@ -147,6 +147,63 @@ seeds:
         control_budget: varchar
         explanation: varchar
 
+  - name: map_expense_type
+    description: >
+      Each named department's £25k expense types (normalised by normalise_expense_type) covering
+      95% of its private and third sector value over FY 2016-17 to 2025-26, with a K20 category
+      (ADR 0031). source is rule where the expense_category_rules draft was checked and kept,
+      reviewed where I set it by hand. Drafted and reviewed on 28/12/2026; 798 rows.
+    config:
+      column_types:
+        group_code: varchar
+        expense_type: varchar
+        category: varchar
+        source: varchar
+    columns:
+      - name: category
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_expense_category')
+                field: category
+      - name: source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [rule, reviewed]
+  - name: expense_category_rules
+    description: >
+      Keyword patterns that draft a K20 category for an expense type map_expense_type doesn't list;
+      the lowest rule_order that matches wins (ADR 0031). DuckDB regular expressions, no lookbehind.
+    config:
+      column_types:
+        rule_order: integer
+        category: varchar
+        pattern: varchar
+    columns:
+      - name: rule_order
+        data_tests:
+          - unique
+          - not_null
+      - name: category
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_expense_category')
+                field: category
+  - name: dim_expense_category
+    description: The 19 K20 categories and unmapped, in the order page 5 lists them.
+    config:
+      column_types:
+        category: varchar
+        display_order: integer
+        is_mapped: boolean
+    columns:
+      - name: category
+        data_tests:
+          - unique
+          - not_null
   - name: spend25k_date_basis
     description: >
       What each named department's £25k date column means, flagged on K07 and K08 (doc 03, ADR

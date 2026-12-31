@@ -109,7 +109,7 @@ erDiagram
 | `map_source_org` (seed) | Department × £25k entity spelling × page × valid_from | → `organisation_code` (null outside the matched scope), `valid_to`, a note | Effective-dated; a row for one GOV.UK page wins over the department's. Defines the **matched scope** (V2). Executive agencies map to their department's own organisation, trading funds and companies to none ([ADR 0028](../decisions/0028-spend-lines-in-silver.md)) |
 | `dim_supplier` | Normalised supplier | display name (most common spelling), latest `recipient_sector`, `sector_source`; `is_individual_suspected` comes in chunk 6 | Type 1; a line's own sector is effective-dated in `int_spend_line_sector` |
 | `dim_recipient_sector` | Sector (6) | central government, local government and schools, NHS, other public sector, private and third sector, unclassified | Static |
-| `dim_expense_category` + `map_expense_type` | ~15 categories / dept × raw type | category, group | Seeds. Unmapped value is tracked |
+| `dim_expense_category` + `map_expense_type` + `expense_category_rules` | 18 categories, other and unmapped / dept × normalised type / ordered patterns | category, group | Seeds (ADR 0031). The reviewed types must cover 95% of each department's private-sector value; the rules draft the rest |
 | `dim_account` | OSCAR economic category / account | code, name, PESA economic group, ESA group, **`is_non_cash`**, **`is_provision_utilisation`** (ADR 0009), **`is_pay`** (`STAFF COSTS`, all ESA codes; ESA group kept for the excluding-ESA-P2 sensitivity), **`is_income_unclassified`** (DEL rows neither resource nor capital), `is_comparable_to_25k` | Seed of codes, checked across eras |
 | `dim_control_budget` | Control budget code × detail × FY | DEL / AME, resource / capital, admin / programme, `is_rdel_excl_depreciation`, `is_cdel` | Effective-dated by FY (definitions changed in 2020, 2022 and 2026) |
 | `dim_forecast_return` | FY × return × era | return label, `months_outturn` (Rn → n), `horizon_months`, **`is_r_se`** (last before Supplementary Estimates), **`is_first_march_actual`** (R12), `is_final` | From the **release calendar seed**, validated against the data (V4) |
@@ -133,9 +133,9 @@ Large reference lists (ONS classification guide, GOV.UK organisations, PESA tabl
 | `mart_wording_rule` | Variant (headline, with COVID years) | The K36 wording rule: counts and pooled excess each side of the limit, the gap, the wording (ADR 0025) |
 | `mart_revisions` | Dept × FY × control budget × month | K29 (until `mart_data_quality` is built) |
 | `mart_spike_test` | Test variant × department (pooled over gate years), plus one `'all'` row per variant holding the outcome | K34 (placebo rank and the 11 placebo excesses), pass flag, pooled numerators and denominators, **K36** outcome; variants: headline, without DHSC and DfE, without DfT 2019-20, final-return, pay excluding ESA-P2, utilisation of provisions kept in |
-| `mart_march_detail` | Dept × category × FY × March/other | K20, K22, top private-sector suppliers (organisations only) |
+| `mart_march_detail` | Dept × category × FY | K20 (index, excess, contribution), K22 (March and April–February). No supplier names (ADR 0031) |
 | `mart_transfers` | Dept × sector × FY × month | Public-sector flows by recipient sector (K19), shown separately from purchases |
-| `mart_concentration` | Dept (and "all") × FY × March/other | K21, ΔHHI, with K25 alongside |
+| `mart_concentration` | Dept (and "all") × FY | K21: March HHI, the mean of the eleven monthly HHIs, ΔHHI and the pooled HHI, with K25 alongside |
 | `mart_data_quality` | Named dept × FY | K23, K25 |
 | `mart_supplier_review` | Named dept | K26 over the whole period |
 | `mart_reconciliation` | Publication × PESA department × FY × control total | K24 ([ADR 0015](../decisions/0015-reconciliation-rules.md)): a PESA department can cover several OSCAR groups, and MHCLG splits across two |
@@ -149,8 +149,8 @@ Large reference lists (ONS classification guide, GOV.UK organisations, PESA tabl
 | Kind | Metrics | Rule for BI tools |
 |---|---|---|
 | Additive | K01, K04, K09, K10, K11 £, K12, K13 BX and U_pre, K14 (within one return), K17, K22, `amount_gbp` | Sum freely |
-| Ratio of additive parts | K03, K03b, K05, K06, K07, K08, K11 %, K13 use of limit, K18, K28, K30, K31, K31b, K32, K32b, K35, K37 | Marts store **numerator and denominator**. BI recomputes `DIVIDE(SUM(num), SUM(den))` |
-| Not re-aggregable | K15, K16, K21, K29, K33, K33b (a difference of two ratios: recompute from K31 and K32 parts), K34, K36 | Precomputed at every grain the dashboard needs. Display only |
+| Ratio of additive parts | K03, K03b, K05, K06, K07, K08, K20 index, K11 %, K13 use of limit, K18, K28, K30, K31, K31b, K32, K32b, K35, K37 | Marts store **numerator and denominator**. BI recomputes `DIVIDE(SUM(num), SUM(den))` |
+| Not re-aggregable | K15, K16, K20 contribution, K21, K29, K33, K33b (a difference of two ratios: recompute from K31 and K32 parts), K34, K36 | Precomputed at every grain the dashboard needs. Display only |
 
 ### Serving
 - **Evidence** reads the metric marts from a pinned data release tag, plus a slim detail table. It never reads `fct_spend_line`. Target: site data under about 50 MB.
