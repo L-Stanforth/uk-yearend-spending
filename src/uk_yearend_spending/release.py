@@ -5,9 +5,11 @@ release/allowlist.csv, or the build fails. publish relations are shipped, rebuil
 relations (dbt views over bronze) are left out because dbt rebuilds them, and never
 relations (supplier-level or £25k line-level data) are left out and logged. The release
 is built in a hidden folder beside the target and renamed into place only after a scan
-of every written file passes, so data/release/<tag>/ is either complete or absent:
+of every written file passes, so data/release/<tag>/ is either complete or absent. The
+scan also refuses any file with a £25k supplier or line column (ADR 0032):
 
     <tag>/bronze__<name>__<file>.parquet   bronze files, copied byte for byte
+    <tag>/bronze__source_file.parquet       the load manifest, one row per file, as one file
     <tag>/warehouse__<name>.parquet         warehouse tables and views, as Parquet
     <tag>/manifest.csv                      layer, name, file, rows, bytes, sha256
 
@@ -43,6 +45,21 @@ MANIFEST = "manifest.csv"
 MANIFEST_COLUMNS = ["layer", "name", "file", "rows", "bytes", "sha256"]
 # GitHub caps each release asset at 2 GiB; a decimal 2 GB leaves some headroom
 MAX_ASSET_BYTES = 2_000_000_000
+# GitHub allows up to 1000 assets in one release
+MAX_ASSETS = 1000
+# £25k columns that only supplier or line-level data has (spend25k_header_aliases), and the
+# names silver derives from them; matched whole and ignoring case (ADR 0032)
+LINE_LEVEL_COLUMNS = frozenset(
+    {
+        "supplier", "supplier_norm", "supplier_postcode", "supplier_type",
+        "transaction_number", "contract_number", "project_code", "description",
+        "expense_type", "expense_type_norm", "expenditure_type", "expense_area",
+        "payment_date",
+    }
+)  # fmt: skip
+LINE_LEVEL_PREFIXES = ("supplier_", "payee", "invoice")
+# Bronze folders of one-row files, shipped as one file to stay under MAX_ASSETS (ADR 0032)
+ONE_FILE_BRONZE = frozenset({"source_file"})
 
 log = logging.getLogger(__name__)
 
@@ -109,12 +126,26 @@ def _sha256(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def _line_level_columns(path: Path) -> list[str]:
+    """The columns of a Parquet file that only £25k supplier or line data has."""
+    names = duckdb.execute(
+        "SELECT name FROM parquet_schema(?) WHERE num_children IS NULL", [str(path)]
+    ).fetchall()
+    return [
+        name
+        for (name,) in names
+        if name.lower() in LINE_LEVEL_COLUMNS
+        or name.lower().startswith(LINE_LEVEL_PREFIXES)
+    ]
+
+
 def check_release(release: Path, allowlist: dict[Key, str]) -> None:
     """T5 on the written tree: every file is the manifest or a listed publish file.
 
     Raises ValueError naming every file that is unlisted, belongs to a relation the
-    allowlist doesn't publish, doesn't match its sha256, is too big for a release
-    asset, or is listed but missing.
+    allowlist doesn't publish, doesn't match its sha256, has a supplier or £25k
+    line-level column, is too big for a release asset, or is listed but missing,
+    and when there are more files than a release can hold.
     """
     with (release / MANIFEST).open(newline="", encoding="utf-8") as f:
         listed = {row["file"]: row for row in csv.DictReader(f)}
@@ -124,6 +155,8 @@ def check_release(release: Path, allowlist: dict[Key, str]) -> None:
         if path.is_file()
     }
     problems = [f"{file}: listed but missing" for file in listed if file not in on_disk]
+    if len(on_disk) > MAX_ASSETS:
+        problems.append(f"{len(on_disk)} files, over {MAX_ASSETS} release assets")
     for file, path in sorted(on_disk.items()):
         row = listed.get(file)
         if path.stat().st_size >= MAX_ASSET_BYTES:
@@ -136,6 +169,8 @@ def check_release(release: Path, allowlist: dict[Key, str]) -> None:
             problems.append(f"{file}: {row['layer']}/{row['name']} is not publish")
         elif row["sha256"] != _sha256(path):
             problems.append(f"{file}: sha256 doesn't match the manifest")
+        elif refused := _line_level_columns(path):
+            problems.append(f"{file}: supplier or line-level columns {refused}")
     if problems:
         raise ValueError(f"T5: {problems}")
 
@@ -144,7 +179,14 @@ def _pack(
     layer: str, name: str, bronze_dir: Path, con: duckdb.DuckDBPyConnection, work: Path
 ) -> list[list]:
     """Write one relation into the work folder and return its manifest rows."""
-    if layer == "bronze":
+    if layer == "bronze" and name in ONE_FILE_BRONZE:
+        files = [work / f"bronze__{name}.parquet"]
+        con.execute(
+            "COPY (FROM read_parquet(?, union_by_name = true)) TO ?"
+            " (FORMAT parquet, COMPRESSION zstd)",
+            [str(bronze_dir / name / "*.parquet"), str(files[0])],
+        )
+    elif layer == "bronze":
         # The same glob dbt's bronze sources read
         files = []
         for source in sorted((bronze_dir / name).glob("*.parquet")):

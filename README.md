@@ -60,10 +60,10 @@ uv run python scripts/build_seeds.py
 Built data is published as a tagged data release ([ADR 0007](docs/decisions/0007-tagged-data-releases.md), [ADR 0017](docs/decisions/0017-release-packaging-and-kpi-check.md)). After `dbt build` passes, package it from the repo root:
 
 ```zsh
-uv run python -m uk_yearend_spending.release --tag data-2026-11-r2
+uv run python -m uk_yearend_spending.release --tag data-2026-11-r3
 ```
 
-That writes `data/release/<tag>/`: one flat folder of Parquet files and a `manifest.csv` with each file's rows, size and sha256, ready to upload as GitHub Release assets. Every bronze table and dbt relation must be listed in `release/allowlist.csv` as `publish`, `rebuild` or `never`, or the build stops (test T5), so nothing with supplier names or £25k line-level data can ship by accident. An existing tag is never overwritten: a rebuild from the same November OSCAR release gets the next suffix (`-r2`, `-r3`; [ADR 0026](docs/decisions/0026-release-revision-tags.md)).
+That writes `data/release/<tag>/`: one flat folder of Parquet files and a `manifest.csv` with each file's rows, size and sha256, ready to upload as GitHub Release assets. Every bronze table and dbt relation must be listed in `release/allowlist.csv` as `publish`, `rebuild` or `never`, or the build stops (test T5). The scan then reads every file's columns and stops the build if any looks like supplier or £25k line-level data (`supplier`, `transaction_number`, `description` and the rest), or if there are more files than GitHub's 1,000 assets per release ([ADR 0032](docs/decisions/0032-release-column-check-and-asset-limit.md)), so nothing with supplier names can ship by accident. An existing tag is never overwritten: a rebuild from the same November OSCAR release gets the next suffix (`-r2`, `-r3`; [ADR 0026](docs/decisions/0026-release-revision-tags.md)).
 
 Every metric column in the dbt models carries its KPI ID in `meta`. After `dbt parse`, this checks the IDs against the catalogue in [doc 03](docs/design/03-kpi-definitions.md), both ways (test T6):
 
@@ -83,7 +83,7 @@ This checks every KPI metric against its mart column, at the mart's grain and po
 uv run python -m uk_yearend_spending.semantic
 ```
 
-The public site is a [Legacy Evidence](https://legacy-docs.evidence.dev) project in `site/` ([ADR 0018](docs/decisions/0018-legacy-evidence-for-the-public-site.md)). It reads the pinned data release (`data-2026-11-r2`, set in `site/package.json`) straight from its Parquet files. It needs Node.js; Evidence's usage telemetry is switched off in `site/evidence.settings.json`:
+The public site is a [Legacy Evidence](https://legacy-docs.evidence.dev) project in `site/` ([ADR 0018](docs/decisions/0018-legacy-evidence-for-the-public-site.md)). It reads the pinned data release (`data-2026-11-r3`, set in `site/package.json`) straight from its Parquet files. It needs Node.js; Evidence's usage telemetry is switched off in `site/evidence.settings.json`:
 
 ```zsh
 cd site

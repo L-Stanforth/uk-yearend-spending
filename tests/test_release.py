@@ -242,3 +242,104 @@ def test_scan_catches_a_file_too_big_for_a_release_asset(
 
     with pytest.raises(ValueError, match="mart_phasing.parquet"):
         check_release(target, allowlist)
+
+
+# The £25k columns other tables use too, so the column check can't refuse them
+GENERIC_25K_COLUMNS = {"amount", "entity", "department_family"}
+
+
+@pytest.mark.parametrize(
+    "column",
+    [
+        "supplier_norm",
+        "Transaction_Number",
+        "expense_type",
+        "SUPPLIER",
+        # caught by prefix only
+        "supplier_name",
+        "payee",
+        "Invoice_Date",
+    ],
+)
+def test_scan_refuses_a_supplier_or_line_column_and_leaves_no_release(
+    paths: dict[str, Path], column: str
+) -> None:
+    with duckdb.connect(str(paths["warehouse"])) as con:
+        con.execute(
+            f'CREATE OR REPLACE TABLE mart_phasing AS SELECT 1 AS fy, 2 AS "{column}"'
+        )
+
+    with pytest.raises(ValueError, match=f"mart_phasing.parquet: .*{column}"):
+        build_release(TAG, **paths)
+    # Neither the release nor the hidden folder it was built in is left behind
+    assert list(paths["release_dir"].iterdir()) == []
+
+
+def test_scan_refuses_a_supplier_column_in_a_bronze_file(
+    paths: dict[str, Path],
+) -> None:
+    duckdb.execute(
+        "COPY (SELECT 1 AS amount, 'x' AS supplier_postcode) TO ? (FORMAT parquet)",
+        [str(paths["bronze_dir"] / "oscar1_raw" / "c.parquet")],
+    )
+
+    with pytest.raises(ValueError, match="oscar1_raw__c.parquet: .*supplier_postcode"):
+        build_release(TAG, **paths)
+
+
+def test_scan_lets_counts_and_oscar_descriptions_through(
+    paths: dict[str, Path],
+) -> None:
+    with duckdb.connect(str(paths["warehouse"])) as con:
+        con.execute(
+            "CREATE OR REPLACE TABLE mart_phasing AS SELECT 1 AS fy, 2 AS suppliers_march,"
+            " 'x' AS ROW_DESCRIPTION, 3 AS amount, 'y' AS entity"
+        )
+
+    assert build_release(TAG, **paths).is_dir()
+
+
+def test_every_25k_column_is_refused_or_known_to_be_generic() -> None:
+    seed = Path(__file__).parents[1] / "dbt/seeds/spend25k_header_aliases.csv"
+    with seed.open(newline="", encoding="utf-8") as f:
+        canonical = {row["canonical_column"] for row in csv.DictReader(f)}
+
+    assert canonical - GENERIC_25K_COLUMNS <= release.LINE_LEVEL_COLUMNS
+
+
+def test_scan_catches_more_files_than_a_release_can_hold(
+    paths: dict[str, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = build_release(TAG, **paths)
+    allowlist = read_allowlist(paths["allowlist_path"])
+    # Three Parquet files and the manifest
+    monkeypatch.setattr(release, "MAX_ASSETS", 3)
+
+    with pytest.raises(ValueError, match="4 files, over 3"):
+        check_release(target, allowlist)
+
+
+def test_source_file_ships_as_one_file(paths: dict[str, Path]) -> None:
+    # One row per loaded file, one Parquet file each: too many for a release's 1000 assets
+    folder = paths["bronze_dir"] / "source_file"
+    folder.mkdir()
+    for file_id in ("f1", "f2", "f3"):
+        duckdb.execute(
+            "COPY (SELECT ? AS file_id) TO ? (FORMAT parquet)",
+            [file_id, str(folder / f"{file_id}.parquet")],
+        )
+    write_allowlist(
+        paths["allowlist_path"], [*ALLOWLIST, ("bronze", "source_file", "publish")]
+    )
+
+    target = build_release(TAG, **paths)
+
+    assert "bronze__source_file.parquet" in manifest(target)
+    assert not [
+        file for file in manifest(target) if file.startswith("bronze__source_file__")
+    ]
+    assert manifest(target)["bronze__source_file.parquet"]["rows"] == "3"
+    assert duckdb.execute(
+        "SELECT file_id FROM read_parquet(?) ORDER BY file_id",
+        [str(target / "bronze__source_file.parquet")],
+    ).fetchall() == [("f1",), ("f2",), ("f3",)]
