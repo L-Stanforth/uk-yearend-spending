@@ -695,6 +695,12 @@ models:
         description: March cash in the category over those departments.
       - name: run_rate_gbp
         description: Their April to February cash / 11.
+      - name: index_march_gbp
+        description: >
+          march_gbp over only the departments where the category's index is defined. The site shows
+          this and index_run_rate_gbp beside the index, as they make it up.
+      - name: index_run_rate_gbp
+        description: run_rate_gbp over the same departments as index_march_gbp.
       - name: k20_march_index
         description: >
           Pooled as MetricFlow pools it (ADR 0020): March over run rate, summed only over the
