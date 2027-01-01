@@ -1,6 +1,6 @@
 # 0041. £25k payments still counted twice, and councils DHSC calls government
 
-Date: 01/01/2027. Status: proposed, as the new cash and March figures need my approval for the finding. Amends [ADR 0038](0038-spend-file-review-fixes.md) (when a file's dates can't be read by its months), [ADR 0028](0028-spend-lines-in-silver.md) (repeats of a line with no date), [ADR 0029](0029-recipient-sector.md) (15 more reviewed names) and [ADR 0034](0034-known-gaps-in-the-spend-files.md) (one more known gap). Changes figures quoted in [ADR 0030](0030-cash-vs-accruals.md) and [ADR 0031](0031-what-gets-bought-in-march.md).
+Date: 01/01/2027. Status: accepted (new cash and March figures approved by me for the finding on 01/01/2027). Amends [ADR 0038](0038-spend-file-review-fixes.md) (when a file's dates can't be read by its months), [ADR 0028](0028-spend-lines-in-silver.md) (repeats of a line with no date), [ADR 0029](0029-recipient-sector.md) (15 more reviewed names) and [ADR 0034](0034-known-gaps-in-the-spend-files.md) (one more known gap). Changes figures quoted in [ADR 0030](0030-cash-vs-accruals.md) and [ADR 0031](0031-what-gets-bought-in-march.md).
 
 ## Context
 ADR 0038 left some payments counted twice, and the review of it found two more faults in the £25k lines.
@@ -36,7 +36,7 @@ For the councils, I added rows to `supplier_sector_review`, as in ADR 0038. Each
 - Two DfT payments (£5,710) still count twice: the October 2017 file misreads them, and 99.9% of its dates fall in its months.
 - DWP 2024-25 leaves the comparable years and the complete years.
 - DHSC's K07 falls from 2.16 to 2.10 in 2024-25, from 0.60 to 0.59 in 2022-23 and from 0.71 to 0.70 in 2025-26. Its K28 rises by up to 0.022. No department-year crosses the gate.
-- New figures:
+- New figures, approved by me for the finding on 01/01/2027:
   - Cash vs accruals (ADR 0030): 57 of the 101 department-years with matched cash are comparable (58 before). The accruals March index is higher than the cash March index in 45 of 54, and April cash is above the run rate in 43 of 56. Medians: K07 1.25, K08 1.23, K30 1.49 (without the COVID years 1.20, 1.25 and 1.46). Pooled: K07 1.14, K08 1.32, K30 1.26.
   - What gets bought in March (ADR 0031): 91 complete department-years, 78 of them with a March excess to share out; the March excess on private-sector cash is still £10.9bn. Transport services (£1.9bn), construction (£1.8bn) and IT (£1.1bn) are still the largest parts, and research and development (2.67) and supplies and inventory (2.20) the highest indices. March is less concentrated in 71 of 91 department-years (median ΔHHI −88). 5,998 lines of £1m or more fall in March, against 4,603 on average in the other months.
 - The dbt unit tests cover the date threshold and the undated repeat. The two seed changes have no test.
