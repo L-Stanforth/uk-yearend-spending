@@ -1,6 +1,6 @@
 # 0032. The release scan checks columns and the asset count, and the load manifest ships as one file
 
-Date: 31/12/2026. Status: accepted. Amends [ADR 0017](0017-release-packaging-and-kpi-check.md) (what the scan checks, and bronze copied byte for byte). Keeps [ADR 0007](0007-tagged-data-releases.md) as it stands. Decided in stage 3, chunk 8.
+Date: 31/12/2026. Status: accepted, **column matching amended by [ADR 0039](0039-release-scan-reads-every-header.md)** (every alias in the header seed, at every level of the schema). Amends [ADR 0017](0017-release-packaging-and-kpi-check.md) (what the scan checks, and bronze copied byte for byte). Keeps [ADR 0007](0007-tagged-data-releases.md) as it stands. Decided in stage 3, chunk 8.
 
 ## Context
 ADR 0017 left two gaps for stage 3 to close, and building `data-2026-11-r3` found a third:

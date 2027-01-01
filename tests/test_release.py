@@ -302,9 +302,55 @@ def test_scan_lets_counts_and_oscar_descriptions_through(
 def test_every_25k_column_is_refused_or_known_to_be_generic() -> None:
     seed = Path(__file__).parents[1] / "dbt/seeds/spend25k_header_aliases.csv"
     with seed.open(newline="", encoding="utf-8") as f:
-        canonical = {row["canonical_column"] for row in csv.DictReader(f)}
+        rows = list(csv.DictReader(f))
+    canonical = {row["canonical_column"] for row in rows}
 
     assert canonical - GENERIC_25K_COLUMNS <= release.LINE_LEVEL_COLUMNS
+    # Bronze keeps each file's own header, so every alias of a line-level column is refused too
+    let_through = {
+        row["alias"]
+        for row in rows
+        if row["canonical_column"] not in GENERIC_25K_COLUMNS
+        and not release._is_line_level(row["alias"])
+    }
+    assert let_through == set(release.PUBLIC_25K_ALIASES)
+
+
+@pytest.mark.parametrize(
+    "column",
+    [
+        "supplier name",
+        "Transaction No",
+        "payment / transaction number",
+        "postcode",
+        "Transaction_No",
+    ],
+)
+def test_scan_refuses_a_25k_header_as_published_in_a_bronze_file(
+    paths: dict[str, Path], column: str
+) -> None:
+    duckdb.execute(
+        f"COPY (SELECT 1 AS amount, 'x' AS \"{column}\") TO ? (FORMAT parquet)",
+        [str(paths["bronze_dir"] / "oscar1_raw" / "c.parquet")],
+    )
+
+    with pytest.raises(ValueError, match="oscar1_raw__c.parquet: "):
+        build_release(TAG, **paths)
+
+
+def test_scan_refuses_a_line_column_inside_a_list_or_map(
+    paths: dict[str, Path],
+) -> None:
+    with duckdb.connect(str(paths["warehouse"])) as con:
+        con.execute(
+            "CREATE OR REPLACE TABLE mart_phasing AS SELECT 1 AS fy, ['x'] AS supplier,"
+            " MAP {'a': 1} AS transaction_number"
+        )
+
+    with pytest.raises(
+        ValueError, match="mart_phasing.parquet: .*supplier.*transaction_number"
+    ):
+        build_release(TAG, **paths)
 
 
 def test_scan_catches_more_files_than_a_release_can_hold(

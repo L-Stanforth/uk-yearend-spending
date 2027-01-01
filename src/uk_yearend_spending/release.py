@@ -22,6 +22,7 @@ Releases are immutable: an existing tag is never overwritten.
 
 import argparse
 import csv
+import functools
 import hashlib
 import logging
 import os
@@ -58,6 +59,12 @@ LINE_LEVEL_COLUMNS = frozenset(
     }
 )  # fmt: skip
 LINE_LEVEL_PREFIXES = ("supplier_", "payee", "invoice")
+# Bronze keeps each £25k file's own headers ("supplier name"), so every alias of those columns
+# in the header seed is refused too, compared with spaces and punctuation as underscores
+HEADER_ALIASES = Path(__file__).parents[2] / "dbt/seeds/spend25k_header_aliases.csv"
+# The ONS guide's organisation names are published reference data; a £25k file's bare "name"
+# column stays out through the allowlist and the file's other columns (ADR 0039)
+PUBLIC_25K_ALIASES = frozenset({"name"})
 # Bronze folders of one-row files, shipped as one file to stay under MAX_ASSETS (ADR 0032)
 ONE_FILE_BRONZE = frozenset({"source_file"})
 
@@ -126,17 +133,33 @@ def _sha256(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def _normalise(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
+@functools.cache
+def _line_level_names() -> frozenset[str]:
+    with HEADER_ALIASES.open(newline="", encoding="utf-8") as f:
+        aliases = {
+            _normalise(row["alias"])
+            for row in csv.DictReader(f)
+            if row["canonical_column"] in LINE_LEVEL_COLUMNS
+            and row["alias"] not in PUBLIC_25K_ALIASES
+        }
+    return frozenset(aliases | LINE_LEVEL_COLUMNS)
+
+
+def _is_line_level(name: str) -> bool:
+    """Whether a column name is one that only £25k supplier or line data has."""
+    name = _normalise(name)
+    return name in _line_level_names() or name.startswith(LINE_LEVEL_PREFIXES)
+
+
 def _line_level_columns(path: Path) -> list[str]:
-    """The columns of a Parquet file that only £25k supplier or line data has."""
-    names = duckdb.execute(
-        "SELECT name FROM parquet_schema(?) WHERE num_children IS NULL", [str(path)]
-    ).fetchall()
-    return [
-        name
-        for (name,) in names
-        if name.lower() in LINE_LEVEL_COLUMNS
-        or name.lower().startswith(LINE_LEVEL_PREFIXES)
-    ]
+    """The columns of a Parquet file, nested fields included, that only £25k supplier
+    or line data has."""
+    names = duckdb.execute("SELECT name FROM parquet_schema(?)", [str(path)]).fetchall()
+    return [name for (name,) in names if _is_line_level(name)]
 
 
 def check_release(release: Path, allowlist: dict[Key, str]) -> None:
