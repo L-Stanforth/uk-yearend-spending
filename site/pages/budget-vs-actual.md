@@ -139,7 +139,8 @@ ORDER BY step_order
             textStyle: { fontSize: 14 },
             subtextStyle: { fontSize: 12 }
         },
-        grid: { top: 70, left: 10, right: 30, bottom: 30, containLabel: true },
+        // left: ECharts measures labels before the Inter font loads, so at 10 the longest is cut off
+        grid: { top: 70, left: 25, right: 30, bottom: 30, containLabel: true },
         tooltip: {
             trigger: 'item',
             formatter: (point) => point.seriesIndex === 1
@@ -207,12 +208,14 @@ WHERE limit_used_share IS NOT NULL
 ORDER BY limit_used_share DESC
 ```
 
+<!-- leftPadding: ECharts measures labels before the Inter font loads, so without it the longest loses a letter -->
 <BarChart
     data={limit_use}
     x=department
     y=limit_used_share
     series=emphasis
     swapXY=true
+    leftPadding=25
     sort=false
     seriesColors={{"Selected": "selected", "Other named departments": "context"}}
     yFmt="0%"

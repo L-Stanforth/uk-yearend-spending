@@ -93,12 +93,14 @@ ORDER BY k20_contribution DESC
 ```
 
 
+<!-- leftPadding: ECharts measures labels before the Inter font loads, so without it the longest loses a letter -->
 <BarChart
     data={contribution}
     x=category
     y=k20_contribution
     series=direction
     swapXY=true
+    leftPadding=25
     sort=false
     seriesColors={{"Rose in March": "rose", "Fell in March": "fell"}}
     yFmt="0%"
