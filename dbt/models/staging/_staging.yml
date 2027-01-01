@@ -179,10 +179,11 @@ models:
       - name: payment_date
         description: >
           The date, read day first or month first: where only one reading falls within 31 days of
-          the file's months, that one; otherwise the reading most of the file's dates fit. Excel
-          serials, ISO dates, month names and run-together digits (17102024) are read too. Null
-          when blank, unreadable, over 31 days after the file's months or over two years before
-          them (a typo).
+          the file's months, that one; otherwise the reading most of the file's dates fit. A file
+          whose dates mostly fall outside its own months is read by its dates that only read one
+          way (ADR 0038). Excel serials, ISO dates, month names and run-together digits (17102024)
+          are read too. Null when blank, unreadable, over 31 days after the file's months or over
+          two years before them (a typo).
       - name: amount_text
         description: The amount as published.
       - name: amount_gbp
@@ -216,7 +217,8 @@ unit_tests:
       file's month; F3 covers several months, so its undated row has none. F4 is November's file but
       repeats the year so far (IOPC's do), so most of its dates fall outside its months: its dates that
       only read one way are day first, so 11/07/2024 is 11 July, not 7 November, and 03/11/2024 is
-      3 November.
+      3 November. F5 is July's and month first: 11/07/2024 is 7 November, more than 31 days after
+      its month, so it has no date.
     given:
       - input: source('bronze', 'spend_line_raw')
         format: sql
@@ -241,7 +243,10 @@ unit_tests:
                   ('F4', 1, '', '25/05/2024', '100', ''),
                   ('F4', 2, '', '14/06/2024', '200', ''),
                   ('F4', 3, '', '11/07/2024', '300', ''),
-                  ('F4', 4, '', '03/11/2024', '400', '')
+                  ('F4', 4, '', '03/11/2024', '400', ''),
+                  ('F5', 1, '', '05/25/2024', '100', ''),
+                  ('F5', 2, '', '11/07/2024', '200', ''),
+                  ('F5', 3, '', '07/11/2024', '300', '')
           ) AS bronze (file_id, row_number, sheet, "date", amount, total)
       - input: ref('spend25k_header_aliases')
         rows:
@@ -254,6 +259,7 @@ unit_tests:
           - {file_id: F2, group_code: G1, period_start: 2020-03-01, period_end: 2020-03-31}
           - {file_id: F3, group_code: G1, period_start: 2019-04-01, period_end: 2019-12-31}
           - {file_id: F4, group_code: G1, period_start: 2024-11-01, period_end: 2024-11-30}
+          - {file_id: F5, group_code: G1, period_start: 2024-07-01, period_end: 2024-07-31}
     expect:
       rows:
         - {file_id: F1, row_number: 1, payment_date: 2020-03-15, amount_gbp: 30000.00, spend_month_source: payment date, fy: 2019-20}
@@ -274,3 +280,6 @@ unit_tests:
         - {file_id: F4, row_number: 2, payment_date: 2024-06-14, amount_gbp: 200.00, spend_month_source: payment date, fy: 2024-25}
         - {file_id: F4, row_number: 3, payment_date: 2024-07-11, amount_gbp: 300.00, spend_month_source: payment date, fy: 2024-25}
         - {file_id: F4, row_number: 4, payment_date: 2024-11-03, amount_gbp: 400.00, spend_month_source: payment date, fy: 2024-25}
+        - {file_id: F5, row_number: 1, payment_date: 2024-05-25, amount_gbp: 100.00, spend_month_source: payment date, fy: 2024-25}
+        - {file_id: F5, row_number: 2, payment_date: null, amount_gbp: 200.00, spend_month_source: file, fy: 2024-25}
+        - {file_id: F5, row_number: 3, payment_date: 2024-07-11, amount_gbp: 300.00, spend_month_source: payment date, fy: 2024-25}

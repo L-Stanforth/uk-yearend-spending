@@ -302,8 +302,9 @@ models:
     description: >
       K19 recipient sector (doc 03, ADR 0029) per normalised supplier and date range, from the first
       cascade step that names it: the review seed, a placeholder name, the ONS guide or GOV.UK on the
-      exact name, an ONS en-bloc name rule, a public reference the name starts with, DHSC's supplier
-      type, a company form, else unclassified. Never published (ADR 0007).
+      exact name (but not a GOV.UK abbreviation for a name with a legal form, ADR 0038), an ONS
+      en-bloc name rule, a public reference the name starts with, DHSC's supplier type, a company
+      form, else unclassified. Never published (ADR 0007).
     data_tests:
       - unique:
           column_name: "supplier_norm || '|' || valid_from"

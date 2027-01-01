@@ -191,7 +191,7 @@ This shows how much of the allowed carry-forward a department used, and how much
 **K19 Recipient sector.** Each £25k supplier is assigned a sector per date range, from the first step that names it ([ADR 0029](../decisions/0029-recipient-sector.md)):
   1. The hand-reviewed seed for each department's top 50 suppliers by value
   2. A placeholder name (blank, "Various", "Redacted") → unclassified
-  3. An exact match to the **ONS public sector classification guide** or the **GOV.UK organisations list**. The ONS guide wins, with its dates: a closed body keeps its sector, a reclassified one changes on the date the guide gives
+  3. An exact match to the **ONS public sector classification guide** or the **GOV.UK organisations list**. The ONS guide wins, with its dates: a closed body keeps its sector, a reclassified one changes on the date the guide gives. A GOV.UK abbreviation doesn't count for a name with a legal form ([ADR 0038](../decisions/0038-spend-file-review-fixes.md))
   4. A name rule for the classes the ONS guide lists en bloc: NHS bodies → NHS; councils, combined authorities, police and crime commissioners, schools, academies and colleges → local government and schools; universities → private and third sector ([ADR 0036](../decisions/0036-universities-and-colleges.md)). Get Information About Schools was the plan for schools, but its site doesn't allow automated access
   5. The longest public-sector reference name the supplier starts with (two words and ten characters or more)
   6. Published `Supplier type` (DHSC only): government → central government, other public → other public sector, company types → private and third sector
