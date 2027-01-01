@@ -32,7 +32,7 @@ SELECT
     'In March ' || (left(fy, 4)::INTEGER + 1) || ', the named departments spent ' || format('{:.2f}', march_index)
     || '× a normal month' AS headline,
     '£' || format('{:,.1f}', march_excess_m / 1e3) || 'bn above their April–February run rate · ' || '${inputs.budget.value}'
-    || ' · accruals · ' || departments || ' departments with a March index'
+    || ' · accruals · ' || departments::INTEGER || ' departments with a March index'
     || CASE WHEN is_covid_regime THEN ' · COVID regime' ELSE '' END AS basis
 FROM ${pooled_march}
 WHERE fy = '${inputs.fy.value}'
@@ -128,11 +128,13 @@ WHERE phasing.is_named_10
 ORDER BY phasing.march_index DESC NULLS LAST
 ```
 
+<!-- leftPadding: ECharts measures labels before the Inter font loads, so without it the longest loses a letter -->
 <BarChart
     data={by_department}
     x=department
     y=march_index
     swapXY=true
+    leftPadding=25
     sort=false
     fillColor=selected
     yFmt="0.00"
