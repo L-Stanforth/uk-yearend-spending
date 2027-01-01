@@ -1,10 +1,22 @@
 -- K27 (doc 03 section 4): rejected rows ÷ rows read for every file in bronze, from its manifest, with the
--- rejects that explained_rejects accounts for. The target is no unexplained reject.
-WITH explained AS (
+-- rejects (OSCAR's and the £25k files') that explained_rejects accounts for. The target is no unexplained reject.
+WITH rejects AS (
+    SELECT
+        file_id,
+        row_number
+    FROM {{ source('bronze', 'rejects') }}
+    UNION ALL
+    SELECT
+        file_id,
+        row_number
+    FROM {{ source('bronze', 'spend_reject') }}
+),
+
+explained AS (
     SELECT
         rejects.file_id,
         COUNT(*) AS rows_explained
-    FROM {{ source('bronze', 'rejects') }} AS rejects
+    FROM rejects
     INNER JOIN {{ ref('explained_rejects') }} AS explained
         ON rejects.file_id = explained.file_id
         AND rejects.row_number = explained.row_number

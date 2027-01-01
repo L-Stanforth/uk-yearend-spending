@@ -4,6 +4,7 @@ import hashlib
 import logging
 import os
 import tempfile
+import time
 from pathlib import Path
 
 import httpx
@@ -19,17 +20,19 @@ def download(
     dest_dir: Path,
     expected_bytes: int,
     expected_sha256: str | None = None,
+    pause_seconds: float = 0,
 ) -> Path:
     """Download url into dest_dir under its own file name and return the path.
 
     A file already there with the expected size is kept and nothing is fetched.
-    Otherwise the body streams to a hidden temporary file in dest_dir, which is
+    Otherwise, after pause_seconds, the body streams to a hidden temporary file in dest_dir, which is
     renamed into place only once its size, and sha256 when given, match.
     """
     target = dest_dir / url.rsplit("/", 1)[-1]
     if target.exists() and target.stat().st_size == expected_bytes:
         log.info("Already downloaded: %s", target)
         return target
+    time.sleep(pause_seconds)
     dest_dir.mkdir(parents=True, exist_ok=True)
     # Same folder as the target, so os.replace is atomic.
     fd, tmp_name = tempfile.mkstemp(

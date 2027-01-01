@@ -1,15 +1,19 @@
 """Download the files in the source lists and load each into bronze.
 
 Each list is named after its source era (sources/oscar1.csv, sources/oscar2_inyear.csv,
-sources/oscar2_annual.csv, sources/reference_pesa.csv), which picks the loader. Each
-file lands in data/landing/<era>_<fy>_<release>/, so the same year from two annual
-releases never collides. A file already downloaded is not
+sources/oscar2_annual.csv, sources/reference_pesa.csv, sources/reference_pscg.csv), which
+picks the loader. Each file lands in data/landing/<era>_<fy>_<release>/, so the same year
+from two annual releases never collides. A file already downloaded is not
 fetched again and a file already in bronze is not loaded again, so a rerun only
 does what is missing.
 
 sources/annual_reports.csv lists departments' annual reports and accounts (PDF). They
 are downloaded only, into data/landing/annual_reports_<fy>_<group_code>/: their staff
 costs are read by hand into the pay_accounts_check seed (K35).
+
+sources/spend25k.csv lists the £25k spend files, written by ingest.spend25k from GOV.UK.
+They land in data/landing/spend25k_<fy>_<group_code>/ and load into bronze as
+spend_line_raw (ingest.spend25k_load).
 
     uv run python -m uk_yearend_spending.ingest.fetch
 """
@@ -29,21 +33,29 @@ from uk_yearend_spending.ingest.oscar1 import (
     load_oscar1_zip,
 )
 from uk_yearend_spending.ingest.oscar2 import load_annual, load_inyear
-from uk_yearend_spending.ingest.reference import load_reference_pesa
+from uk_yearend_spending.ingest.reference import (
+    load_reference_pesa,
+    load_reference_pscg,
+)
+from uk_yearend_spending.ingest.spend25k_load import load_spend25k
 
 DEFAULT_SOURCES = [
     Path("sources/oscar1.csv"),
     Path("sources/oscar2_inyear.csv"),
     Path("sources/oscar2_annual.csv"),
     Path("sources/reference_pesa.csv"),
+    Path("sources/reference_pscg.csv"),
     Path("sources/annual_reports.csv"),
+    Path("sources/spend25k.csv"),
 ]
 LOADERS = {
     "oscar1": lambda path, bronze_dir, url: [load_oscar1_zip(path, bronze_dir, url)],
     "oscar2_inyear": load_inyear,
     "oscar2_annual": load_annual,
     "reference_pesa": load_reference_pesa,
+    "reference_pscg": load_reference_pscg,
     "annual_reports": lambda path, bronze_dir, url: [],
+    "spend25k": load_spend25k,
 }
 DEFAULT_LANDING_DIR = Path("data/landing")
 # GOV.UK access rules (doc 01): a generic User-Agent, one request at a time, a pause.
@@ -61,10 +73,8 @@ def fetch(
     with sources.open(newline="") as f:
         rows = list(csv.DictReader(f))
     results = []
-    for i, row in enumerate(rows):
-        if i:
-            time.sleep(PAUSE_SECONDS)
-        # Annual reports have no release; one per department and year
+    for row in rows:
+        # Annual reports and £25k files have no release; they're kept by department and year
         release = row.get("release") or row["group_code"]
         path = download(
             client,
@@ -72,6 +82,7 @@ def fetch(
             landing_dir / f"{sources.stem}_{row['fy']}_{release}",
             int(row["bytes"]),
             row["sha256"] or None,
+            PAUSE_SECONDS,
         )
         started = time.perf_counter()
         loaded = load(path, bronze_dir, row["url"])
@@ -91,9 +102,7 @@ def main(argv: list[str] | None = None) -> None:
         level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
     )
     with httpx.Client(headers={"User-Agent": USER_AGENT}, timeout=60) as client:
-        for i, sources in enumerate(args.sources):
-            if i:
-                time.sleep(PAUSE_SECONDS)
+        for sources in args.sources:
             fetch(sources, args.landing_dir, args.bronze_dir, client)
 
 

@@ -31,7 +31,72 @@ Data release: <Value data={release} column=tag />
 
 ## Coverage of the £25k spend files
 
-> Not built yet. The coverage grid (K23) shows which departments' £25k spend files were found and parsed for each month. Those files are loaded in stage 3.
+```sql coverage_cells
+SELECT
+    quality.group_code,
+    quality.fy,
+    departments.department,
+    CASE
+        WHEN quality.k23_coverage = 1
+            THEN '<span aria-hidden="true" style="color: var(--status-good)">✓</span> 12 of 12'
+        WHEN quality.months_covered = 0
+            THEN '<span aria-hidden="true" style="color: var(--status-critical)">✕</span> No files'
+        ELSE '<span aria-hidden="true" style="color: var(--status-warning)">◐</span> ' || quality.months_covered::INTEGER || ' of '
+            || quality.months_expected::INTEGER || ', missing ' || coalesce(quality.months_missing, 'some months')
+    END || coalesce('<br>K25 ' || format('{:.0f}', 100 * quality.k25_classified_share) || '%', '') AS cell
+FROM yearend.data_quality AS quality
+-- One row per department under its latest name, so a renamed department isn't split
+JOIN (
+    SELECT group_code, arg_max(department, fy) AS department
+    FROM yearend.departments
+    GROUP BY group_code
+) AS departments
+    ON quality.group_code = departments.group_code
+```
+
+```sql coverage_grid
+SELECT
+    department,
+    max(cell) FILTER (WHERE fy = '2016-17') AS "2016-17",
+    max(cell) FILTER (WHERE fy = '2017-18') AS "2017-18",
+    max(cell) FILTER (WHERE fy = '2018-19') AS "2018-19",
+    max(cell) FILTER (WHERE fy = '2019-20') AS "2019-20",
+    max(cell) FILTER (WHERE fy = '2020-21') AS "2020-21",
+    max(cell) FILTER (WHERE fy = '2021-22') AS "2021-22",
+    max(cell) FILTER (WHERE fy = '2022-23') AS "2022-23",
+    max(cell) FILTER (WHERE fy = '2023-24') AS "2023-24",
+    max(cell) FILTER (WHERE fy = '2024-25') AS "2024-25",
+    max(cell) FILTER (WHERE fy = '2025-26') AS "2025-26"
+FROM ${coverage_cells}
+GROUP BY department
+ORDER BY department
+```
+
+```sql coverage_answer
+SELECT
+    count(*) FILTER (WHERE k23_coverage = 1) || ' of ' || count(*) || ' department-years have complete £25k files for all twelve months. Classification coverage (K25) is '
+    || format('{:.1f}', 100 * sum(spend_value_m * k25_classified_share) / sum(spend_value_m)) || '% of their value.' AS sentence
+FROM yearend.data_quality
+HAVING count(*) > 0
+```
+
+<Value data={coverage_answer} column=sentence emptySet=pass emptyMessage="No £25k files in this release." />
+
+<DataTable data={coverage_grid} rows=12 emptySet=pass emptyMessage="No £25k files in this release.">
+    <Column id=department title="Department" />
+    <Column id="2016-17" title="2016-17" contentType=html />
+    <Column id="2017-18" title="2017-18" contentType=html />
+    <Column id="2018-19" title="2018-19" contentType=html />
+    <Column id="2019-20" title="2019-20" contentType=html />
+    <Column id="2020-21" title="2020-21" contentType=html />
+    <Column id="2021-22" title="2021-22" contentType=html />
+    <Column id="2022-23" title="2022-23" contentType=html />
+    <Column id="2023-24" title="2023-24" contentType=html />
+    <Column id="2024-25" title="2024-25" contentType=html />
+    <Column id="2025-26" title="2025-26" contentType=html />
+</DataTable>
+
+Each cell shows how many months of the financial year the department's published £25k files cover (K23), with the icon and the words saying the same thing. A missing month is one where no file was published, none could be read, or the files are known to be incomplete or wrong (see Known gaps below). K25 is the share of the year's £25k value with a named supplier and a recipient sector. The cash comparison on [Phasing](/phasing) and everything on [What gets bought](/what-gets-bought) need a full year.
 
 ## Reconciliation to published outturn
 
@@ -93,7 +158,34 @@ WHERE known_difference IS NOT NULL
 
 ## Data quality
 
-> Supplier matching coverage (K25) and the top-supplier review (K26) are about the £25k files, so they come in stage 3.
+### Top-supplier review (K26)
+
+```sql supplier_review
+SELECT
+    departments.department,
+    review.suppliers_top,
+    review.suppliers_reviewed,
+    review.k26_reviewed_share,
+    review.value_top_m
+FROM yearend.supplier_review AS review
+JOIN (
+    SELECT group_code, arg_max(department, fy) AS department
+    FROM yearend.departments
+    GROUP BY group_code
+) AS departments
+    ON review.group_code = departments.group_code
+ORDER BY departments.department
+```
+
+Each department's 50 largest £25k suppliers over the period had their recipient sector checked by hand (ADR 0029). The list itself names suppliers, so it isn't published; this table shows how much of it was reviewed.
+
+<DataTable data={supplier_review} rows=12 emptySet=pass emptyMessage="No supplier review in this release.">
+    <Column id=department title="Department" />
+    <Column id=suppliers_top title="Top suppliers" fmt="#,##0" />
+    <Column id=suppliers_reviewed title="Reviewed" fmt="#,##0" />
+    <Column id=k26_reviewed_share title="K26 reviewed" fmt="0%" />
+    <Column id=value_top_m title="Their value £m" fmt="#,##0" />
+</DataTable>
 
 ### Rows rejected when reading the files (K27)
 
@@ -416,9 +508,11 @@ Each chart is one department: accruals, non-pay excess over pay in index points,
 
 ## Method notes
 
-**Cash vs accruals.** Everything on the site so far is on an accruals basis. OSCAR records spending when it's incurred, not when it's paid. The cash side comes from the departments' £25k spend files in stage 3, and the comparison will only be drawn where those files cover at least half of comparable accruals spending (ADR 0005).
+**Cash vs accruals.** OSCAR records spending when it's incurred (accruals), and departments' £25k files record it when it's paid (cash). The cash side leaves out payments to central government and NHS bodies, because OSCAR records those as the recipient's own spending. The comparison is drawn only where a year's cash comes to between half and twice the comparable accruals of the same organisations, with twelve months on both sides; that band was fixed before any result was looked at (ADR 0030). Most departments don't say what date their files use. The Home Office says some lines carry an invoice or accounting date.
 
-**Scopes.** The March index, budgets and forecasts use the whole departmental group: every OSCAR organisation, arm's-length bodies included. That's the level control totals apply to. The cash comparison will use only the organisations whose payments appear in a department's £25k files.
+**Scopes.** The March index, budgets and forecasts use the whole departmental group: every OSCAR organisation, arm's-length bodies included. That's the level control totals apply to. The cash comparison uses only the organisations whose payments appear in a department's £25k files. What gets bought in March uses all of a department's £25k payments to private and third sector suppliers. Some of the files include payments under £25,000, and those count too (ADR 0028).
+
+**What gets bought.** Expense types are each department's own. The ones that make up 95% of each department's private-sector value were put into 18 categories by hand, and keyword rules sort the rest. Supplier concentration compares March with the average of the eleven monthly HHIs; suppliers are normalised names, and no supplier is named anywhere on the site (ADR 0031).
 
 **Controllable spend.** DEL resource and capital spending, less depreciation, impairments, provisions, disposals, write-offs, notional items and payments out of provisions, none of which involve buying anything at year end (ADR 0008, ADR 0009). DEL income rows coded neither resource nor capital stay in, as control totals count them.
 
@@ -434,10 +528,10 @@ Each chart is one department: accruals, non-pay excess over pay in index points,
 
 **Data release.** The site reads one tagged data release rather than the live warehouse. A release is the pipeline's published tables as Parquet files, with no supplier or line-level data, and a tag always means the same files (ADR 0007, ADR 0017). This version of the site reads <Value data={release} column=tag />
 
-**Known gaps.** HM Treasury hasn't published 2023-24 in-year data, so 2023-24 has no monthly figures; its annual outturn is used only for the reconciliation and the pay check. OSCAR Plans stop at 2021-22. The £25k files, and every metric built on them, come in stage 3. The Ministry of Defence and Scotland reconciliation breaches are unexplained so far.
+**Known gaps.** HM Treasury hasn't published 2023-24 in-year data, so 2023-24 has no monthly figures; its annual outturn is used only for the reconciliation and the pay check. OSCAR Plans stop at 2021-22. The £25k files miss the Ministry of Defence's March 2018. Some months are only partly published, so they count as missing: the Department for Work and Pensions' June, July and December 2017, February 2018, and March, May and June 2019, the Ministry of Justice's April 2017 (no prison service file) and the Home Office's October 2020. The Home Office's March 2017 counts as missing too, because its file repeats one amount on every line of a payment. The cash comparison never covers the Ministry of Defence (its files are about a third of comparable accruals) and covers the Home Office only in 2017-18 (its files stop including police grants in December 2018). The Department of Health and Social Care's files show about £17bn a month paid to NHS bodies until January 2026 and under £2bn a month from February 2026, so payments to public bodies fall in 2025-26 for that reason. The Ministry of Defence and Scotland reconciliation breaches are unexplained so far.
 
 **Definitions and decisions.** Every metric is defined by its ID in docs/design/03-kpi-definitions.md. The decisions behind the method are the ADRs in docs/decisions/.
 
-**Sources.** HM Treasury's OSCAR data (OSCAR I extracts, OSCAR II in-year and annual files), Public Spending Statistics November 2026, PESA 2026, and departments' annual reports and accounts.
+**Sources.** HM Treasury's OSCAR data (OSCAR I extracts, OSCAR II in-year and annual files), Public Spending Statistics November 2026, PESA 2026, departments' annual reports and accounts, departments' spending over £25,000 files on GOV.UK, the ONS public sector classification guide, and the GOV.UK organisations list.
 
 Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).

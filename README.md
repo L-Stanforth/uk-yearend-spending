@@ -36,6 +36,12 @@ Each file lands in its own folder under `data/landing/`, named by source list, y
 
 HM Treasury republishes each year in later releases, so the list holds both the November 2021 and November 2022 extracts for 2017-18 to 2020-21. Everything in the list is downloaded and loaded, but its `is_selected` column picks the one file per year that dbt reads ([ADR 0010](docs/decisions/0010-oscar-i-vintage-per-year.md)). dbt tests fail if a year has no selected file, more than one, or a selected file that isn't loaded. 2021-22 is in both eras: dbt takes its Plans and R13 from OSCAR I and R1 to R12 from the in-year returns, and a test checks that the two copies of R13 agree month by month within ±1% or £50m.
 
+The GOV.UK organisations list isn't a file, so it has its own command, which pages through the API and loads a snapshot (the ONS public sector classification guide comes with `fetch`, from `sources/reference_pscg.csv`). Together they give each £25k supplier its recipient sector ([ADR 0029](docs/decisions/0029-recipient-sector.md)):
+
+```zsh
+uv run python -m uk_yearend_spending.ingest.organisations
+```
+
 Then build the dbt models and run their tests. dbt reads the bronze Parquet and writes `data/warehouse.duckdb`:
 
 ```zsh
@@ -54,10 +60,10 @@ uv run python scripts/build_seeds.py
 Built data is published as a tagged data release ([ADR 0007](docs/decisions/0007-tagged-data-releases.md), [ADR 0017](docs/decisions/0017-release-packaging-and-kpi-check.md)). After `dbt build` passes, package it from the repo root:
 
 ```zsh
-uv run python -m uk_yearend_spending.release --tag data-2026-11-r2
+uv run python -m uk_yearend_spending.release --tag data-2026-11-r3
 ```
 
-That writes `data/release/<tag>/`: one flat folder of Parquet files and a `manifest.csv` with each file's rows, size and sha256, ready to upload as GitHub Release assets. Every bronze table and dbt relation must be listed in `release/allowlist.csv` as `publish`, `rebuild` or `never`, or the build stops (test T5), so nothing with supplier names or £25k line-level data can ship by accident. An existing tag is never overwritten: a rebuild from the same November OSCAR release gets the next suffix (`-r2`, `-r3`; [ADR 0026](docs/decisions/0026-release-revision-tags.md)).
+That writes `data/release/<tag>/`: one flat folder of Parquet files and a `manifest.csv` with each file's rows, size and sha256, ready to upload as GitHub Release assets. Every bronze table and dbt relation must be listed in `release/allowlist.csv` as `publish`, `rebuild` or `never`, or the build stops (test T5). The scan then reads every file's columns and stops the build if any looks like supplier or £25k line-level data (`supplier`, `transaction_number`, `description` and the rest), or if there are more files than GitHub's 1,000 assets per release ([ADR 0032](docs/decisions/0032-release-column-check-and-asset-limit.md)), so nothing with supplier names can ship by accident. An existing tag is never overwritten: a rebuild from the same November OSCAR release gets the next suffix (`-r2`, `-r3`; [ADR 0026](docs/decisions/0026-release-revision-tags.md)).
 
 Every metric column in the dbt models carries its KPI ID in `meta`. After `dbt parse`, this checks the IDs against the catalogue in [doc 03](docs/design/03-kpi-definitions.md), both ways (test T6):
 
@@ -77,7 +83,7 @@ This checks every KPI metric against its mart column, at the mart's grain and po
 uv run python -m uk_yearend_spending.semantic
 ```
 
-The public site is a [Legacy Evidence](https://legacy-docs.evidence.dev) project in `site/` ([ADR 0018](docs/decisions/0018-legacy-evidence-for-the-public-site.md)). It reads the pinned data release (`data-2026-11-r2`, set in `site/package.json`) straight from its Parquet files. It needs Node.js; Evidence's usage telemetry is switched off in `site/evidence.settings.json`:
+The public site is a [Legacy Evidence](https://legacy-docs.evidence.dev) project in `site/` ([ADR 0018](docs/decisions/0018-legacy-evidence-for-the-public-site.md)). It reads the pinned data release (`data-2026-11-r3`, set in `site/package.json`) straight from its Parquet files. It needs Node.js; Evidence's usage telemetry is switched off in `site/evidence.settings.json`:
 
 ```zsh
 cd site
@@ -106,4 +112,4 @@ Python (uv, httpx) for ingestion, DuckDB and Parquet for storage, dbt for transf
 
 ## Data and licence
 
-All data is public and published under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/): HM Treasury's OSCAR outturn, plans and in-year forecast returns, and departments' monthly spend over £25k. Contains public sector information licensed under the Open Government Licence v3.0. Downloaded data isn't committed, apart from small trimmed test fixtures in `tests/fixtures/`; the pipeline downloads it reproducibly.
+All data is public and published under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/): HM Treasury's OSCAR outturn, plans and in-year forecast returns, and departments' monthly spend over £25k, with the Office for National Statistics' public sector classification guide and the GOV.UK organisations list to tell who received each payment. Contains public sector information licensed under the Open Government Licence v3.0. Downloaded data isn't committed, apart from small trimmed test fixtures in `tests/fixtures/`; the pipeline downloads it reproducibly.

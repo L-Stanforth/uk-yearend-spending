@@ -23,6 +23,26 @@ sources:
         description: One row per source row a loader couldn't parse, with its row number, raw text and reason (K27).
       - name: source_file
         description: One manifest row per loaded file. The loader writes it last, so a raw file without one is an incomplete load.
+      - name: reference_pscg_raw
+        description: >
+          Every organisation on the ONS public sector classification guide's institutional units
+          sheet, each column as stored (dates as Excel serial numbers), plus file_id and row_number.
+      - name: reference_govuk_org_raw
+        description: >
+          A snapshot of the GOV.UK organisations list (ingest.organisations), closed bodies
+          included, one row per organisation, plus file_id and row_number.
+      - name: spend_line_raw
+        description: >
+          Every data row of a department's £25k spend file, each column as published under its tidied
+          header name (ingest.spend25k_load), plus file_id, row_number and sheet. Never published
+          (ADR 0007); spend25k_header_aliases maps the names to canonical columns.
+        meta:
+          # Each file has its own columns, so they're matched by name; a column a file lacks is null
+          external_location: "read_parquet('{{ var('bronze_dir') }}/spend_line_raw/*.parquet', union_by_name = true)"
+      - name: spend_reject
+        description: >
+          £25k rows a loader couldn't place (values beyond the header), with row number, raw text and
+          reason (K27). Kept apart from rejects because the text names suppliers; never published.
 
   - name: source_list
     description: The committed lists of files to download.
@@ -91,3 +111,25 @@ sources:
                     field: source_url
                   config:
                     where: is_selected
+      - name: reference_pscg
+        description: >
+          The edition of the ONS public sector classification guide K19 reads, pinned by sha256.
+        meta:
+          external_location: "read_csv('{{ var('reference_pscg_sources') }}', header = true)"
+        columns:
+          - name: url
+            data_tests:
+              - relationships:
+                  description: The selected edition is in bronze.
+                  arguments:
+                    to: source('bronze', 'source_file')
+                    field: source_url
+                  config:
+                    where: is_selected
+      - name: spend25k
+        description: >
+          Every £25k spend file the discovery found on GOV.UK (ingest.spend25k), with its department
+          (group code), the months it covers and its page. A file whose bytes match one already
+          loaded isn't in bronze under its own URL (ADR 0027).
+        meta:
+          external_location: "read_csv('{{ var('spend25k_sources') }}', header = true, all_varchar = true)"

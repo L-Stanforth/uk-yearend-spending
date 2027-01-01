@@ -16,6 +16,10 @@ stays a dash), and the records are written by oscar1.load_records:
     rejects/<file_id>.parquet             empty: a figure the layout can't place stops
                                           the load instead
     source_file/<file_id>.parquet         manifest
+
+The ONS public sector classification guide (K19) loads the same way, from its
+"Organisation|Institutional Unit" sheet: one record per organisation, every column as
+the text stored (dates as Excel serial numbers), as reference_pscg_raw.
 """
 
 import re
@@ -48,6 +52,25 @@ HEADER = [
 ]
 
 _FY = re.compile(r"\d{4}-\d{2}")
+
+PSCG_ERA = "reference_pscg"
+PSCG_PARSER_VERSION = "1"
+PSCG_SHEET = "Organisation|Institutional Unit"
+PSCG_HEADER = [
+    "name",
+    "sector_classification",
+    "esa_2010_code",
+    "classification_applies_from",
+    "date_classified",
+    "parent_company",
+    "subsidiaries",
+    "sponsoring_entity",
+    "information",
+    "additional_information",
+    "previous_sector_classification",
+    "previous_esa_2010_code",
+    "previous_sponsoring_entity",
+]
 
 
 def table_records(table_id: str, rows: list[list[str]]) -> Iterator[list[str]]:
@@ -128,4 +151,55 @@ def load_reference_pesa(
         era=SOURCE_ERA,
         parser_version=PARSER_VERSION,
         records=pesa_records,
+    )
+
+
+def pscg_rows(rows: list[list[str]]) -> Iterator[list[str]]:
+    """One record per organisation below the guide's header row, in PSCG_HEADER's order.
+
+    Raises ValueError when the header row is missing or its columns have changed, so a
+    new layout stops the load rather than shifting the sectors.
+    """
+    header_at = next((i for i, row in enumerate(rows) if row[:1] == ["Name"]), None)
+    header = (
+        [re.sub(r"[^a-z0-9]+", "_", c.strip().lower()) for c in rows[header_at]]
+        if header_at is not None
+        else []
+    )
+    if header[: len(PSCG_HEADER)] != PSCG_HEADER or any(header[len(PSCG_HEADER) :]):
+        raise ValueError(f"{PSCG_SHEET}: expected the header {PSCG_HEADER}")
+    for row in rows[header_at + 1 :]:
+        if row and row[0].strip():
+            yield (row + [""] * len(PSCG_HEADER))[: len(PSCG_HEADER)]
+
+
+@contextmanager
+def pscg_records(path: Path) -> Iterator[Records]:
+    """The organisations on the ONS guide's institutional units sheet."""
+    with zipfile.ZipFile(path) as zf:
+        workbook = ElementTree.fromstring(zf.read("xl/workbook.xml"))
+        names = [sheet.get("name", "") for sheet in workbook.iter(f"{_MAIN}sheet")]
+        part = dict(zip(names, _sheet_parts(zf), strict=True))[PSCG_SHEET]
+        with zf.open(part) as f:
+            rows = list(_sheet_rows(f, _shared_strings(zf)))
+
+    def records() -> Records:
+        yield PSCG_HEADER, "|".join(PSCG_HEADER)
+        for fields in pscg_rows(rows):
+            yield fields, "|".join(fields)
+
+    yield records()
+
+
+def load_reference_pscg(
+    path: Path, bronze_dir: Path, source_url: str
+) -> list[LoadResult]:
+    """Load one edition of the ONS public sector classification guide into bronze."""
+    return load_workbook(
+        path,
+        bronze_dir,
+        source_url,
+        era=PSCG_ERA,
+        parser_version=PSCG_PARSER_VERSION,
+        records=pscg_records,
     )

@@ -1,0 +1,20 @@
+rule_order,category,pattern
+5,property and leases,building service charges
+10,legal aid,legal aid|higher crime|lower crime|civil representation|legal help
+20,"custody, probation and asylum services",prison|probation|escort|electronic monitoring|resettlement|\bstcs?\b|\byois?\b|approved premises|police cells|\bbass\b|asylum|detention|removal|voluntary assisted return|section 4|immigration|initial accommodation|dispersed accommodation
+30,PFI and service concessions,\bpfi\b|\bppp\b|unitary charge|service concession|prime facility price|\bprime\b
+40,transport services,transport hire|rental payments - transport|franchise|\btocs?\b|^toc|eurotunnel|train operat|rail|bus service|ferry|eurocontrol|aviation|air traffic|shipping|haulage|freight|\bdrt\b|coastguard|search and rescue|national rail contract|\bnrc\b
+50,defence equipment,military equipment|munition|weapon|ordnance|\bsupport equipment|submarine|warship|aircraft|spares|ammunition|missile
+60,construction and capital works,\bauc\b|assets? under construction|construction|capital works|\bworks\b|renewal of|structures|\bppe\b|purchase of buildings|buildings? - capital|capital (programme|project|expenditure)|maintenance - capital|\broads?\b|highway|land purchase|\bpoa\b|cost - additions|new build|refurb|\bphase (1|2|one|two)\b|smart motorway|complex schemes|civil|office fit|fit out|minor wrks|\baw\b
+70,staffing and contractors,agency|recruit|substitution|contin\w* lab|contingent labour|contractor serv|contract(?:or)? staff|temporary staff|interim|contingent|short-term contract|secondee|staff costs|contractor costs
+80,IT and digital,\bit\b|\bict\b|is/it|soft licen|desktop|\bwan\b|mobile phone|apps dev|tredds|\bams\b|connectivity|system|sys software|software|hardware|licen[cs]e|digital|computer|telecom|telephon|network|hosting|cloud|data centre|technology|comms? (?:infra|equip)|\bdata\b|cyber|application|sw lic|radio|\bsaas\b
+90,facilities and estates,bldng management|bldng mgmt|bldng mngmt|building management|facilit|estate|cleaning|security|catering|maintenance|repairs|fm\b|soft services|hard services|building management|bldng|waste|grounds|porter
+100,property and leases,\brent|lease|rates\b|property|accommodation|accomm|service charge$
+110,utilities and energy,utilit|energy|electric|\bgas\b|water|fuel|heating|power
+120,health and care services,medical|health|meds\b|clinical|social car|care\b|healthcare|assessment|nursing|prison healthcare|drug|pharma|therapy|treatment|rehabilit
+130,research and development,research|r ?& ?d\b|r\+d|development cost|development expend
+140,training and education,training|education|learning|tuition|apprentice|course
+150,professional services,consult|professional|legal|advis|audit|evaluation|outsourc|programme management|project management|accountan|actuar|valuation|survey|design services|technical services|expert|fees
+160,grants and subsidies,grt|grant|subsid|subsidies|funding|loan|bursar|award|provider
+170,marketing and communications,marketing|advertis|\bmedia|publicity|campaign|communications|comms\b|publication|printing|events
+180,supplies and inventory,supplies|stationery|equipment|finished goods|consumables|inventory|storage|distribution|uniform|clothing|furniture|stores|materials|consumable|purchase card|procurement card|gpc

@@ -5,3 +5,11 @@
 Rebuild it with `uv run python scripts/trim_k24_fixtures.py` (see `../oscar2/README.md`).
 
 Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+
+# Recipient sector fixtures
+
+`pscgdec2026_trimmed.xlsx` is the Office for National Statistics' public sector classification guide, December 2026 edition ([source workbook](https://www.ons.gov.uk/file?uri=/methodology/classificationsandstandards/economicstatisticsclassifications/introductiontoeconomicstatisticsclassifications/pscgdec2026.xlsx)), cut down to its "Organisation|Institutional Unit" sheet: the notes and header rows as published and six bodies, written as inline strings. Between them they cover a body that closed (the Education Funding Agency), one reclassified (The Royal Bank of Scotland plc), a closed body the guide marks private with no history (Public Health England), a public corporation with NHS in its name, local government and a department. `govuk_organisations_trimmed.json` is three organisations from a GOV.UK Organisations API snapshot, in the loader's format.
+
+Rebuild both with `uv run python scripts/trim_k19_fixtures.py`, after fetching the guide and snapshotting the organisations.
+
+Contains public sector information licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).

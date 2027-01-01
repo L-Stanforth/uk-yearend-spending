@@ -234,6 +234,129 @@ models:
       - name: is_arrears
         description: The department-year is in arrears; the COVID sensitivity needs it because the gate stops at COVID regime.
 
+  - name: int_spend_line
+    description: >
+      One row per £25k bronze row with what it is and its OSCAR organisation (ADR 0028). Never
+      published (ADR 0007). Only line_status = 'line' is spend, with no £25,000 threshold; the
+      other rows are kept so what's left out can be counted.
+    columns:
+      - name: line_status
+        description: >
+          line; no amount (counters, nil returns, notes); total row (no date, and no supplier or
+          at least 5% of the file's dated value); in a later file (the same line in a later file
+          of the department, which keeps it, as IOPC's files repeat the year so far); internal
+          transfer (DfE's monthly payment to its own funding agency).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [line, no amount, total row, in a later file, internal transfer]
+      - name: resolved_entity_key
+        description: The entity in lower case with spaces collapsed; a blank one takes its file's most common entity.
+      - name: organisation_code
+        description: >
+          The OSCAR organisation from map_source_org, for the payment date (the file's first
+          month when undated). Null for a body outside the matched scope.
+      - name: is_entity_mapped
+        description: map_source_org has a row for the department, entity and date. assert_spend_lines_map_to_an_organisation fails on an unmapped line.
+
+  - name: int_sector_reference
+    description: >
+      K19's reference names (ADR 0029): each normalised name in the ONS public sector classification
+      guide and the GOV.UK organisations list, with its recipient sector over dates that don't
+      overlap. A disbanded body keeps the sector it had; a reclassified body has its previous sector
+      until the date the new one applies from.
+    data_tests:
+      - unique:
+          column_name: "reference_norm || '|' || valid_from"
+    columns:
+      - name: sector_source
+        description: ons guide, govuk organisations or govuk abbreviation.
+
+  - name: int_supplier_match
+    description: >
+      One row per supplier spelling on a £25k line with its normalised name (normalise_supplier_name)
+      and whether the spelling has a company or organisation form. Never published (ADR 0007).
+    columns:
+      - name: supplier
+        description: As published; blank for a line with no supplier.
+        data_tests:
+          - unique
+          - not_null
+
+  - name: int_recipient_sector
+    description: >
+      K19 recipient sector (doc 03, ADR 0029) per normalised supplier and date range, from the first
+      cascade step that names it: the review seed, a placeholder name, the ONS guide or GOV.UK on the
+      exact name, an ONS en-bloc name rule, a public reference the name starts with, DHSC's supplier
+      type, a company form, else unclassified. Never published (ADR 0007).
+    data_tests:
+      - unique:
+          column_name: "supplier_norm || '|' || valid_from"
+    columns:
+      - name: recipient_sector
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['central government', 'local government and schools', 'NHS', 'other public sector',
+                  'private and third sector', 'unclassified']
+      - name: sector_source
+        description: >
+          reviewed, placeholder name, ons guide, govuk organisations, govuk abbreviation, name rule,
+          prefix of (a reference source), supplier type, company name or unmatched.
+
+  - name: int_spend_line_sector
+    description: >
+      One row per £25k spend line (line_status = 'line') with its K19 recipient sector on the payment
+      date, or the file's first month when undated. Never published (ADR 0007).
+    data_tests:
+      - unique:
+          column_name: "file_id || '|' || row_number"
+
+  - name: int_cash_month
+    description: >
+      Matched-scope £25k cash by OSCAR group, FY and fiscal month by payment month (ADR 0030): lines
+      whose entity map_source_org maps to an OSCAR organisation, less those paid to central
+      government or NHS recipients, which OSCAR records as the recipient's own spending. Each
+      organisation takes its one OSCAR group. Months in spend25k_known_gaps have no row (ADR 0034).
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || fiscal_month"
+
+  - name: int_comparable_accruals_month
+    description: >
+      Comparable accruals (is_comparable_to_25k) by OSCAR group, FY and fiscal month from the final
+      return, for the organisations with matched £25k lines that FY, with utilisation of provisions
+      kept apart for the ADR 0009 sensitivity. Rows for the months the group reported, in the
+      group-years with matched cash.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || fiscal_month"
+
+  - name: int_expense_category
+    description: >
+      Each department's normalised £25k expense types with a K20 category: map_expense_type first,
+      then the first matching expense_category_rules pattern, else unmapped (ADR 0031). Holds
+      unreviewed expense type text, so it's never published.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || expense_type_norm"
+    columns:
+      - name: category_source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [reviewed, rule, unmapped]
+
+  - name: int_private_spend_line
+    description: >
+      £25k lines paid to the private and third sector, with fiscal month, normalised supplier and
+      K20 category: the base for K20, K21 and K22. Never published (ADR 0007).
+    data_tests:
+      - unique:
+          column_name: "file_id || '|' || row_number"
+
 unit_tests:
   - name: status_rule_prefers_confirmed_or_locked_within_a_key
     model: int_oscar_status_resolved
@@ -768,3 +891,389 @@ unit_tests:
         - {group_code: N, return_no: 2, control_budget: RDEL, is_implausible: false}
         - {group_code: T, return_no: 10, control_budget: RDEL, is_implausible: false}
         - {group_code: T, return_no: 11, control_budget: RDEL, is_implausible: false}
+
+  - name: spend_line_status_and_organisation
+    model: int_spend_line
+    description: >
+      F1 row 5 has no date or supplier and row 6 is undated and large, so both are totals; row 7
+      is undated but small, so it stays. Row 4 is under £25,000 and stays too. F1 row 9 is repeated in the later F2 under other labels, and F2 keeps it; F1 row 13
+      has no transaction number, so other labels make it another payment. F2's two identical lines
+      both stay. F1 row 12 is DfE's payment to its own agency. F1 row 2's blank entity takes the
+      file's. F2's page has its own row for core, the agency's code ends on 15 March, and F2 row
+      4's entity isn't mapped.
+    given:
+      - input: ref('stg_spend_line')
+        rows:
+          - {file_id: F1, row_number: 1, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: A, transaction_number: T1, payment_date: 2020-03-05, amount_gbp: 30000}
+          - {file_id: F1, row_number: 2, group_code: G1, page: /p1, period_start: 2020-03-01, entity: "", supplier: B, transaction_number: T2, payment_date: 2020-03-06, amount_gbp: 20000}
+          - {file_id: F1, row_number: 3, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: C, transaction_number: T2, payment_date: 2020-03-06, amount_gbp: 10000}
+          - {file_id: F1, row_number: 4, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: D, transaction_number: "", payment_date: 2020-03-07, amount_gbp: 24000}
+          - {file_id: F1, row_number: 5, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: "", transaction_number: "", payment_date: null, amount_gbp: 74000}
+          - {file_id: F1, row_number: 6, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: E, transaction_number: "", payment_date: null, amount_gbp: 100000}
+          - {file_id: F1, row_number: 7, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: F, transaction_number: "", payment_date: null, amount_gbp: 1000}
+          - {file_id: F1, row_number: 8, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: G, transaction_number: "", payment_date: 2020-03-08, amount_gbp: null}
+          - {file_id: F1, row_number: 9, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: H, transaction_number: T9, expense_type: Civils, payment_date: 2020-03-09, amount_gbp: 26000}
+          - {file_id: F1, row_number: 10, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Agency, supplier: I, transaction_number: T10, payment_date: 2020-03-20, amount_gbp: 26000}
+          - {file_id: F1, row_number: 11, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Agency, supplier: J, transaction_number: T11, payment_date: 2020-03-10, amount_gbp: 27000}
+          - {file_id: F1, row_number: 12, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: Various, transaction_number: "", description: "The total redacted transactions, including funding payment to Education Funding Agency.", payment_date: 2020-03-11, amount_gbp: 90000}
+          - {file_id: F1, row_number: 13, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: M, transaction_number: "", expense_type: Rent, payment_date: 2020-03-12, amount_gbp: 26000}
+          - {file_id: F2, row_number: 1, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Agency, supplier: H, transaction_number: T9, expense_type: Phase One, payment_date: 2020-03-09, amount_gbp: 26000}
+          - {file_id: F2, row_number: 2, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: K, transaction_number: T20, payment_date: 2020-04-02, amount_gbp: 40000}
+          - {file_id: F2, row_number: 3, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: K, transaction_number: T20, payment_date: 2020-04-02, amount_gbp: 40000}
+          - {file_id: F2, row_number: 4, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Unknown, supplier: L, transaction_number: "", payment_date: 2020-04-03, amount_gbp: 30000}
+          - {file_id: F2, row_number: 5, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: M, transaction_number: "", expense_type: Rates, payment_date: 2020-03-12, amount_gbp: 26000}
+      - input: ref('stg_spend_file')
+        rows:
+          - {file_id: F1, group_code: G1, url: u1, period_start: 2020-03-01, period_end: 2020-03-31}
+          - {file_id: F2, group_code: G1, url: u2, period_start: 2020-04-01, period_end: 2020-04-30}
+      - input: ref('map_source_org')
+        rows:
+          - {group_code: G1, entity: core, page: null, valid_from: 2015-04-01, valid_to: 2099-03-31, organisation_code: ORG1}
+          - {group_code: G1, entity: core, page: /p2, valid_from: 2015-04-01, valid_to: 2099-03-31, organisation_code: ORG2}
+          - {group_code: G1, entity: agency, page: null, valid_from: 2015-04-01, valid_to: 2020-03-15, organisation_code: ORG3}
+          - {group_code: G1, entity: agency, page: null, valid_from: 2020-03-16, valid_to: 2099-03-31, organisation_code: null}
+    expect:
+      rows:
+        - {file_id: F1, row_number: 1, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 2, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 3, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 4, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 5, resolved_entity_key: core, line_status: total row, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 6, resolved_entity_key: core, line_status: total row, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 7, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 8, resolved_entity_key: core, line_status: no amount, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 9, resolved_entity_key: core, line_status: in a later file, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 10, resolved_entity_key: agency, line_status: line, organisation_code: null, is_entity_mapped: true}
+        - {file_id: F1, row_number: 11, resolved_entity_key: agency, line_status: line, organisation_code: ORG3, is_entity_mapped: true}
+        - {file_id: F1, row_number: 12, resolved_entity_key: core, line_status: internal transfer, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 13, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F2, row_number: 1, resolved_entity_key: agency, line_status: line, organisation_code: ORG3, is_entity_mapped: true}
+        - {file_id: F2, row_number: 2, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
+        - {file_id: F2, row_number: 3, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
+        - {file_id: F2, row_number: 4, resolved_entity_key: unknown, line_status: line, organisation_code: null, is_entity_mapped: false}
+        - {file_id: F2, row_number: 5, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
+
+  - name: sector_reference_dates_and_precedence
+    model: int_sector_reference
+    description: >
+      Body 1 closed and keeps its previous sector; body 2 was reclassified on 1 June 2024; body 3's
+      "Not in the Public Sector" before its date means it didn't exist; body 4 is marked private on
+      closing with no history and GOV.UK lists it, so GOV.UK's sector wins; body 5 is private and only
+      in the guide. Body 6's two rows normalise alike and the live one wins. An NHS public corporation
+      is NHS. On GOV.UK, a public corporation is other public sector, an abbreviation of three
+      letters or more is a name, and a two-letter one isn't.
+    given:
+      - input: ref('stg_reference_pscg')
+        rows:
+          - {name: Closed Agency, name_norm: CLOSED AGENCY, ons_sector: Not in the Public Sector, previous_ons_sector: Central Government, applies_from: 2017-04-01, is_disbanded: true}
+          - {name: Bank plc, name_norm: BANK, ons_sector: Not in the Public Sector, previous_ons_sector: Public deposit-taking corporations, applies_from: 2024-06-01, is_disbanded: false}
+          - {name: Renamed Ministry, name_norm: RENAMED MINISTRY, ons_sector: Central Government, previous_ons_sector: Not in the Public Sector, applies_from: 2024-07-10, is_disbanded: false}
+          - {name: Old Health Body, name_norm: OLD HEALTH BODY, ons_sector: Not in the Public Sector, previous_ons_sector: "", applies_from: 2021-10-01, is_disbanded: false}
+          - {name: Defence Firm, name_norm: DEFENCE FIRM, ons_sector: Not in the Public Sector, previous_ons_sector: "", applies_from: null, is_disbanded: false}
+          - {name: Twin Body, name_norm: TWIN BODY, ons_sector: Not in the Public Sector, previous_ons_sector: Central Government, applies_from: 2019-04-01, is_disbanded: true}
+          - {name: Twin Body Ltd, name_norm: TWIN BODY, ons_sector: Local Government, previous_ons_sector: "", applies_from: null, is_disbanded: false}
+          - {name: NHS Blood Service, name_norm: NHS BLOOD SERVICE, ons_sector: Public Non-Financial Corporations, previous_ons_sector: "", applies_from: null, is_disbanded: false}
+      - input: ref('stg_govuk_org')
+        rows:
+          - {title: Old Health Body, title_norm: OLD HEALTH BODY, format: Executive agency, abbreviation_norm: OHB}
+          - {title: Broadcaster, title_norm: BROADCASTER, format: Public corporation, abbreviation_norm: BC}
+          - {title: Closed Agency, title_norm: CLOSED AGENCY, format: Executive agency, abbreviation_norm: ""}
+    expect:
+      rows:
+        - {reference_norm: CLOSED AGENCY, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: ons guide}
+        - {reference_norm: BANK, valid_from: 1900-01-01, valid_to: 2024-05-31, recipient_sector: other public sector, sector_source: ons guide}
+        - {reference_norm: BANK, valid_from: 2024-06-01, valid_to: 2099-12-31, recipient_sector: private and third sector, sector_source: ons guide}
+        - {reference_norm: RENAMED MINISTRY, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: ons guide}
+        - {reference_norm: OLD HEALTH BODY, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: govuk organisations}
+        - {reference_norm: OHB, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: govuk abbreviation}
+        - {reference_norm: DEFENCE FIRM, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: private and third sector, sector_source: ons guide}
+        - {reference_norm: TWIN BODY, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: local government and schools, sector_source: ons guide}
+        - {reference_norm: NHS BLOOD SERVICE, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: NHS, sector_source: ons guide}
+        - {reference_norm: BROADCASTER, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: other public sector, sector_source: govuk organisations}
+
+  - name: supplier_names_normalise_alike
+    model: int_supplier_match
+    description: >
+      Case, punctuation, brackets, a leading supplier number or THE, "H M", a trading-as tail, a
+      trailing account code, CC and legal forms all normalise away. Only lines count, and a blank
+      supplier is a spelling.
+    given:
+      - input: ref('int_spend_line')
+        rows:
+          - {supplier: Student Loans Company Ltd, line_status: line}
+          - {supplier: STUDENT LOANS COMPANY LIMITED, line_status: line}
+          - {supplier: UK Health Security Agency (UKHSA), line_status: line}
+          - {supplier: 00000071 - HM Revenue & Customs, line_status: line}
+          - {supplier: H M Treasury, line_status: line}
+          - {supplier: The Kent CC, line_status: line}
+          - {supplier: Atos IT Services UK Ltd T/A Independent Assessment Services, line_status: line}
+          - {supplier: Example Debt Services Ltd T/AS, line_status: line}
+          - {supplier: NHS England CBA033, line_status: line}
+          - {supplier: Bloomberg Finance L.P., line_status: line}
+          - {supplier: null, line_status: line}
+          - {supplier: Total Row Supplier, line_status: total row}
+    expect:
+      rows:
+        - {supplier: Student Loans Company Ltd, supplier_norm: STUDENT LOANS COMPANY, has_company_form: true}
+        - {supplier: STUDENT LOANS COMPANY LIMITED, supplier_norm: STUDENT LOANS COMPANY, has_company_form: true}
+        - {supplier: UK Health Security Agency (UKHSA), supplier_norm: UK HEALTH SECURITY AGENCY, has_company_form: false}
+        - {supplier: 00000071 - HM Revenue & Customs, supplier_norm: HM REVENUE AND CUSTOMS, has_company_form: false}
+        - {supplier: H M Treasury, supplier_norm: HM TREASURY, has_company_form: false}
+        - {supplier: The Kent CC, supplier_norm: KENT COUNTY COUNCIL, has_company_form: false}
+        - {supplier: Atos IT Services UK Ltd T/A Independent Assessment Services, supplier_norm: ATOS IT SERVICES, has_company_form: true}
+        - {supplier: Example Debt Services Ltd T/AS, supplier_norm: EXAMPLE DEBT SERVICES, has_company_form: true}
+        - {supplier: NHS England CBA033, supplier_norm: NHS ENGLAND, has_company_form: false}
+        - {supplier: Bloomberg Finance L.P., supplier_norm: BLOOMBERG FINANCE, has_company_form: false}
+        - {supplier: "", supplier_norm: "", has_company_form: false}
+
+  - name: recipient_sector_cascade_steps
+    model: int_recipient_sector
+    description: >
+      One supplier per cascade step. REVIEWED is also a reference, and the review wins. BANK's
+      reference is dated, so it has two rows. A university that ends in COLLEGE isn't a college.
+      A name rule comes before a prefix (BARTS HEALTH is a central government reference). Prefixes
+      need a public reference of two words and ten characters or more: ROYAL BROADCASTER NEWS
+      matches ROYAL BROADCASTER; BBC NEWS, BIG CO TRADING and PRIVATE FIRM GROUP don't match BBC,
+      BIG CO or a private reference. DHSC's govn is central government and sme private. HEALTH
+      AGENCY and SMALL SUPPLIER each tie between six types, and the first by name wins. (An
+      unordered MODE picks one at random, so two types would often pass by luck.)
+    given:
+      - input: ref('int_supplier_match')
+        rows:
+          - {supplier: s1, supplier_norm: REVIEWED, has_company_form: false}
+          - {supplier: s2, supplier_norm: VARIOUS, has_company_form: false}
+          - {supplier: s3, supplier_norm: BANK, has_company_form: false}
+          - {supplier: s4, supplier_norm: BARTS HEALTH NHS TRUST, has_company_form: true}
+          - {supplier: s5, supplier_norm: OFFICE OF THE KENT POLICE AND CRIME COMMISSIONER, has_company_form: false}
+          - {supplier: s6, supplier_norm: KENT UNIVERSITY COLLEGE, has_company_form: true}
+          - {supplier: s7, supplier_norm: ROYAL BROADCASTER NEWS, has_company_form: false}
+          - {supplier: s8, supplier_norm: BBC NEWS, has_company_form: false}
+          - {supplier: s9, supplier_norm: PRIVATE FIRM GROUP, has_company_form: false}
+          - {supplier: s10, supplier_norm: HEALTH AGENCY, has_company_form: false}
+          - {supplier: s11, supplier_norm: SMALL SUPPLIER, has_company_form: false}
+          - {supplier: s12, supplier_norm: WIDGETS, has_company_form: true}
+          - {supplier: s13, supplier_norm: UNKNOWN PERSON NAME, has_company_form: false}
+          - {supplier: s14, supplier_norm: BIG CO TRADING, has_company_form: false}
+          - {supplier: s15, supplier_norm: NORTH COUNTY PCC, has_company_form: false}
+      - input: ref('int_spend_line')
+        rows:
+          - {supplier: s10, line_status: line, supplier_type: sme}
+          - {supplier: s10, line_status: line, supplier_type: vcs}
+          - {supplier: s10, line_status: line, supplier_type: private}
+          - {supplier: s10, line_status: line, supplier_type: other uk pub}
+          - {supplier: s10, line_status: line, supplier_type: micro}
+          - {supplier: s10, line_status: line, supplier_type: GOVN}
+          - {supplier: s11, line_status: line, supplier_type: large}
+          - {supplier: s11, line_status: line, supplier_type: public}
+          - {supplier: s11, line_status: line, supplier_type: small}
+          - {supplier: s11, line_status: line, supplier_type: medium}
+          - {supplier: s11, line_status: line, supplier_type: vcs}
+          - {supplier: s11, line_status: line, supplier_type: micro}
+          - {supplier: s12, line_status: total row, supplier_type: govn}
+      - input: ref('supplier_sector_review')
+        rows:
+          - {supplier_norm: REVIEWED, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: other public sector}
+      - input: ref('int_sector_reference')
+        rows:
+          - {reference_norm: REVIEWED, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: ons guide}
+          - {reference_norm: BANK, valid_from: 1900-01-01, valid_to: 2024-05-31, recipient_sector: other public sector, sector_source: ons guide}
+          - {reference_norm: BANK, valid_from: 2024-06-01, valid_to: 2099-12-31, recipient_sector: private and third sector, sector_source: ons guide}
+          - {reference_norm: ROYAL BROADCASTER, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: other public sector, sector_source: govuk organisations}
+          - {reference_norm: BBC, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: other public sector, sector_source: govuk abbreviation}
+          - {reference_norm: PRIVATE FIRM, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: private and third sector, sector_source: ons guide}
+          - {reference_norm: BARTS HEALTH, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: ons guide}
+          - {reference_norm: BIG CO, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: ons guide}
+    expect:
+      rows:
+        - {supplier_norm: REVIEWED, valid_from: 1900-01-01, recipient_sector: other public sector, sector_source: reviewed}
+        - {supplier_norm: VARIOUS, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: placeholder name}
+        - {supplier_norm: BANK, valid_from: 1900-01-01, recipient_sector: other public sector, sector_source: ons guide}
+        - {supplier_norm: BANK, valid_from: 2024-06-01, recipient_sector: private and third sector, sector_source: ons guide}
+        - {supplier_norm: BARTS HEALTH NHS TRUST, valid_from: 1900-01-01, recipient_sector: NHS, sector_source: name rule}
+        - {supplier_norm: OFFICE OF THE KENT POLICE AND CRIME COMMISSIONER, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: KENT UNIVERSITY COLLEGE, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: ROYAL BROADCASTER NEWS, valid_from: 1900-01-01, recipient_sector: other public sector, sector_source: prefix of govuk organisations}
+        - {supplier_norm: BBC NEWS, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
+        - {supplier_norm: PRIVATE FIRM GROUP, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
+        - {supplier_norm: HEALTH AGENCY, valid_from: 1900-01-01, recipient_sector: central government, sector_source: supplier type}
+        - {supplier_norm: SMALL SUPPLIER, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: supplier type}
+        - {supplier_norm: WIDGETS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: UNKNOWN PERSON NAME, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
+        - {supplier_norm: BIG CO TRADING, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
+        - {supplier_norm: NORTH COUNTY PCC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+
+  - name: spend_line_takes_the_sector_on_its_date
+    model: int_spend_line_sector
+    description: >
+      BANK was reclassified on 1 June 2024: a May payment is other public sector, a June payment
+      in the same file private, and an undated line in a June file private. Only lines count.
+    given:
+      - input: ref('int_spend_line')
+        rows:
+          - {file_id: F1, row_number: 1, supplier: Bank, line_status: line, payment_date: 2024-05-31, period_start: 2024-05-01, amount_gbp: 100}
+          - {file_id: F1, row_number: 2, supplier: Bank, line_status: line, payment_date: 2024-06-03, period_start: 2024-05-01, amount_gbp: 200}
+          - {file_id: F2, row_number: 2, supplier: Bank, line_status: line, payment_date: null, period_start: 2024-06-01, amount_gbp: 300}
+          - {file_id: F2, row_number: 3, supplier: Bank, line_status: total row, payment_date: null, period_start: 2024-06-01, amount_gbp: 600}
+      - input: ref('int_supplier_match')
+        rows:
+          - {supplier: Bank, supplier_norm: BANK}
+      - input: ref('int_recipient_sector')
+        rows:
+          - {supplier_norm: BANK, valid_from: 1900-01-01, valid_to: 2024-05-31, recipient_sector: other public sector}
+          - {supplier_norm: BANK, valid_from: 2024-06-01, valid_to: 2099-12-31, recipient_sector: private and third sector}
+    expect:
+      rows:
+        - {file_id: F1, row_number: 1, recipient_sector: other public sector}
+        - {file_id: F1, row_number: 2, recipient_sector: private and third sector}
+        - {file_id: F2, row_number: 2, recipient_sector: private and third sector}
+
+  - name: cash_counts_matched_lines_to_non_central_recipients
+    model: int_cash_month
+    description: >
+      Org O1 (OSCAR group G1) pays a private supplier in April and March, and a central government
+      body and an NHS trust, which leave the cash side. O2's lines sit in G1's files but O2 is in
+      OSCAR group G2, so they go to G2. Unmatched lines, non-lines and undated lines don't count.
+      G1's May and June are known gaps of either kind, so they have no row; G2 keeps its May.
+    given:
+      - input: ref('spend25k_known_gaps')
+        rows:
+          - {group_code: G1, spend_month: 2019-05-01, missing: payments}
+          - {group_code: G1, spend_month: 2019-06-01, missing: grants only}
+      - input: ref('int_oscar_status_resolved')
+        rows:
+          - {organisation_code: O1, group_code: G1}
+          - {organisation_code: O1, group_code: G1}
+          - {organisation_code: O2, group_code: G2}
+      - input: ref('int_spend_line')
+        rows:
+          - {file_id: F1, row_number: 1, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 100}
+          - {file_id: F1, row_number: 2, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 50}
+          - {file_id: F1, row_number: 3, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2020-03-01, amount_gbp: 70}
+          - {file_id: F1, row_number: 4, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 1000}
+          - {file_id: F1, row_number: 5, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 2000}
+          - {file_id: F1, row_number: 6, line_status: line, organisation_code: null, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 3000}
+          - {file_id: F1, row_number: 7, line_status: total row, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 4000}
+          - {file_id: F1, row_number: 8, line_status: line, organisation_code: O1, fy: null, spend_month: null, amount_gbp: 5000}
+          - {file_id: F1, row_number: 9, line_status: line, organisation_code: O2, fy: 2019-20, spend_month: 2019-05-01, amount_gbp: 9}
+          - {file_id: F1, row_number: 10, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-05-01, amount_gbp: 6000}
+          - {file_id: F1, row_number: 11, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-06-01, amount_gbp: 7000}
+      - input: ref('int_spend_line_sector')
+        rows:
+          - {file_id: F1, row_number: 1, recipient_sector: private and third sector}
+          - {file_id: F1, row_number: 2, recipient_sector: unclassified}
+          - {file_id: F1, row_number: 3, recipient_sector: local government and schools}
+          - {file_id: F1, row_number: 4, recipient_sector: central government}
+          - {file_id: F1, row_number: 5, recipient_sector: NHS}
+          - {file_id: F1, row_number: 6, recipient_sector: private and third sector}
+          - {file_id: F1, row_number: 7, recipient_sector: private and third sector}
+          - {file_id: F1, row_number: 8, recipient_sector: private and third sector}
+          - {file_id: F1, row_number: 9, recipient_sector: other public sector}
+          - {file_id: F1, row_number: 10, recipient_sector: private and third sector}
+          - {file_id: F1, row_number: 11, recipient_sector: private and third sector}
+    expect:
+      rows:
+        - {group_code: G1, fy: 2019-20, fiscal_month: 1, cash_gbp: 150, line_count: 2}
+        - {group_code: G1, fy: 2019-20, fiscal_month: 12, cash_gbp: 70, line_count: 1}
+        - {group_code: G2, fy: 2019-20, fiscal_month: 2, cash_gbp: 9, line_count: 1}
+
+  - name: comparable_accruals_follow_the_matched_scope
+    model: int_comparable_accruals_month
+    description: >
+      O1 has matched lines in 2019-20 and O3 doesn't, so only O1's rows count. Of O1's final-return
+      rows, the comparable account counts, the utilisation account goes to utilisation_gbp, and
+      pay, non-cash (utilisation accounts that are pay or non-cash too), AME, period 0 and the R12 rows don't count. G1 reported April and May but May
+      holds nothing comparable, so it's zero; June wasn't reported, so it has no row. G9 has no
+      matched cash, so no rows.
+    given:
+      - input: ref('int_spend_line')
+        rows:
+          - {line_status: line, organisation_code: O1, fy: 2019-20}
+          - {line_status: line, organisation_code: O3, fy: 2018-19}
+          - {line_status: total row, organisation_code: O3, fy: 2019-20}
+          - {line_status: line, organisation_code: O9, fy: 2019-20}
+      - input: ref('int_oscar_status_resolved')
+        rows:
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: GOODS, amount_gbp: 100}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: CDEL, account_code: GOODS, amount_gbp: 20}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: UTIL, amount_gbp: 7}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: PAY, amount_gbp: 1000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: PAY_UTIL, amount_gbp: 10000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: NONCASH_UTIL, amount_gbp: 20000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: DEPN, amount_gbp: 2000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: AME, account_code: GOODS, amount_gbp: 3000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 0, control_budget: RDEL, account_code: GOODS, amount_gbp: 4000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 12, fiscal_month: 1, control_budget: RDEL, account_code: GOODS, amount_gbp: 5000}
+          - {group_code: G1, organisation_code: O3, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: GOODS, amount_gbp: 6000}
+          - {group_code: G1, organisation_code: O1, fy: 2019-20, return_no: 13, fiscal_month: 2, control_budget: RDEL, account_code: PAY, amount_gbp: 8000}
+          - {group_code: G9, organisation_code: O9, fy: 2019-20, return_no: 13, fiscal_month: 1, control_budget: RDEL, account_code: GOODS, amount_gbp: 9000}
+      - input: ref('release_calendar')
+        rows:
+          - {fy: 2019-20, return_no: 12, is_final: false}
+          - {fy: 2019-20, return_no: 13, is_final: true}
+      - input: ref('account_flags')
+        rows:
+          - {account_code: GOODS, is_pay: false, is_non_cash: false, is_provision_utilisation: false, is_comparable_to_25k: true}
+          - {account_code: UTIL, is_pay: false, is_non_cash: false, is_provision_utilisation: true, is_comparable_to_25k: false}
+          - {account_code: PAY, is_pay: true, is_non_cash: false, is_provision_utilisation: false, is_comparable_to_25k: false}
+          - {account_code: DEPN, is_pay: false, is_non_cash: true, is_provision_utilisation: false, is_comparable_to_25k: false}
+          - {account_code: PAY_UTIL, is_pay: true, is_non_cash: false, is_provision_utilisation: true, is_comparable_to_25k: false}
+          - {account_code: NONCASH_UTIL, is_pay: false, is_non_cash: true, is_provision_utilisation: true, is_comparable_to_25k: false}
+      - input: ref('int_oscar_return_dept')
+        rows:
+          - {group_code: G1, fy: 2019-20, return_no: 12, is_null_return: false}
+          - {group_code: G1, fy: 2019-20, return_no: 13, is_null_return: false}
+          - {group_code: G9, fy: 2019-20, return_no: 13, is_null_return: false}
+      - input: ref('int_oscar_month_outturn')
+        rows:
+          - {group_code: G1, fy: 2019-20, fiscal_month: 0, amount_final_gbp: 1}
+          - {group_code: G1, fy: 2019-20, fiscal_month: 1, amount_final_gbp: 1}
+          - {group_code: G1, fy: 2019-20, fiscal_month: 2, amount_final_gbp: 1}
+          - {group_code: G1, fy: 2019-20, fiscal_month: 3, amount_final_gbp: null}
+          - {group_code: G9, fy: 2019-20, fiscal_month: 1, amount_final_gbp: 1}
+      - input: ref('int_cash_month')
+        rows:
+          - {group_code: G1, fy: 2019-20, fiscal_month: 1}
+          - {group_code: G1, fy: 2019-20, fiscal_month: 2}
+    expect:
+      rows:
+        - {group_code: G1, fy: 2019-20, fiscal_month: 1, comparable_gbp: 120, utilisation_gbp: 7}
+        - {group_code: G1, fy: 2019-20, fiscal_month: 2, comparable_gbp: 0, utilisation_gbp: 0}
+
+  - name: expense_types_take_the_seed_then_the_first_rule
+    model: int_expense_category
+    description: >
+      G1's PFI rent is in the seed, so the seed wins over rule 10; G2's isn't, so rule 10 does.
+      Rule 10 beats rule 30 by order. "non-pfi" and "non it" don't match the PFI and IT patterns.
+      A type matching nothing is unmapped, a blank type takes the seed's blank row, and the type is
+      normalised (case, spaces, a leading account code) before either. Only lines count.
+    given:
+      - input: ref('int_spend_line')
+        rows:
+          - {group_code: G1, expense_type: "  123456 - PFI  Rent", line_status: line}
+          - {group_code: G1, expense_type: pfi rent, line_status: line}
+          - {group_code: G1, expense_type: non-pfi rent, line_status: line}
+          - {group_code: G1, expense_type: non it rent, line_status: line}
+          - {group_code: G1, expense_type: IT, line_status: line}
+          - {group_code: G1, expense_type: xyz, line_status: line}
+          - {group_code: G1, expense_type: null, line_status: line}
+          - {group_code: G1, expense_type: abc, line_status: total row}
+          - {group_code: G2, expense_type: PFI rent, line_status: line}
+      - input: ref('map_expense_type')
+        rows:
+          - {group_code: G1, expense_type: pfi rent, category: Z}
+          - {group_code: G1, expense_type: null, category: other}
+      - input: ref('expense_category_rules')
+        rows:
+          - {rule_order: 10, category: A, pattern: "\\bpfi\\b"}
+          - {rule_order: 20, category: B, pattern: "\\bit\\b"}
+          - {rule_order: 30, category: C, pattern: rent}
+          - {rule_order: 40, category: D, pattern: "it|rent"}
+    expect:
+      rows:
+        - {group_code: G1, expense_type_norm: pfi rent, category: Z, category_source: reviewed}
+        - {group_code: G1, expense_type_norm: non-pfi rent, category: C, category_source: rule}
+        - {group_code: G1, expense_type_norm: non it rent, category: C, category_source: rule}
+        - {group_code: G1, expense_type_norm: it, category: B, category_source: rule}
+        - {group_code: G1, expense_type_norm: xyz, category: unmapped, category_source: unmapped}
+        - {group_code: G1, expense_type_norm: "", category: other, category_source: reviewed}
+        - {group_code: G2, expense_type_norm: pfi rent, category: A, category_source: rule}

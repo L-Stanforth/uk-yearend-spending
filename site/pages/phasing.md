@@ -133,7 +133,100 @@ The bars are the final return. The diamond is March as first reported (return R1
 
 ## Cash vs accruals
 
-> Not built yet. The cash side comes from the departments' £25k spend files, which arrive in stage 3. Until then there's no cash coverage (K28) to check, so this chart stays empty rather than showing accruals alone.
+```sql cash
+SELECT
+    fy,
+    right(fy, 5) AS fy_short,
+    coverage_status,
+    is_comparable,
+    is_covid_regime,
+    date_basis,
+    k28_coverage,
+    k07_cash_march_index,
+    k08_cash_april_index,
+    k30_accruals_march_index,
+    cash_march_m,
+    cash_run_rate_m,
+    cash_april_next_m
+FROM yearend.cash_comparison
+WHERE group_code = '${inputs.department.value}'
+ORDER BY fy
+```
+
+```sql cash_answer
+SELECT
+    CASE
+        WHEN is_comparable AND k07_cash_march_index IS NOT NULL THEN
+            'In ' || fy || ', cash paid in March was ' || format('{:.2f}', k07_cash_march_index) || '× the April–February average, against '
+            || coalesce(format('{:.2f}', k30_accruals_march_index) || '× in comparable accruals', 'n/a in accruals')
+            || '. April''s cash after the year end was '
+            || coalesce(format('{:.2f}', k08_cash_april_index) || '× the average.', 'n/a.')
+        WHEN is_comparable THEN 'In ' || fy || ', the cash and accruals compare (K28 ' || format('{:.0f}', 100 * k28_coverage) || '%), but the cash March index is n/a.'
+        ELSE 'In ' || fy || ', cash and accruals don''t compare: ' || coverage_status || '.'
+    END AS sentence
+FROM ${cash}
+WHERE fy = '${inputs.fy.value}'
+```
+
+<Value data={cash_answer} column=sentence emptySet=pass emptyMessage="This department has no matched £25k cash for this year." />
+
+```sql cash_march_points
+SELECT fy_short, 'Accruals (K30)' AS series, k30_accruals_march_index AS march_index
+FROM ${cash}
+WHERE k30_accruals_march_index IS NOT NULL
+UNION ALL
+SELECT fy_short, 'Cash (K07)' AS series, k07_cash_march_index AS march_index
+FROM ${cash}
+WHERE k07_cash_march_index IS NOT NULL
+ORDER BY fy_short, series
+```
+
+<ScatterPlot
+    data={cash_march_points}
+    x=fy_short
+    y=march_index
+    series=series
+    xType=category
+    sort=false
+    seriesColors={{"Accruals (K30)": "accruals", "Cash (K07)": "cash"}}
+    yFmt="0.00"
+    xAxisTitle="false"
+    yAxisTitle="March index"
+    pointSize=12
+    title="March index, comparable accruals vs cash"
+    subtitle="Index, 1.0 = April–February average · matched organisations, non-pay · source: OSCAR and £25k spend files"
+    emptySet=pass
+    emptyMessage="No year where this department's cash and accruals compare."
+>
+    <ReferenceLine y=1 label="1.0 = run rate" color=base-content-muted />
+</ScatterPlot>
+
+```sql cash_april_points
+SELECT fy_short, k08_cash_april_index
+FROM ${cash}
+WHERE k08_cash_april_index IS NOT NULL
+ORDER BY fy_short
+```
+
+<ScatterPlot
+    data={cash_april_points}
+    x=fy_short
+    y=k08_cash_april_index
+    xType=category
+    sort=false
+    yFmt="0.00"
+    xAxisTitle="false"
+    yAxisTitle="April index"
+    pointSize=12
+    title="Cash paid the April after the year end (K08)"
+    subtitle="Cash · index, next April over this year's April–February average · source: £25k spend files"
+    emptySet=pass
+    emptyMessage="No year with a comparable next April for this department."
+>
+    <ReferenceLine y=1 label="1.0 = run rate" color=base-content-muted />
+</ScatterPlot>
+
+Cash is what the department's own published £25k payments show; accruals are what OSCAR records for the same organisations, non-pay and cash-backed only. A March rush that's an accounting entry shows in accruals but not cash. One that's paid late shows in the next April's cash. The two are drawn only where the £25k payments come to between half and twice the comparable accruals over a full year (K28), so they cover the same spending (ADR 0030). The April chart needs only its own year to pass, because the next year supplies just one month. The years left out, and why, are in the table. April cash can't tell March's bills paid late from the new year's grants paid up front, so a high April index alone doesn't show a rush. Most departments don't say what date their files use; the table gives each one's basis.
 
 ## March index by department and year
 
@@ -287,9 +380,24 @@ GROUP BY fy
 ORDER BY fy
 ```
 
-K03 to K06 follow the budget filter. K31 to K33, the K06 pay and non-pay split and K37 are on the RDEL slice whatever the filter says. K37 is shown for OSCAR I years only (to 2021-22). K07, K08, K28 and K30 need the £25k files, so they arrive with the cash comparison in stage 3.
+```sql kpis_with_cash
+SELECT
+    kpis.*,
+    cash.k07_cash_march_index AS k07,
+    cash.k08_cash_april_index AS k08,
+    cash.k28_coverage AS k28,
+    cash.k30_accruals_march_index AS k30,
+    cash.coverage_status,
+    cash.date_basis
+FROM ${kpis} AS kpis
+LEFT JOIN ${cash} AS cash
+    ON kpis.fy = cash.fy
+ORDER BY kpis.fy
+```
 
-<DataTable data={kpis} rows=20 emptySet=pass emptyMessage="No KPIs for this department.">
+K03 to K06 follow the budget filter. K31 to K33, the K06 pay and non-pay split and K37 are on the RDEL slice whatever the filter says. K37 is shown for OSCAR I years only (to 2021-22). K07, K08, K28 and K30 are cash against comparable accruals, RDEL plus CDEL, whatever the budget filter says.
+
+<DataTable data={kpis_with_cash} rows=20 emptySet=pass emptyMessage="No KPIs for this department.">
     <Column id=fy title="FY" />
     <Column id=k03 title="K03 March index" fmt="0.00" />
     <Column id=k03b title="K03b first-reported" fmt="0.00" />
@@ -305,6 +413,12 @@ K03 to K06 follow the budget filter. K31 to K33, the K06 pay and non-pay split a
     <Column id=k06_pay title="K06 pay" fmt="0.0%" />
     <Column id=k06_non_pay title="K06 non-pay" fmt="0.0%" />
     <Column id=k37 title="K37 Period 0 share" fmt="0.0%" />
+    <Column id=k07 title="K07 cash March index" fmt="0.00" />
+    <Column id=k08 title="K08 cash April index" fmt="0.00" />
+    <Column id=k28 title="K28 cash coverage" fmt="0%" />
+    <Column id=k30 title="K30 accruals March index" fmt="0.00" />
+    <Column id=coverage_status title="Cash vs accruals" />
+    <Column id=date_basis title="£25k date basis" />
     <Column id=arrears title="In arrears" />
     <Column id=covid_regime title="COVID regime" />
     <Column id=notes title="Notes" wrap=true />

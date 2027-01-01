@@ -1,0 +1,799 @@
+group_code,expense_type,category,source
+CAB010,exp - purchase of goods/services - marketing & media - advertising,marketing and communications,rule
+CAB010,rent expenditure,property and leases,rule
+CAB010,ppe - auc additions,construction and capital works,rule
+CAB010,pfi service charge expenditure - client requested,PFI and service concessions,rule
+CAB010,exp - purchase of goods/services - personnel related - pensions payroll contractor (fixed fee),professional services,reviewed
+CAB010,capital expenditure,construction and capital works,rule
+CAB010,exp - purchase of goods/services - consultancy,professional services,rule
+CAB010,exp - purchase of goods/services - other ict costs - computer software,IT and digital,rule
+CAB010,exp - purchase of goods/services - other ict costs,IT and digital,rule
+CAB010,pfi variation charges,PFI and service concessions,rule
+CAB010,head lease rent,property and leases,rule
+CAB010,exp - purchase of goods/services - clinical & medical,health and care services,rule
+CAB010,exp - purchase of goods/services - other - service payments,other,reviewed
+CAB010,rent payable,property and leases,rule
+CAB010,transformational services expenditure,professional services,reviewed
+CAB010,transformational services expe,professional services,reviewed
+CAB010,utilities expenditure,utilities and energy,rule
+CAB010,facilities management,facilities and estates,rule
+CAB010,exp - purchase of goods/services - training & development,training and education,rule
+CAB010,exp - purchase of goods/services - telecoms - data communications,IT and digital,rule
+CAB010,exp - purchase of goods/services - other professional services,professional services,rule
+CAB010,exp - purchase of goods/services - telecoms - telecom rentals,IT and digital,rule
+CAB010,fixed fm expenditure - full building recharge,facilities and estates,rule
+CAB010,exp - purchase of goods/services - other facilities costs - meeting room hire,facilities and estates,rule
+CAB010,supplies and services,supplies and inventory,rule
+CAB010,ppe - poa & auc (owned) - cost - additions - plant & machinery,construction and capital works,rule
+CAB010,pfi service charge exp - fbr,PFI and service concessions,rule
+CAB010,exp - capital grants to central government,grants and subsidies,reviewed
+CAB010,exp - purchase of goods/services - travel booking,other,reviewed
+CAB010,workplace project delivery,construction and capital works,reviewed
+CAB010,finance costs,other,reviewed
+CAB010,exp - purchase of goods/services - office equipment,supplies and inventory,rule
+CAB010,pensions payroll contractor - fixed fee,professional services,reviewed
+CAB010,exp - purchase of goods/services - other - research and development,research and development,rule
+CAB010,exp - purchase of goods/services - shared services outsourcing,professional services,rule
+CAB010,ia - information technology - cost - additions - software additions,construction and capital works,rule
+CAB010,"property, plant and equipment",property and leases,rule
+CAB010,exp - short-term contract & agency staff - full cost,staffing and contractors,rule
+CAB010,is/it costs - non recoverable vat,IT and digital,rule
+CAB010,exp - purchase of goods/services - other travel,other,reviewed
+CAB010,ia - poa & auc - cost - additions,construction and capital works,rule
+CAB010,operational security expenditure - full building recharge,facilities and estates,rule
+CAB010,fixed fm expenditure,facilities and estates,rule
+CAB010,property plant & equipment - auc additions,construction and capital works,rule
+CAB010,it development costs,IT and digital,rule
+CAB010,ppe - information technology (owned) - cost - additions - it consultancy additions,construction and capital works,rule
+CAB010,interest - pfi,PFI and service concessions,rule
+CAB010,workplace projects expenditure l5,construction and capital works,reviewed
+CAB010,variable fm expenditure - full building recharge,facilities and estates,rule
+CAB010,property transactions,property and leases,rule
+CAB010,non onboarded workplace services expenditure,facilities and estates,reviewed
+CAB010,soft fm fixed,facilities and estates,rule
+CAB010,exp - purchase of goods/services - accommodation & bldng management,facilities and estates,rule
+CAB010,contractors & staff substitutions,staffing and contractors,rule
+CAB010,professional services expenditure,professional services,rule
+CAB010,property plant & equipment - freehold land additions,property and leases,rule
+CAB010,exp - purchase of goods/services - personnel related,other,reviewed
+CAB010,ppe - dwellings (leased non-pfi) - cost - additions - leasehold improvement additions cost,construction and capital works,rule
+CAB010,professional fees,professional services,rule
+CAB010,exp - purchase of goods/services - contractors,staffing and contractors,reviewed
+CAB010,exp - purchase of goods/services - marketing & media - monitoring services,marketing and communications,rule
+CAB010,dwellings (leased non-pfi) - cost - additions - leasehold improvement additions cost,construction and capital works,rule
+CAB010,exp - purchase of goods/services - geospatial data services - capital,IT and digital,rule
+CAB010,electricity,utilities and energy,rule
+CAB010,other is it costs vat recov,IT and digital,rule
+CAB010,head lease service charge expenditure,property and leases,rule
+CAB010,workplace projects,construction and capital works,reviewed
+CAB010,licence costs,IT and digital,rule
+CAB010,pensions administration - additional costs (mycsp),professional services,reviewed
+CAB010,professional services,professional services,rule
+CAB010,accommodation costs,property and leases,rule
+CAB010,fixed operational security,facilities and estates,rule
+CAB010,service charge on account,property and leases,reviewed
+CAB010,head lease service charge exp,property and leases,rule
+CAB010,operational security exp - fbr,facilities and estates,rule
+CAB010,variable fm exp- fbr,facilities and estates,rule
+CAB010,exp - purchase of goods/services - consultancy - it,IT and digital,rule
+CAB010,poa & auc (leased non-pfi) - cost - additions - buildings,construction and capital works,rule
+CAB010,ppe - information technology (owned) - cost - additions - it hardware additions,construction and capital works,rule
+CAB010,pfi - variable service charge,PFI and service concessions,rule
+CAB010,resource grants private sector,grants and subsidies,reviewed
+CAB010,total facilities management,facilities and estates,rule
+CAB010,estates costs - moto charges,facilities and estates,rule
+CAB010,voids,property and leases,reviewed
+CAB010,covid 19 purchase requests,supplies and inventory,reviewed
+CAB010,purchase of goods/services - personnel related - pensions payroll contractor (fixed fee),professional services,reviewed
+CAB010,professional services-general,professional services,rule
+CAB010,pfi - fixed service charges,PFI and service concessions,rule
+CAB010,consultancy fees (advice & guidance),professional services,rule
+CAB010,surge outsourcing,professional services,rule
+CAB010,exp - purchase of goods/services - other - pensions administration (additional costs [mycsp]),professional services,reviewed
+CAB010,hard fm fixed,facilities and estates,rule
+CAB010,ppe - poa & auc (owned) - cost - additions - buildings,construction and capital works,rule
+CAB010,exp - purchase of goods/services - marketing & media,marketing and communications,rule
+CAB010,service delivery partners,other,reviewed
+CAB010,workplace services,facilities and estates,reviewed
+CAB010,pfi lifecycle costs,PFI and service concessions,rule
+CAB010,accomodation and utilities,utilities and energy,rule
+CAB010,service fee,other,reviewed
+CAB010,variable fm expenditure - client requested,facilities and estates,rule
+CAB010,exp - purchase of goods/services - personnel related - recruitment advertising,staffing and contractors,rule
+CAB010,fm contract fixed costs,facilities and estates,rule
+CAB010,hard fm variable,facilities and estates,rule
+CAB010,exp - purchase of goods/services - other,other,reviewed
+CAB010,exp - purchase of goods/services - end user software and hardware,IT and digital,rule
+CAB010,exp - purchase of goods/services -other professional services - legal,professional services,rule
+CAB010,intangible assets - auc additions,construction and capital works,rule
+CAB010,exp - purchase of goods/services - research & development - other outsourced,research and development,rule
+CAB010,ict expenditure,IT and digital,rule
+CAB010,digital and technology services expenditure - cr,IT and digital,rule
+CAB010,pfi variation charge expenditure,PFI and service concessions,rule
+CAB010,land - additions,construction and capital works,reviewed
+CAB010,property partner core services,property and leases,rule
+CAB010,exp - purchase of goods/services - consultancy - technical,professional services,rule
+CAB010,ppe - plant & machinery (owned) - cost - additions,construction and capital works,rule
+CAB010,information technology (owned) - cost - additions,construction and capital works,rule
+CAB010,exp - purchase of goods/services - accommodation & bldng management - fm contract variable,facilities and estates,rule
+CAB010,consultants vat recoverable,professional services,rule
+CAB010,variable fm management fees,facilities and estates,rule
+CAB010,it - salesforce licences,IT and digital,rule
+CAB010,non onboarded fm expenditure,facilities and estates,rule
+CAB010,rentals under non-pfi operating leases - other rentals - rent,property and leases,rule
+CAB010,information technology,IT and digital,rule
+CAB010,exp - purchase of goods/services - other ict costs - computer hardware,IT and digital,rule
+CAB010,rent incentive,property and leases,rule
+CAB010,exp - purchase of goods/services - accommodation & bldng management - fm contract fixed costs,facilities and estates,rule
+CAB010,purchase of goods/services - accommodation & bldng management - fm contract variable,facilities and estates,rule
+CAB010,purchase of goods/services - consultancy,professional services,rule
+CAB010,consultancy fees,professional services,rule
+CAB010,it,IT and digital,rule
+CAB010,gpa services,other,reviewed
+CAB010,digital & tech services client,IT and digital,rule
+CAB010,exp - current grants to local government,grants and subsidies,rule
+CAB010,exp - purchase of goods/services - accommodation & bldng management - building service charges,property and leases,rule
+CAB010,pfi lifecycle charge expenditure,PFI and service concessions,rule
+CAB010,pfi lifecycle charges,PFI and service concessions,rule
+CAB010,dilapidations settlements,property and leases,reviewed
+CAB010,exp - purchase of goods/services - org & change man consultancy,professional services,rule
+CAB010,head lease service charge balancing,property and leases,rule
+CAB010,software lease/license,IT and digital,rule
+CAB010,purchase of goods/services - it management and change,IT and digital,rule
+CAB010,exp - purchase of goods/services - office related - printing,marketing and communications,rule
+DFE022,grants expenditure,grants and subsidies,rule
+DFE022,grants,grants and subsidies,rule
+DFE022,other goods & services,other,reviewed
+DFE022,grant-in-aid,grants and subsidies,rule
+DFE022,other goods and services,other,reviewed
+DFE022,other costs,other,reviewed
+DFE022,training,training and education,reviewed
+DFE022,is/it,IT and digital,rule
+DFE022,ict,IT and digital,rule
+DFE022,professional services other,professional services,rule
+DFT004,auc - phase 1,construction and capital works,rule
+DFT004,basic franchise pay,transport services,rule
+DFT004,ta cost auc - programme,construction and capital works,rule
+DFT004,tocopcosts(pub),transport services,rule
+DFT004,pfi service payments,PFI and service concessions,rule
+DFT004,ta renewal of roads - capital,construction and capital works,rule
+DFT004,auc,construction and capital works,rule
+DFT004,cap grt pri sec-cos.,grants and subsidies,rule
+DFT004,subsidies private se,grants and subsidies,rule
+DFT004,auc / phase 1,construction and capital works,rule
+DFT004,ta renewal of structures - capital,construction and capital works,rule
+DFT004,aviation standing charge,transport services,rule
+DFT004,contractor costs,construction and capital works,reviewed
+DFT004,eurocontrol contr,transport services,rule
+DFT004,eurotunnel admin pay,transport services,rule
+DFT004,basic franchise rec,transport services,rule
+DFT004,phase 1,construction and capital works,rule
+DFT004,currgrtoth to ndpbs,grants and subsidies,rule
+DFT004,rbsgen fund auto out,other,reviewed
+DFT004,cm - lump sum fees,construction and capital works,reviewed
+DFT004,capital subs to tocs,transport services,rule
+DFT004,tocworkngcapitl(pub),transport services,rule
+DFT004,deed of amendment -,transport services,reviewed
+DFT004,ta cost auc – non srn,construction and capital works,rule
+DFT004,ta cost auc / programme,construction and capital works,rule
+DFT004,engineering services - civil,construction and capital works,rule
+DFT004,professional services,professional services,rule
+DFT004,support services,professional services,reviewed
+DFT004,ta cost auc - ict (a),construction and capital works,rule
+DFT004,rm cost reimbursable,construction and capital works,reviewed
+DFT004,tocperfmgmtfee(pub),transport services,rule
+DFT004,business services,professional services,reviewed
+DFT004,auc - phase 2a,construction and capital works,rule
+DFT004,civil contract,construction and capital works,rule
+DFT004,aviation flying charge,transport services,rule
+DFT004,it ser running costs,IT and digital,rule
+DFT004,btpfsf 2007 (new) er,other,reviewed
+DFT004,transport consult,professional services,rule
+DFT004,agents fees,professional services,rule
+DFT004,consultants costs,professional services,rule
+DFT004,tocrevenue(pub),transport services,rule
+DFT004,mail collection/delivery costs,other,reviewed
+DFT004,ict software purchase,IT and digital,rule
+DFT004,currgrtprisec-p&npis,grants and subsidies,rule
+DFT004,software licence expense,IT and digital,rule
+DFT004,estates pfi unitary service charge,PFI and service concessions,rule
+DFT004,project management,professional services,rule
+DFT004,cap grt pri sec-cos/,grants and subsidies,rule
+DFT004,p20070 - phase 2,construction and capital works,rule
+DFT004,other professional fees,professional services,rule
+DFT004,it service running costs,IT and digital,rule
+DFT004,input vat,other,reviewed
+DFT004,estate management,facilities and estates,rule
+DFT004,auc phase 1,construction and capital works,rule
+DFT004,sr13 smart motorway scheme,construction and capital works,rule
+DFT004,p10060 - phase 1,construction and capital works,rule
+DFT004,rent,property and leases,rule
+DFT004,smart funding - mca,grants and subsidies,rule
+DFT004,cm - third party damage,construction and capital works,reviewed
+DFT004,mail collection/deli,other,reviewed
+DFT004,ta renewal of roads / capital,construction and capital works,rule
+DFT004,operations directorate,other,reviewed
+DFT004,ict software maintenance,IT and digital,rule
+DFT004,recruitment fees,staffing and contractors,rule
+DFT004,complex schemes,construction and capital works,rule
+DFT004,not assigned,other,reviewed
+DFT004,cm - compensation / variation costs,construction and capital works,reviewed
+DFT004,other professional f,professional services,rule
+DFT004,pensions contribution,other,reviewed
+DFT004,ict hardware maintenance,IT and digital,rule
+DFT004,cap grt pri sec/cos.,grants and subsidies,rule
+DFT004,research,research and development,rule
+DFT004,info broker costs,IT and digital,reviewed
+DFT004,prepaid expenses - admin,other,reviewed
+DFT004,phase one south directorate,construction and capital works,rule
+DFT004,tocsetmnt&legcy(pub),transport services,rule
+DFT004,it consultancy,IT and digital,rule
+DFT004,phase one,construction and capital works,rule
+DFT004,cp - surveillance,facilities and estates,reviewed
+DFT004,ta cost auc - pavements flexible,construction and capital works,rule
+DFT004,legal consultancy,professional services,rule
+DFT004,property maintenance,facilities and estates,rule
+DFT004,rent - l&b (non-pfi),property and leases,rule
+DFT004,saas,IT and digital,rule
+DFT004,ict consultancy costs,IT and digital,rule
+DFT004,p30060 - infrastructure,construction and capital works,reviewed
+DFT004,publicity,marketing and communications,rule
+DFT004,operate roads pfi service payments,PFI and service concessions,rule
+DFT004,agency staff costs,staffing and contractors,rule
+DFT004,software lic cap,IT and digital,rule
+DFT004,theory test variable charges,professional services,reviewed
+DFT004,building rental,property and leases,rule
+DFT004,information technology (owned) - cost - additions,construction and capital works,rule
+DFT004,software maintenance,IT and digital,rule
+DFT004,sprs indexation pay-,transport services,reviewed
+DFT004,facilities management charges,facilities and estates,rule
+DFT004,software licence capital,IT and digital,rule
+DFT004,computer costs,IT and digital,rule
+DFT004,tocseasntickts(pub),transport services,rule
+DFT004,software licences capital cost (intangible),IT and digital,rule
+DFT004,capgrtprisec-p&npish,grants and subsidies,rule
+DOH033,delivery of nhs transaction related operational efficiency,other,reviewed
+DOH033,other programme expenditure,other,reviewed
+DOH033,outsourcing contract,professional services,reviewed
+DOH033,additions purchased - finished goods & consumables,supplies and inventory,rule
+DOH033,additional support for delivery of healthcare services,health and care services,rule
+DOH033,facilities management: contract,facilities and estates,rule
+DOH033,storage costs,supplies and inventory,reviewed
+DOH033,research & development,research and development,rule
+DOH033,hgc main account 10003053,other,reviewed
+DOH033,service charge - ict,IT and digital,rule
+DOH033,consultancy/professional advice,professional services,rule
+DOH033,revenue grants to non-profit institutions,grants and subsidies,rule
+DOH033,contractor/ staff substitution,staffing and contractors,reviewed
+DOH033,addition clearing - sw lic,IT and digital,rule
+DOH033,distribution services,supplies and inventory,reviewed
+DOH033,service charge,property and leases,reviewed
+DOH033,telephone costs,IT and digital,rule
+DOH033,revenue policy payments,other,reviewed
+DOH033,essential meds spg - additions,health and care services,rule
+DOH033,publicity & advertising,marketing and communications,rule
+DOH033,additions-sw lic,IT and digital,rule
+DOH033,security: contract,facilities and estates,rule
+DOH033,radio communications,IT and digital,reviewed
+DOH033,capital grants to non-profit institutions,grants and subsidies,rule
+DWP032,exp - purchase of goods/services - social care,health and care services,rule
+DWP032,exp - purchase of goods/services - medical - pip f2f assessments,health and care services,rule
+DWP032,exp - purchase of goods/services - hosting,IT and digital,rule
+DWP032,exp - short-term contract & agency staff - full cost,staffing and contractors,rule
+DWP032,exp - purchase of goods/services - medical - fixed costs,health and care services,rule
+DWP032,exp - purchase of goods/services - bldng management - security,facilities and estates,rule
+DWP032,exp - purchase of goods/services - accommodation & bldng management - building service charges,property and leases,rule
+DWP032,exp - purchase of goods/services - other facilities - contact centres,facilities and estates,rule
+DWP032,exp - purchase of goods/services - medical - delivery partner,health and care services,rule
+DWP032,exp - purchase of goods/services - support - ict outsourcing software licences,IT and digital,rule
+DWP032,prime facility price,PFI and service concessions,rule
+DWP032,exp - purchase of goods/services - other ict costs,IT and digital,rule
+DWP032,exp - purchase of goods/services - support - ict outsourcing software main & sup,IT and digital,rule
+DWP032,exp - purchase of goods/services -accomm & bldng mgmt - maintenance & repairs,facilities and estates,rule
+DWP032,exp - purchase of goods/services - office related - postage,other,reviewed
+DWP032,ppe - poa & auc (owned) - cost - additions - other,construction and capital works,rule
+DWP032,exp - purchase of goods/services - bldng management - main contractor,facilities and estates,rule
+DWP032,exp - purchase of goods/services - support - ict outsourcing contact centres,IT and digital,rule
+DWP032,ai - pfi - rentals under pfi operating leases - buildings - prime fixed charge,PFI and service concessions,rule
+DWP032,exp - purchase of goods/services - office related - equipment,supplies and inventory,rule
+DWP032,exp - purchase of goods/services - other prof services - non-advisory,professional services,rule
+DWP032,ppe - information technology (owned) - cost - additions,construction and capital works,rule
+DWP032,exp - service element of non-pfi fin leases - hosting,IT and digital,reviewed
+DWP032,pip face to face assessments,health and care services,rule
+DWP032,ca - prepayments (non-pfi) - accommodation,property and leases,reviewed
+DWP032,exp - purchase of goods/services - other prof services - hr,professional services,reviewed
+DWP032,exp - purchase of goods/services - medical - pip paper assessmts,health and care services,rule
+DWP032,exp - purchase of goods/services - accomm &bldng mngmt - fm projects non capital,facilities and estates,rule
+DWP032,medical services fixed costs,health and care services,rule
+DWP032,exp - social assistance benefits - 2014 diffuse mesothelioma scheme,grants and subsidies,reviewed
+DWP032,exp - purchase of goods/services - electricity,utilities and energy,rule
+DWP032,exp - purchase of goods/services - support - ict outsourcing apps dev,IT and digital,rule
+DWP032,hosting services,IT and digital,rule
+DWP032,exp - pension costs - past service costs - dpec,other,reviewed
+DWP032,exp - purchase of goods/services - end user software and hardware,IT and digital,rule
+DWP032,exp - purchase of goods/services - other prof services - accounting,professional services,reviewed
+DWP032,exp - purchase of goods/services - office related,other,reviewed
+DWP032,exp - purchase of goods/services - accomm & bldng mgmt - furniture & fittings,facilities and estates,rule
+DWP032,contracted out office services,professional services,reviewed
+DWP032,exp - purchase of goods/services - bldng management - integrator,facilities and estates,rule
+DWP032,renewals of software support and maintenance,IT and digital,rule
+DWP032,contractors & staff substitutions,staffing and contractors,rule
+DWP032,ams services,IT and digital,reviewed
+DWP032,desktop services,IT and digital,rule
+DWP032,network services,IT and digital,rule
+DWP032,wp jsa 25+ sustainment outcome payment,professional services,reviewed
+DWP032,ai - pfi - rentals under non-pfi operating leases - p&m - connectivity,IT and digital,reviewed
+DWP032,exp - purchase of goods/services - office related - contracted out office,professional services,reviewed
+DWP032,service fee,other,reviewed
+DWP032,prime business rates,PFI and service concessions,rule
+DWP032,ppe - poa & auc (owned) - cost - additions - plant & machinery,construction and capital works,rule
+DWP032,exp - purchase of goods/services - accommodation & bldng management - office cleaning,facilities and estates,rule
+DWP032,exp - service element of non-pfi fin leases - desktops,IT and digital,reviewed
+DWP032,adep am services - vat non-recoverable,IT and digital,reviewed
+DWP032,exp - purchase of goods/services - office related - contracted out scanning,professional services,reviewed
+DWP032,it owned additions cost,IT and digital,rule
+DWP032,exp - purchase of goods/services - support - ict outsourcing telephony,IT and digital,rule
+DWP032,prime variable charge,PFI and service concessions,rule
+DWP032,exp - purchase of goods/services - gas,utilities and energy,rule
+DWP032,exp - purchase of goods/services - support - ict outsourcing ams,IT and digital,rule
+DWP032,exp - purchase of goods/services - marketing & media,marketing and communications,rule
+DWP032,postage,other,reviewed
+DWP032,ppe - plant & machinery (owned) - cost - additions,construction and capital works,rule
+DWP032,exp - current grants to local government,grants and subsidies,reviewed
+DWP032,apps dev goods and services - non-vat recoverable,IT and digital,rule
+DWP032,exp - purchase of goods/services - office related - courier costs,other,reviewed
+DWP032,ar prime recoveries,PFI and service concessions,rule
+DWP032,exp - business rates - prime,PFI and service concessions,rule
+DWP032,connectivity,IT and digital,rule
+DWP032,exp - purchase of goods/services - ict outsourcing - software main & sup,IT and digital,rule
+DWP032,exp - purchase of goods/services - ict outsourcing - apps dev,IT and digital,rule
+DWP032,exp - purchase of goods/services - training & development,training and education,rule
+DWP032,pip paper based assessments,health and care services,rule
+DWP032,exp - purchase of goods/services - social care - claimant equip for work & sector based work academy/work trial /work experience,health and care services,rule
+DWP032,exp - purchase of goods/services - accommodation & bldng management,facilities and estates,rule
+DWP032,exp - purchase of goods/services - office related - remote storage,supplies and inventory,rule
+DWP032,non-tredds is it apps dev manday,IT and digital,rule
+DWP032,exp - purchase of goods/services - consultancy,professional services,rule
+DWP032,ca - other receivables - cru payments recoveries,other,reviewed
+DWP032,non prime utilities,utilities and energy,reviewed
+DWP032,exp - purchase of goods/services - other prof services - interpretation,professional services,reviewed
+DWP032,exp - purchase of goods/services - other professional services,professional services,rule
+DWP032,tredds apps dev mandays,IT and digital,rule
+DWP032,staff travel,other,reviewed
+DWP032,exp - purchase of goods/services - other - simple payment service,other,reviewed
+DWP032,non-tredds is it services (hosting),IT and digital,rule
+DWP032,software licences greater than one year term,IT and digital,rule
+HMR041,project mandays supp,IT and digital,reviewed
+HMR041,data output prod,IT and digital,rule
+HMR041,project development,IT and digital,reviewed
+HMR041,contin labor build,staffing and contractors,rule
+HMR041,steps fup,property and leases,reviewed
+HMR041,rent (irrec vat),property and leases,rule
+HMR041,virtual hosting and infrastructure,IT and digital,rule
+HMR041,rcdts (rec vat),other,reviewed
+HMR041,projects vat irrec,IT and digital,reviewed
+HMR041,physical hosting and infrastructure,IT and digital,rule
+HMR041,oth pfi unitary chrg,PFI and service concessions,rule
+HMR041,system maintenance,IT and digital,reviewed
+HMR041,data storage service,IT and digital,rule
+HMR041,maintenance fees,facilities and estates,rule
+HMR041,soft licen off shelf,IT and digital,rule
+HMR041,debt coll serv (del),professional services,reviewed
+HMR041,project mandays hmrc,IT and digital,reviewed
+HMR041,national postal evat,other,reviewed
+HMR041,soft licen integral,IT and digital,rule
+HMR041,sw lic sup mngd serv,IT and digital,rule
+HMR041,it software licenses and support,IT and digital,rule
+HMR041,virtual hosting,IT and digital,rule
+HMR041,nat pst del ser(vat),other,reviewed
+HMR041,desktop managed serv,IT and digital,rule
+HMR041,sw lic sup off shlf,IT and digital,rule
+HMR041,sys software maint,IT and digital,rule
+HMR041,computer equipment a,IT and digital,rule
+HMR041,accom rent,property and leases,rule
+HMR041,soft fm services,facilities and estates,rule
+HMR041,accommodation security services,facilities and estates,reviewed
+HMR041,utility payments - electricity,utilities and energy,rule
+HMR041,non-it contingent labour,staffing and contractors,reviewed
+HMR041,consultancy – it,IT and digital,rule
+HMR041,ps service charg,property and leases,reviewed
+HMR041,contingnt labr it,staffing and contractors,rule
+HMR041,management agreement,facilities and estates,reviewed
+HMR041,office fit irrec vat,construction and capital works,rule
+HMR041,projects,IT and digital,reviewed
+HMR041,physical hosting,IT and digital,rule
+HMR041,tablet computers,IT and digital,rule
+HMR041,telephone support,IT and digital,rule
+HMR041,contracted services,professional services,reviewed
+HMR041,rent,property and leases,rule
+HMR041,wan maint or supp,IT and digital,rule
+HMR041,desktop services,IT and digital,rule
+HMR041,electricity,utilities and energy,rule
+HMR041,construction fit out,construction and capital works,rule
+HMR041,software licences,IT and digital,rule
+HMR041,project support,IT and digital,reviewed
+HMR041,maj aw struc non-vat,construction and capital works,rule
+HMR041,computer accessories,IT and digital,rule
+HMR041,management of agreement & admin costs,facilities and estates,reviewed
+HMR041,facilities mngmnt,facilities and estates,rule
+HMR041,gbs operational bank,other,reviewed
+HMR041,contact platform ser,IT and digital,reviewed
+HMR041,software coding,IT and digital,rule
+HMR041,office fit rec vat,construction and capital works,rule
+HMR041,mail and fulfilment,other,reviewed
+HMR041,sw lic sup bespkd,IT and digital,rule
+HMR041,bus. form printing,marketing and communications,rule
+HMR041,tribunal appellant costs,legal aid,reviewed
+HMR041,hardware maintenance,IT and digital,rule
+HMR041,telephony services,IT and digital,rule
+HMR041,soft licence off shelf,IT and digital,rule
+HMR041,i.t.-hardware maintenance,IT and digital,rule
+HMR041,gov bank serv charge,other,reviewed
+HMR041,cons cos 52 (ir vat),professional services,reviewed
+HMR041,contract besp sw dev,IT and digital,reviewed
+HMR041,steps vat indemnity,property and leases,reviewed
+HMR041,employee education,training and education,rule
+HMR041,cons ad imp (ir vat),professional services,reviewed
+HMR041,contingnt labr-other,staffing and contractors,rule
+HMR041,contractor serv rn,staffing and contractors,rule
+HMR041,construction & office fit out,construction and capital works,rule
+HMR041,network voice serv,IT and digital,rule
+HMR041,pfi unitary charge,PFI and service concessions,rule
+HMR041,mobile phones,IT and digital,rule
+HMR041,soft licen off bespo,IT and digital,rule
+HMR041,software maintenance,IT and digital,rule
+HMR041,minor wrks rec vat,construction and capital works,rule
+HMR041,outhousing seized goods,supplies and inventory,reviewed
+HMR041,it consultancy,IT and digital,rule
+HMR041,contin labor run,staffing and contractors,rule
+HMR041,consultancy – ppm,professional services,rule
+HMR041,proprietry sys maint,IT and digital,reviewed
+HMR041,business consultancy,professional services,rule
+HMR041,ohs,other,reviewed
+HMR041,property management,property and leases,rule
+HMR041,haulage seized goods,transport services,rule
+HMR041,consultancy non it,professional services,reviewed
+HMR041,chairs,supplies and inventory,reviewed
+HMR041,min aw non-struc vat,construction and capital works,rule
+HMR041,data input or prep,IT and digital,rule
+HMR041,scanning services,professional services,reviewed
+HMR041,computer servers,IT and digital,rule
+HMR041,desks,supplies and inventory,reviewed
+HMR041,disposal seized gds,supplies and inventory,reviewed
+HMR041,research (vat rec),research and development,rule
+HMR041,govt dept services,other,reviewed
+HMR041,utility payments - gas,utilities and energy,rule
+HMR041,prop. man. (ir vat),property and leases,reviewed
+HMR041,sw licence sup managed serv,IT and digital,rule
+HMR041,other it hardware,IT and digital,rule
+HMR041,network ser. equip.,IT and digital,rule
+HMR041,reproc.trans rec vat,other,reviewed
+HMT087,oil & gas decommissioning provision utilisation,other,reviewed
+HMT087,interest payable - on bal.sheet pfi contracts,PFI and service concessions,rule
+HMT087,it software services & maintenance non vat recoverable,IT and digital,rule
+HMT087,it software services and maintenance  rec,IT and digital,rule
+HMT087,consultancy,professional services,rule
+HMT087,professional services,professional services,rule
+HMT087,contracted audit staff for operations (rec),professional services,rule
+HMT087,service element of unitary payment,PFI and service concessions,reviewed
+HMT087,legal services,professional services,rule
+HMT087,contingent rent on horseguards pfi,PFI and service concessions,rule
+HMT087,it hardware services & maintenance vat recoverable,IT and digital,rule
+HMT087,pfi long term creditors,PFI and service concessions,rule
+HMT087,internal training,training and education,reviewed
+HMT087,it software services and maintenance rec,IT and digital,rule
+HMT087,grants to private sector – non profit inst.,grants and subsidies,rule
+HMT087,procurement card suspense,supplies and inventory,rule
+HMT087,it hardware services & maintenance non vat recoverable,IT and digital,rule
+HMT087,operating leases (rent),property and leases,rule
+HMT087,rent,property and leases,rule
+HMT087,corp. subscriptions  and other information services,other,reviewed
+HMT087,dmo market data services - 587067,IT and digital,rule
+HMT087,software licences - over £5k,IT and digital,rule
+HMT087,,other,reviewed
+HMT087,recruitment expenses,staffing and contractors,reviewed
+HMT087,it/office equipment hire and purchase,IT and digital,rule
+HMT087,it/office equipment purchase - over £5k,IT and digital,rule
+HMT087,electricity,utilities and energy,rule
+HMT087,facilities service charges non-recoverable,facilities and estates,rule
+HMT087,stock exchange listing,other,reviewed
+HMT087,software hire and purchase under £5k,IT and digital,rule
+HMT087,consultancy - management consultancy,professional services,rule
+HMT087,printing & binding (admin),marketing and communications,rule
+HMT087,input vat - std rate recoverable,other,reviewed
+HMT087,leasehold improvements - over £5k,property and leases,rule
+HMT087,professional services - financial,professional services,rule
+HMT087,research costs and surveys less than £5k,research and development,rule
+HMT087,other operating expenditure (misc),other,reviewed
+HMT087,consultancy services,professional services,rule
+HMT087,stock exchange listing - ame,other,reviewed
+HMT087,it/office equipment hire and purchase under £5k,IT and digital,rule
+HOF034,it run cost,IT and digital,rule
+HOF034,system clearing,IT and digital,rule
+HOF034,other ict costs,IT and digital,rule
+HOF034,initial accommodation,"custody, probation and asylum services",rule
+HOF034,cont out serv other,professional services,reviewed
+HOF034,fm allocation control,facilities and estates,rule
+HOF034,contingent labour other,staffing and contractors,rule
+HOF034,cash support,"custody, probation and asylum services",reviewed
+HOF034,contracts,other,reviewed
+HOF034,"it, telecomms - run costs",IT and digital,rule
+HOF034,in country escort,"custody, probation and asylum services",rule
+HOF034,rail fares,other,reviewed
+HOF034,end user computer software,IT and digital,rule
+HOF034,professional & admin services,professional services,rule
+HOF034,advice,professional services,reviewed
+HOF034,hosting,IT and digital,rule
+HOF034,"it, telecoms - it run costs",IT and digital,rule
+HOF034,business process outsourcing,professional services,rule
+HOF034,security guards,facilities and estates,rule
+HOF034,passport production,professional services,reviewed
+HOF034,overseas escorts,"custody, probation and asylum services",rule
+HOF034,print,marketing and communications,reviewed
+HOF034,research and development,research and development,rule
+HOF034,ar refunds ctrl,other,reviewed
+HOF034,other,other,reviewed
+HOF034,it & telecomms - run costs,IT and digital,rule
+HOF034,passport secure delivery,professional services,reviewed
+HOF034,asylum cases,"custody, probation and asylum services",rule
+HOF034,public administration services,professional services,reviewed
+HOF034,fm services,facilities and estates,rule
+HOF034,contract out service,professional services,reviewed
+HOF034,service element of pfi finance leases,PFI and service concessions,rule
+HOF034,asylum services & provision,"custody, probation and asylum services",rule
+HOF034,bpo volumetric charges,professional services,reviewed
+HOF034,other facilities costs,facilities and estates,rule
+HOF034,grant,grants and subsidies,rule
+HOF034,call centre pdp run costs,professional services,reviewed
+HOF034,it,IT and digital,rule
+HOF034,full cost,other,reviewed
+HOF034,"it, broadcasting & telecomms",IT and digital,reviewed
+HOF034,detention centres,"custody, probation and asylum services",rule
+HOF034,ad production,marketing and communications,reviewed
+HOF034,end user computer hardware,IT and digital,rule
+HOF034,specialist user software & hardware,IT and digital,rule
+HOF034,voluntary assisted returns,"custody, probation and asylum services",rule
+HOF034,public order & security services,facilities and estates,rule
+HOF034,"it, telecoms - components",IT and digital,rule
+HOF034,it & telecomms - components,IT and digital,rule
+HOF034,telephone,IT and digital,rule
+HOF034,ict services,IT and digital,rule
+HOF034,facilities management services,facilities and estates,rule
+HOF034,dispersed accommodation,"custody, probation and asylum services",rule
+HOF034,arval fuel,transport services,reviewed
+HOF034,asylum services,"custody, probation and asylum services",rule
+HOF034,asylum provision & services,"custody, probation and asylum services",rule
+HOF034,overseas passport direct cost,professional services,reviewed
+HOF034,direct costs postage,other,reviewed
+HOF034,"it, telecomms",IT and digital,rule
+HOF034,"passport application, production & delivery",professional services,reviewed
+HOF034,outcome based,"custody, probation and asylum services",reviewed
+HOF034,ariel surveillance,facilities and estates,reviewed
+HOF034,passport bpo,professional services,reviewed
+HOF034,section 4 vouchers,"custody, probation and asylum services",rule
+HOF034,facilities management,facilities and estates,rule
+HOF034,secure delivery costs,professional services,reviewed
+HOF034,"it, telecoms - application consultancy & development",IT and digital,rule
+HOF034,legal advice,professional services,rule
+HOF034,"it, telecoms & broadcasting",IT and digital,reviewed
+HOF034,maintenance and support - it run cost,IT and digital,rule
+HOF034,it & telecomms - managed service,IT and digital,rule
+HOF034,minor work,construction and capital works,reviewed
+HOF034,printing,marketing and communications,rule
+HOF034,"it, telecomms - other",IT and digital,rule
+HOF034,maintenance reactive,facilities and estates,rule
+HOF034,"it, telecoms - managed service",IT and digital,rule
+HOF034,pcd national applications ict,IT and digital,rule
+HOF034,professional & administration services,professional services,rule
+HOF034,"it, broadcasting & telecoms",IT and digital,reviewed
+HOF034,"public order, security & safety services",facilities and estates,rule
+HOF034,hmpo - hm passport office,professional services,reviewed
+HOF034,ict outsource & maintenance-support,IT and digital,rule
+HOF034,grants,grants and subsidies,rule
+HOF034,run costs,other,reviewed
+HOF034,maintenance and support - service other,facilities and estates,rule
+HOF034,"public order, security and safety services",facilities and estates,rule
+HOF034,office related,other,reviewed
+HOF034,ukvi - uk visa & immigration,professional services,reviewed
+HOF034,"it, telecoms - infrastructure",IT and digital,rule
+HOF034,maintenance planned,facilities and estates,rule
+HOF034,asset clearing,other,reviewed
+HOF034,fixed capacity,other,reviewed
+HOF034,"public order, security & safety",facilities and estates,rule
+HOF034,marketing & media,marketing and communications,rule
+HOF034,ict maintenance and support,IT and digital,rule
+HOF034,"public order, security, safety",facilities and estates,rule
+HOF034,"it, broadcasting & telecomms- licenses & run costs",IT and digital,reviewed
+HOF034,miscellaneous expenditure,other,reviewed
+HOF034,pcd nat applications ict,IT and digital,rule
+HOF034,"it, broadcasting & telecomms components",IT and digital,reviewed
+HOF034,rent to landlords,property and leases,rule
+HOF034,it & telecomms - application consultancy and development,IT and digital,rule
+HOF034,courier costs,other,reviewed
+HOF034,personnel related,other,reviewed
+HOF034,fleet management,transport services,reviewed
+HOF034,visa commercial partners,professional services,reviewed
+HOF034,"transport, storage & mail services",supplies and inventory,rule
+HOF034,external,other,reviewed
+HOF034,building construction & maintenance,construction and capital works,rule
+HOF034,project,other,reviewed
+HOF034,asylum provision & asylum services,"custody, probation and asylum services",rule
+HOF034,it & telecoms - components,IT and digital,rule
+HOF034,enterprise,other,reviewed
+HOF034,travel - rail,other,reviewed
+HOF034,"it, broadcasting & telecomms.run costs",IT and digital,reviewed
+HOF034,"it, infrastructure & support",IT and digital,rule
+HOF034,resource grants,grants and subsidies,reviewed
+HOF034,protective clothing,supplies and inventory,rule
+MOD017,assets under construction,construction and capital works,rule
+MOD017,purchase of buildings and military equipment,defence equipment,rule
+MOD017,design services and minor equipment purchases,defence equipment,reviewed
+MOD017,p+m general services,defence equipment,reviewed
+MOD017,estate management,facilities and estates,rule
+MOD017,property leases,property and leases,rule
+MOD017,estate+facilities mgmnt servs,facilities and estates,rule
+MOD017,rental payments - buildings,property and leases,rule
+MOD017,telecomms + it non capital,IT and digital,rule
+MOD017,spend on inventory - general,supplies and inventory,rule
+MOD017,government procurement card,supplies and inventory,rule
+MOD017,fees for professional services,professional services,rule
+MOD017,cl monthend accruals balance,other,reviewed
+MOD017,it and communication services,IT and digital,rule
+MOD017,heating oil+utilities consumed,utilities and energy,rule
+MOD017,development costs for military equipment,defence equipment,rule
+MOD017,general services and support,other,reviewed
+MOD017,research+development expend,research and development,reviewed
+MOD017,fees for prof services,professional services,rule
+MOD017,raw materials + consumables,supplies and inventory,rule
+MOD017,payment of utilities,utilities and energy,rule
+MOD017,defence equip general services,defence equipment,reviewed
+MOD017,rental payments - transport,transport services,reviewed
+MOD017,inventory accruals,supplies and inventory,rule
+MOD017,transport hire charges,transport services,reviewed
+MOD017,intangibles sume,defence equipment,reviewed
+MOD017,sub contracted work,other,reviewed
+MOD017,externally delivered education and training,training and education,reviewed
+MOD017,external education + training,training and education,reviewed
+MOD017,"purchase of munitions, other inventory or fuel",defence equipment,rule
+MOD017,food and clothing,supplies and inventory,rule
+MOD017,purchase of inventory and services,supplies and inventory,rule
+MOD017,fuels non utilities consumed,utilities and energy,rule
+MOD017,food + clothing consumed,supplies and inventory,rule
+MOD017,research and development,research and development,reviewed
+MOD017,medical treatment & stores and welfare services,health and care services,rule
+MOD017,intangibles non sume,defence equipment,reviewed
+MOJ047,exp - purchase of goods/services - other - contracted out operation of prisons,"custody, probation and asylum services",rule
+MOJ047,ppe - poa & auc (owned) - cost - additions,construction and capital works,rule
+MOJ047,ppe - poa & auc (owned) - cost - additions - buildings - professional fees,construction and capital works,rule
+MOJ047,exp - purchase of goods/services - other professional services - contracted out probation and resettlement costs,"custody, probation and asylum services",rule
+MOJ047,exp - purchase of goods/services - other - contracted out prisoner escorts,"custody, probation and asylum services",reviewed
+MOJ047,exp - purchase of goods/services -accomm & bldng mgmt - maintenance & repairs,facilities and estates,rule
+MOJ047,exp - purchase of goods/services - support - other,other,reviewed
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - office cleaning,facilities and estates,rule
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - management fee,facilities and estates,rule
+MOJ047,exp - purchase of goods/services - support - licences,IT and digital,rule
+MOJ047,ppe - poa & auc (owned) - cost - additions - buildings,construction and capital works,rule
+MOJ047,exp - purchase of goods/services - support - application maintenance and support,IT and digital,rule
+MOJ047,exp - purchase of goods/services - other - electronic monitoring,"custody, probation and asylum services",rule
+MOJ047,exp - purchase of goods/services - non-po invoices pending reallocation,other,reviewed
+MOJ047,exp - purchase of goods/services - shared services outsourcing,professional services,rule
+MOJ047,legal aid higher crime,legal aid,rule
+MOJ047,ia - poa & auc - cost - additions,construction and capital works,rule
+MOJ047,legal aid lower crime,legal aid,rule
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - ad-hoc major maintenance and new work - more than £10k,facilities and estates,rule
+MOJ047,exp - purchase of goods/services - electricity,utilities and energy,rule
+MOJ047,exp - service element of pfi finance leases - buildings,PFI and service concessions,rule
+MOJ047,legal aid civil representation,legal aid,rule
+MOJ047,exp - short-term contract & agency staff - full cost - clerical and admin,staffing and contractors,rule
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - fm - hard fixed costs,facilities and estates,rule
+MOJ047,exp - purchase of goods/services - other - resettlement,"custody, probation and asylum services",rule
+MOJ047,exp - rentals under non-pfi operating leases - buildings,property and leases,rule
+MOJ047,higher crime,legal aid,rule
+MOJ047,exp - purchase of goods/services - other - prison shop cost of sales,"custody, probation and asylum services",reviewed
+MOJ047,exp - purchase of goods/services - networking - networks wan/lan,IT and digital,rule
+MOJ047,exp - purchase of goods/services - other - education,training and education,rule
+MOJ047,contracted-out operation of prisons and detention centres,"custody, probation and asylum services",rule
+MOJ047,exp - purchase of goods/services - hosting - hosting,IT and digital,rule
+MOJ047,it & telecommunications,IT and digital,rule
+MOJ047,contracted-out probation trusts,"custody, probation and asylum services",rule
+MOJ047,ca - prepayments (non-pfi) - rent prepayment control,property and leases,rule
+MOJ047,exp - purchase of goods/services - other - translation / interpreting services,professional services,reviewed
+MOJ047,exp - purchase of goods/services - other - prison shop,"custody, probation and asylum services",reviewed
+MOJ047,lower crime,legal aid,rule
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - hard variable over £5k - non vat recoverable,facilities and estates,rule
+MOJ047,legal aid legal help,legal aid,rule
+MOJ047,exp - purchase of goods/services - consultancy,professional services,rule
+MOJ047,exp - purchase of goods/services - other -operation of stcs,"custody, probation and asylum services",rule
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - property service charges,facilities and estates,rule
+MOJ047,ppe - buildings (owned) - cost - additions,construction and capital works,rule
+MOJ047,exp - purchase of goods/services - networking - networks vvi,IT and digital,rule
+MOJ047,ppe - poa & auc (owned) - cost - additions - other,construction and capital works,rule
+MOJ047,exp - purchase of goods/services - gas,utilities and energy,rule
+MOJ047,ppe - information technology (owned) - cost - additions - computers,construction and capital works,rule
+MOJ047,exp - purchase of goods/services - waste management services,facilities and estates,rule
+MOJ047,cl - other payables - pin phone suspense,other,reviewed
+MOJ047,exp - purchase of goods/services - office related - postage,other,reviewed
+MOJ047,agency staff,staffing and contractors,rule
+MOJ047,exp - purchase of goods/services - support - application development,IT and digital,rule
+MOJ047,property related costs,property and leases,rule
+MOJ047,legal help,legal aid,rule
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - security,facilities and estates,rule
+MOJ047,wip - acquisitions,other,reviewed
+MOJ047,civil representation,legal aid,rule
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - building improvement works,construction and capital works,rule
+MOJ047,exp - purchase of goods/services - ict outsourcing & maint./support - networks wan/lan,IT and digital,rule
+MOJ047,contracted-out escorts,"custody, probation and asylum services",reviewed
+MOJ047,ppe - information technology (owned) - cost - additions,construction and capital works,rule
+MOJ047,exp - purchase of goods/services - fm priority project works,construction and capital works,rule
+MOJ047,exp - purchase of goods/services - ict outsourcing & maint./support - other,IT and digital,rule
+MOJ047,exp - purchase of goods/services - end user software and hardware - desktops,IT and digital,rule
+MOJ047,exp - current grants to private sector - non profit institutions serving h'hold,grants and subsidies,rule
+MOJ047,exp - purchase of goods/services - other - bass,"custody, probation and asylum services",rule
+MOJ047,exp - purchase of goods/services - purchase price variance,other,reviewed
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - fm - hard variable costs - £750 to £5k,facilities and estates,rule
+MOJ047,cis labour tfm estates,facilities and estates,rule
+MOJ047,exp - purchase of goods/services - rail travel,other,reviewed
+MOJ047,ppe - plant & machinery (owned) - cost - additions,construction and capital works,rule
+MOJ047,exp - purchase of goods/services - mechanical & electrical repair and maint vari,facilities and estates,reviewed
+MOJ047,ppe - information technology (owned) - cost - additions - telecom equipment,construction and capital works,rule
+MOJ047,exp - purchase of goods/services - other - emergency use of police cells,"custody, probation and asylum services",rule
+MOJ047,exp - purchase of goods/services - training & development,training and education,rule
+MOJ047,exp - purchase of goods/services - personnel related - staff health and safety,staffing and contractors,reviewed
+MOJ047,fm - hard fixed costs,facilities and estates,rule
+MOJ047,tangible gbv - additions,other,reviewed
+MOJ047,& exp - purchase of goods/services - other - contracted out operation of prisons,"custody, probation and asylum services",rule
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - mechanical & electrical repair and maintenance,facilities and estates,rule
+MOJ047,& exp - purchase of goods/services - other professional services - contracted out probation and resettlement costs,"custody, probation and asylum services",rule
+MOJ047,exp - purchase of goods/services - other professional services - managed accounting service,professional services,rule
+MOJ047,moj headquarters,other,reviewed
+MOJ047,exp - purchase of goods/services - ict outsourcing & maint./support - licences,IT and digital,rule
+MOJ047,exp - purchase of goods/services - other -operation of yois,"custody, probation and asylum services",rule
+MOJ047,exp - purchase of goods/services - other - intermediary cost,legal aid,reviewed
+MOJ047,transition,other,reviewed
+MOJ047,exp - purchase of goods/services - other - grants to voluntary and community service organisations,grants and subsidies,rule
+MOJ047,raw materials - soft charged - internal market,supplies and inventory,rule
+MOJ047,fm services & projects,facilities and estates,rule
+MOJ047,exp - purchase of goods/services - ict outsourcing & maint./support - hosting,IT and digital,rule
+MOJ047,ca - prepayments (non-pfi) - service charge prepayment control,other,reviewed
+MOJ047,contracted-out electronic monitoring service (lots 1 & 2),"custody, probation and asylum services",rule
+MOJ047,exp - purchase of goods/services - end user software and hardware - laptops,IT and digital,rule
+MOJ047,exp - purchase of goods/services - catering & hospitality - events and conferences,facilities and estates,rule
+MOJ047,exp - purchase of goods/services - support - networks wan/lan,IT and digital,rule
+MOJ047,sca costs,other,reviewed
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - fm - soft fixed costs,facilities and estates,rule
+MOJ047,exp - purchase of goods/services - it management and change - exit management,IT and digital,rule
+MOJ047,exp - miscellaneous expenditure - probation - approved premises,"custody, probation and asylum services",rule
+MOJ047,exp - purchase of goods/services - support - hosting,IT and digital,rule
+MOJ047,ca-other receivables-disbursements on behalf of ogd,other,reviewed
+MOJ047,exp - purchase of goods/services - other travel - non-taxable,other,reviewed
+MOJ047,exp - short-term contract & agency staff - full cost - specialist / professional,staffing and contractors,rule
+MOJ047,ia - software licences - cost - additions,construction and capital works,rule
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - other occupancy costs,facilities and estates,rule
+MOJ047,exp - purchase of goods/services - ict outsourcing & maint./support - application maintenance and support,IT and digital,rule
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - security ad hoc guarding,facilities and estates,rule
+MOJ047,exp - purchase of goods/services - other professional services - legal services - third party legal costs,professional services,rule
+MOJ047,exp - purchase of goods/services - accommodation & bldng management - building fees and professional services,facilities and estates,rule
+MOJ047,exp - purchase of goods/services - support - siam,IT and digital,reviewed
+MOJ047,exp - purchase of goods/services - ict outsourcing & maint./support - siam,IT and digital,rule
+MOJ047,exp - purchase of goods/services - fm emergency works,construction and capital works,rule
+MOJ047,"exp - purchase of goods/services - marketing & media - publicity, advertising & communications",marketing and communications,rule
+MOJ047,exp - purchase of goods/services - personnel related - recruitment costs,staffing and contractors,rule
+MOJ047,debtors <1 year - prepayments & accrued income,other,reviewed
+MOJ047,exp - purchase of goods/services - water,utilities and energy,rule
+MOJ047,exp - service element of pfi finance leases - other,PFI and service concessions,rule
+MOJ047,sscl programme,professional services,reviewed
+MOJ047,legal aid fund,legal aid,rule
+MOJ047,exp - purchase of goods/services - other professional services - other than legal,professional services,rule
+MOJ047,exp - purchase of goods/services - ict outsourcing & maint./support - desktops,IT and digital,rule
+MOJ047,contract it maintenance,IT and digital,rule
+MOJ047,agency practitioners,staffing and contractors,rule
+MOJ047,prison shop cost of sales,"custody, probation and asylum services",reviewed
+MOJ047,exp - current grants to local government,grants and subsidies,rule
+MOJ047,exp - purchase of goods/services - other - storage services,supplies and inventory,rule
+MOJ047,exp - purchase of goods/services - personnel related - reward and recognition,other,reviewed
+MOJ047,exp - purchase of goods/services - office related - purchase of machinery and equipment (not capitalised),supplies and inventory,rule
+MOJ047,gpc billback,supplies and inventory,rule
+MOJ047,exp - purchase of goods/services - telecoms - charges/rental-non mobile,IT and digital,rule
+MOJ047,sm - atos,IT and digital,reviewed
+MOJ047,exp - purchase of goods/services - other professional services - pension advice & administration,professional services,rule
+MOJ047,intangible gbv - additions,other,reviewed

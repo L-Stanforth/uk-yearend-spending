@@ -1,0 +1,183 @@
+group_code,entity,page,valid_from,valid_to,organisation_code,note
+CAB010,cabinet office,,2015-04-01,2099-03-31,CAB010,
+CAB010,,,2015-04-01,2099-03-31,CAB010,
+CAB010,government property agency,,2015-04-01,2099-03-31,CAB010,"executive agency, inside the department's OSCAR organisation"
+CAB010,gpa,,2015-04-01,2099-03-31,CAB010,"executive agency, inside the department's OSCAR organisation"
+CAB010,governemnt property agency,,2015-04-01,2099-03-31,CAB010,"executive agency, inside the department's OSCAR organisation"
+CAB010,government property agency (gpa),,2015-04-01,2099-03-31,CAB010,"executive agency, inside the department's OSCAR organisation"
+CAB010,crown commercial service,,2015-04-01,2099-03-31,,"trading fund, no OSCAR organisation of its own: outside the matched scope"
+CAB010,ccs,,2015-04-01,2099-03-31,,"trading fund, no OSCAR organisation of its own: outside the matched scope"
+CAB010,goverment commercial agency,,2015-04-01,2099-03-31,,"trading fund, no OSCAR organisation of its own: outside the matched scope"
+CAB010,dexeu,,2015-04-01,2099-03-31,DEU077,DExEU's spend published by the Cabinet Office; leaves CAB010
+CAB010,,/government/publications/department-for-exiting-the-european-union-spend-over-25000-december-2019-and-january-2020,2015-04-01,2099-03-31,DEU077,DExEU's December 2019 and January 2020 files have no entity
+CAB010,civil service commission,,2015-04-01,2099-03-31,CSS010,
+CAB010,the registrar of consultant lobbyists,,2015-04-01,2099-03-31,RCL010,
+DFE022,department for education,,2015-04-01,2099-03-31,DFE022,
+DFE022,core,,2015-04-01,2099-03-31,DFE022,
+DFE022,dfe core,,2015-04-01,2099-03-31,DFE022,
+DFE022,capital,,2015-04-01,2099-03-31,DFE022,
+DFE022,ops,,2015-04-01,2099-03-31,DFE022,
+DFE022,se,,2015-04-01,2099-03-31,DFE022,
+DFE022,various,,2015-04-01,2099-03-31,DFE022,
+DFE022,teachers pension scheme,,2015-04-01,2099-03-31,DFE022,
+DFE022,education and skills funding agency,,2015-04-01,2099-03-31,DFE022,"executive agency, inside the department's OSCAR organisation"
+DFE022,esfa,,2015-04-01,2099-03-31,DFE022,"executive agency, inside the department's OSCAR organisation"
+DFE022,education funding agency,,2015-04-01,2099-03-31,DFE022,"executive agency, inside the department's OSCAR organisation"
+DFE022,educationa and skills funding agency,,2015-04-01,2099-03-31,DFE022,"executive agency, inside the department's OSCAR organisation"
+DFE022,educations and skills funding agency,,2015-04-01,2099-03-31,DFE022,"executive agency, inside the department's OSCAR organisation"
+DFE022,national college for teaching and leadership agency,,2015-04-01,2099-03-31,DFE022,"executive agency, inside the department's OSCAR organisation"
+DFE022,national college for teaching & leadership,,2015-04-01,2099-03-31,DFE022,"executive agency, inside the department's OSCAR organisation"
+DFE022,standards and testing agency,,2015-04-01,2099-03-31,DFE022,"executive agency, inside the department's OSCAR organisation"
+DFE022,sta,,2015-04-01,2099-03-31,DFE022,"executive agency, inside the department's OSCAR organisation"
+DFE022,teaching regulation agency,,2015-04-01,2099-03-31,DFE022,"executive agency, inside the department's OSCAR organisation"
+DFE022,tra,,2015-04-01,2099-03-31,DFE022,"executive agency, inside the department's OSCAR organisation"
+DFE022,institute for apprenticeships and technical education,,2015-04-01,2099-03-31,IFA022,
+DFT004,department for transport,,2015-04-01,2099-03-31,DFT004,
+DFT004,,,2015-04-01,2099-03-31,DFT004,
+DFT004,maritime and coastguard agency,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,driver & vehicle licensing agency,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,driver and vehicle licensing agency,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,dvsa,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,dvsa-d,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,dvsa-v,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,dsva,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,driver and vehicle standards agency,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,driver & vehicle standards agency,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,vosa,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,dsa,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,vca,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,vehicle certification agency,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,vehicle centification agency,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,active travel england,,2015-04-01,2099-03-31,DFT004,"executive agency, inside the department's OSCAR organisation"
+DFT004,highways england,,2015-04-01,2099-03-31,SHC004,
+DFT004,national highways,,2015-04-01,2099-03-31,SHC004,
+DFT004,british transport police,,2015-04-01,2099-03-31,BTP004,
+DFT004,hs2 ltd,,2015-04-01,2099-03-31,HST004,
+DFT004,high speed two (hs2) limited,,2015-04-01,2099-03-31,HST004,
+DFT004,transport focus,,2015-04-01,2099-03-31,RPC004,Transport Focus is the Rail Passengers Council's operating name
+DFT004,passenger focus,,2015-04-01,2099-03-31,RPC004,Transport Focus is the Rail Passengers Council's operating name
+DFT004,ewr,,2015-04-01,2099-03-31,EWR004,
+DFT004,east west rail,,2015-04-01,2099-03-31,EWR004,
+DFT004,east west railway,,2015-04-01,2099-03-31,EWR004,
+DFT004,air travel trust fund,,2015-04-01,2099-03-31,ATT004,
+DFT004,directly operated railways limited,,2015-04-01,2099-03-31,,no OSCAR organisation of its own: outside the matched scope
+DFT004,crossrail international,,2015-04-01,2099-03-31,,no OSCAR organisation of its own: outside the matched scope
+DFT004,crossrail,,2015-04-01,2099-03-31,,no OSCAR organisation of its own: outside the matched scope
+DFT004,cri,,2015-04-01,2099-03-31,,no OSCAR organisation of its own: outside the matched scope
+DFT004,air safety support international,,2015-04-01,2099-03-31,,no OSCAR organisation of its own: outside the matched scope
+DOH033,department of health and social care,,2015-04-01,2099-03-31,DOH033,
+DOH033,dhsc,,2015-04-01,2099-03-31,DOH033,
+DOH033,,,2015-04-01,2099-03-31,DOH033,
+DWP032,corporate,,2015-04-01,2099-03-31,DWP032,DWP's files are the department's own; entity holds a business area
+DWP032,,,2015-04-01,2099-03-31,DWP032,DWP's files are the department's own; entity holds a business area
+DWP032,employment programmes,,2015-04-01,2099-03-31,DWP032,DWP's files are the department's own; entity holds a business area
+DWP032,housing benefits,,2015-04-01,2099-03-31,DWP032,DWP's files are the department's own; entity holds a business area
+DWP032,european social fund,,2015-04-01,2099-03-31,DWP032,DWP's files are the department's own; entity holds a business area
+HMR041,hmrc,,2015-04-01,2099-03-31,HMR041,
+HMR041,rcdts,,2015-04-01,2099-03-31,,"HMRC's IT company, no OSCAR organisation of its own: outside the matched scope"
+HMT087,hmt,,2015-04-01,2099-03-31,HMT087,
+HMT087,hm treasury,,2015-04-01,2099-03-31,HMT087,
+HMT087,giaa,,2015-04-01,2099-03-31,HMT087,"executive agency, inside the department's OSCAR organisation"
+HMT087,dmo,,2015-04-01,2099-03-31,HMT087,"executive agency, inside the department's OSCAR organisation"
+HMT087,nic,,2015-04-01,2099-03-31,HMT087,"executive agency, inside the department's OSCAR organisation"
+HMT087,ukgi,,2015-04-01,2099-03-31,UKG087,
+HMT087,ukib,,2015-04-01,2099-03-31,INB087,
+HMT087,ukfi,,2015-04-01,2099-03-31,UKF087,
+HMT087,htb,,2015-04-01,2099-03-31,HTB087,
+HMT087,obr,,2015-04-01,2099-03-31,OBR087,
+HOF034,home office,,2015-04-01,2099-03-31,HOF034,
+HOF034,,,2015-04-01,2099-03-31,HOF034,
+HOF034,cpfg - crime policing & fire group,,2015-04-01,2099-03-31,HOF034,
+HOF034,ukie - uk immigration enforcement,,2015-04-01,2099-03-31,HOF034,
+HOF034,ukbf - uk border force,,2015-04-01,2099-03-31,HOF034,
+HOF034,ukbf - border force,,2015-04-01,2099-03-31,HOF034,
+HOF034,hmpo - hm passport office,,2015-04-01,2099-03-31,HOF034,
+HOF034,ukvi - uk visas & immigration,,2015-04-01,2099-03-31,HOF034,
+HOF034,csg - corporate services group,,2015-04-01,2099-03-31,HOF034,
+HOF034,iopc,,2015-04-01,2099-03-31,IPO034,
+HOF034,disclosure and barring services,,2015-04-01,2099-03-31,DBS034,
+HOF034,dbs - disclosure & barring service,,2015-04-01,2099-03-31,DBS034,
+HOF034,disclosure & barring service,,2015-04-01,2099-03-31,DBS034,
+HOF034,disclosure and barring service,,2015-04-01,2099-03-31,DBS034,
+HOF034,dbs - disclosure & barring services,,2015-04-01,2099-03-31,DBS034,
+HOF034,sia - security industry authority,,2015-04-01,2099-03-31,SIY034,
+HOF034,gangmasters & labour abuse authority,,2015-04-01,2099-03-31,GLA034,
+HOF034,gangmasters licensing authority,,2015-04-01,2099-03-31,GLA034,
+MOD017,ministry of defence,,2015-04-01,2099-03-31,MOD017,
+MOD017,ministy of defence,,2015-04-01,2099-03-31,MOD017,
+MOD017,,,2015-04-01,2099-03-31,MOD017,
+MOD017,deca,,2015-04-01,2099-03-31,MOD017,"executive agency, inside the department's OSCAR organisation"
+MOD017,de&s deca,,2015-04-01,2099-03-31,MOD017,"executive agency, inside the department's OSCAR organisation"
+MOD017,defence electronics,,2015-04-01,2099-03-31,MOD017,"executive agency, inside the department's OSCAR organisation"
+MOD017,defence infrastructure organisation - security services group,,2015-04-01,2099-03-31,MOD017,"executive agency, inside the department's OSCAR organisation"
+MOD017,security service group,,2015-04-01,2099-03-31,MOD017,"executive agency, inside the department's OSCAR organisation"
+MOD017,defence infrastrucutre organisation - security services group,,2015-04-01,2099-03-31,MOD017,"executive agency, inside the department's OSCAR organisation"
+MOD017,defence infrastructure organisation - security service group,,2015-04-01,2099-03-31,MOD017,"executive agency, inside the department's OSCAR organisation"
+MOD017,defence science and technology laboratory,,2015-04-01,2017-03-31,DST017,OSCAR has Dstl as its own organisation in 2016-17 only
+MOD017,defence science & technology laboratory,,2015-04-01,2017-03-31,DST017,OSCAR has Dstl as its own organisation in 2016-17 only
+MOD017,defence science and technology laboratory,,2017-04-01,2099-03-31,MOD017,"executive agency, inside the department's OSCAR organisation"
+MOD017,defence science & technology laboratory,,2017-04-01,2099-03-31,MOD017,"executive agency, inside the department's OSCAR organisation"
+MOD017,ukho,,2015-04-01,2018-03-31,HYO017,OSCAR has the UKHO as its own organisation to 2017-18
+MOD017,united kingdom hydrographic office,,2015-04-01,2018-03-31,HYO017,OSCAR has the UKHO as its own organisation to 2017-18
+MOD017,united kingom hydrographic office,,2015-04-01,2018-03-31,HYO017,OSCAR has the UKHO as its own organisation to 2017-18
+MOD017,united kingdon hydrographic office,,2015-04-01,2018-03-31,HYO017,OSCAR has the UKHO as its own organisation to 2017-18
+MOD017,ukho,,2018-04-01,2099-03-31,,"trading fund, no OSCAR organisation from 2018-19: outside the matched scope"
+MOD017,united kingdom hydrographic office,,2018-04-01,2099-03-31,,"trading fund, no OSCAR organisation from 2018-19: outside the matched scope"
+MOD017,united kingom hydrographic office,,2018-04-01,2099-03-31,,"trading fund, no OSCAR organisation from 2018-19: outside the matched scope"
+MOD017,united kingdon hydrographic office,,2018-04-01,2099-03-31,,"trading fund, no OSCAR organisation from 2018-19: outside the matched scope"
+MOD017,royal hospital chelsea,,2015-04-01,2099-03-31,RHC017,
+MOD017,national army museum gia,,2015-04-01,2099-03-31,NAM017,
+MOD017,national army museum,,2015-04-01,2099-03-31,NAM017,
+MOJ047,moj hq,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,moj core,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,0230 - moj hq,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,0230 moj hq,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,0230-moj hq,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,moj hq - csg,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,moj hq _ jcp,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,moj hq - cfo,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,moj hq - ocr,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,mojhq,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,moj admin,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,moj,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,dca_corp,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,,,2015-04-01,2099-03-31,MOJ047,
+MOJ047,laa,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,legal aid agency,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,0290 laa,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,0290 - laa,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,0290- laa,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,0290 - legal aid agency,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,290,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,hmpps,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,noms,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,hmcts,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,0250-hmcts,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,hm courts & tribunals service,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,opg,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,office of the public guardian,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,0470 - opg,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,0470 -opg,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,470 opg,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,0470,,2015-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,cica,,2015-04-01,2017-03-31,CIC047,OSCAR has the CICA as its own organisation in 2016-17 only
+MOJ047,cica,,2017-04-01,2099-03-31,MOJ047,"executive agency, inside the department's OSCAR organisation"
+MOJ047,gfsl,,2015-04-01,2099-03-31,GFS047,
+MOJ047,cafcass,,2015-04-01,2099-03-31,CAF047,
+MOJ047,yjb,,2015-04-01,2099-03-31,YJB047,
+MOJ047,0510 – youth justice board,,2015-04-01,2099-03-31,YJB047,
+MOJ047,youth justice board,,2015-04-01,2099-03-31,YJB047,
+MOJ047,0510 - youth justice board,,2015-04-01,2099-03-31,YJB047,
+MOJ047,olc,,2015-04-01,2099-03-31,OLC047,
+MOJ047,parole board,,2015-04-01,2099-03-31,PAB047,
+MOJ047,pbd,,2015-04-01,2099-03-31,PAB047,
+MOJ047,0490 - parole board,,2015-04-01,2099-03-31,PAB047,
+MOJ047,0490 - the parole board,,2015-04-01,2099-03-31,PAB047,
+MOJ047,jac,,2015-04-01,2099-03-31,CJA047,
+MOJ047,judicial appointments commission,,2015-04-01,2099-03-31,CJA047,
+MOJ047,0330 - judicial appointment committee,,2015-04-01,2099-03-31,CJA047,
+MOJ047,lsb,,2015-04-01,2099-03-31,LSB047,
+MOJ047,legal services board,,2015-04-01,2099-03-31,LSB047,
+MOJ047,ccrc,,2015-04-01,2099-03-31,CCR047,
+MOJ047,criminal cases review commission,,2015-04-01,2099-03-31,CCR047,
+MOJ047,ima,,2015-04-01,2099-03-31,IMA047,

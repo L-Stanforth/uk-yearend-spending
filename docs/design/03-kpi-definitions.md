@@ -37,10 +37,10 @@ This file is the **single source of truth for every metric**. The dbt models, th
 | **Control total** (accruals, group) | OSCAR Plans or Outturn for RDEL excluding depreciation and CDEL, as defined in that year | K09–K13 |
 | **Pay** (accruals, group) | The RDEL part of controllable spend with `PESA_ECONOMIC_GROUP_CODE = STAFF COSTS`, all ESA codes. Sensitivity: excluding ESA-P2 (bought-in staff). Capitalised staff costs (ESA-P51) sit in CDEL, outside the slice | K31, K33, K06 split ([ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)) |
 | **Non-pay** (accruals, group) | The RDEL part of controllable spend minus pay. Income rows stay in with their sign | K32, K33, K06 split |
-| **Comparable accruals** (accruals, matched) | Controllable spend restricted to **non-pay economic categories** (procurement, grants, capital) for matched organisations | K28, K30 |
+| **Comparable accruals** (accruals, matched) | Controllable spend restricted to **non-pay economic categories** (procurement, grants, capital) for matched organisations, from the final return. Utilisation of provisions stays out but is reported added back as a sensitivity ([ADR 0030](../decisions/0030-cash-vs-accruals.md)) | K28, K30 |
 | **Recipient sector** (cash) | Each £25k line is classified by who received it: central government · local government and schools · NHS · other public sector · **private and third sector** · unclassified (V8) | K07, K08, K19–K22 |
 | **Private-sector cash spend** | £25k lines whose recipient sector is private and third sector | K20–K22 (what gets bought) |
-| **All-recipient cash spend** (matched) | All £25k lines for matched organisations | K07, K08, K28 (timing comparison against comparable accruals) |
+| **Matched cash spend** | £25k lines for matched organisations, less those paid to central government or NHS recipients, which OSCAR records as the recipient's own spending ([ADR 0030](../decisions/0030-cash-vs-accruals.md)) | K07, K08, K28 (timing comparison against comparable accruals) |
 
 Why the exclusions: AME is demand-led with no use-it-or-lose-it limit. Non-cash entries (depreciation, impairments, provisions, disposals, write-offs, notional items) land at year end without any purchasing. Pay is in DEL but excluded from the £25k files by rule, so the cash vs accruals comparison must drop it from both sides.
 
@@ -80,8 +80,8 @@ Why the exclusions: AME is demand-led with no use-it-or-lose-it limit. Non-cash 
 | K18 | **Late spend-up** | 3 | Accruals · group | Dept × control budget × FY |
 | K19 | Recipient sector | 4 | Cash | £25k line |
 | K20 | March index by expense category | 4 | Cash · private sector | Dept × category × FY |
-| K21 | **Supplier concentration (HHI)**, March vs other months | 4 | Cash · private sector | Dept × FY × March/other |
-| K22 | Large payment count (≥ £1m) | 4 | Cash · private sector | Dept × FY × fiscal month |
+| K21 | **Supplier concentration (HHI)**, March vs other months | 4 | Cash · private sector | Dept (and all) × FY |
+| K22 | Large payment count (≥ £1m) | 4 | Cash · private sector | Dept × category × FY, March and April–February |
 | K28 | Cash coverage | 1 | Cash vs accruals · matched | Dept × FY (and month) |
 | K29 | Revision to reported actuals | 3 | Accruals · group | Dept × FY × fiscal month |
 | K30 | Comparable accruals March index | 1 | Accruals · matched | Dept × FY |
@@ -116,15 +116,15 @@ K23–K27 and K35 (data quality) are in section 4. **Bold** marks the headline K
 
 **K06 March year-end revision share.** `(S(12) − S₀(12)) / |S(12)|`. How much of the final March figure arrived as year-end revision after March was first reported. Positive means revisions added to March. Reported next to K03 and K03b, so a reader can see when revisions drive the March index. The review found MoD's index moved from 1.42 to 1.72 from revisions alone.
 
-**K07 Cash March index.** All-recipient cash spend for **matched** organisations, by payment date: March ÷ mean of April–February, same FY. Same null rules as K03.
+**K07 Cash March index.** Matched cash spend, by payment date: March ÷ mean of April–February, same FY. Same null rules as K03, and shown only where K28 passes the gate.
 
-**K08 Cash April index.** April payments of FY *y+1* ÷ the April–February run rate of FY *y*, same scope. A rush paid for after year end shows up here.
+**K08 Cash April index.** April payments of FY *y+1* ÷ the April–February run rate of FY *y*, same scope, and shown only where FY *y* passes the gate. FY *y+1* supplies one month and doesn't have to pass ([ADR 0030](../decisions/0030-cash-vs-accruals.md)). A rush paid for after year end shows up here, but so do the new year's grants paid up front in April, so K08 alone can't tell them apart.
 
-**K30 Comparable accruals March index.** K03 computed on **comparable accruals** (matched organisations, non-pay categories). The fair counterpart to K07 and K08.
+**K30 Comparable accruals March index.** K03 computed on **comparable accruals** (matched organisations, non-pay categories). The fair counterpart to K07 and K08, under the same gate.
 
-**K28 Cash coverage.** All-recipient cash spend (matched) ÷ comparable accruals, for the year and for March.
-- **Gate:** the cash vs accruals comparison (K07, K08 vs K30) is shown only when FY coverage is **≥ 50%**. Otherwise it's labelled "not comparable: £25k covers X% of comparable spend". That keeps the dashboard from reading a coverage gap as payment timing (V3).
-- *Date basis:* a department whose £25k files use invoice date rather than payment date is flagged on K07 and K08.
+**K28 Cash coverage.** Matched cash spend ÷ comparable accruals, for the year and for March, with twelve months on both sides.
+- **Gate** ([ADR 0030](../decisions/0030-cash-vs-accruals.md)): the cash vs accruals comparison (K07, K08 vs K30) is shown only when **0.5 ≤ K28 ≤ 2.0**. Otherwise it's labelled "not comparable: £25k covers X% of comparable spend" or "not comparable: cash is X× comparable spend". Cash far above accruals is as much a scope mismatch as cash far below. That keeps the dashboard from reading a coverage gap as payment timing (V3).
+- *Date basis:* each department's basis is in the `spend25k_date_basis` seed (payment, mixed or not stated) and flagged on K07 and K08. Only the Home Office's pages say some lines carry an invoice or accounting date.
 
 ### Q1b: Behaviour or bookkeeping (the spike test, [ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md))
 
@@ -188,27 +188,28 @@ This shows how much of the allowed carry-forward a department used, and how much
 
 ### Q4: What gets bought in March (private-sector cash spend)
 
-**K19 Recipient sector.** Each £25k supplier is assigned a sector, in order:
-  1. A match to the **ONS public sector classification guide** (central government, local government, public corporations, NHS bodies)
-  2. A match to **Get Information About Schools** (academy trusts and schools → local government and schools)
-  3. A match to the **GOV.UK organisations list** (central government)
-  4. Published `Supplier type` = Public Sector → other public sector
-  5. A hand-reviewed seed for the top suppliers by value
-  6. Everything left with a company-style name → private and third sector. Anything still unmatched → unclassified
+**K19 Recipient sector.** Each £25k supplier is assigned a sector per date range, from the first step that names it ([ADR 0029](../decisions/0029-recipient-sector.md)):
+  1. The hand-reviewed seed for each department's top 50 suppliers by value
+  2. A placeholder name (blank, "Various", "Redacted") → unclassified
+  3. An exact match to the **ONS public sector classification guide** or the **GOV.UK organisations list**. The ONS guide wins, with its dates: a closed body keeps its sector, a reclassified one changes on the date the guide gives
+  4. A name rule for the classes the ONS guide lists en bloc: NHS bodies → NHS; councils, combined authorities, police and crime commissioners, schools, academies and colleges → local government and schools. Get Information About Schools was the plan for schools, but its site doesn't allow automated access
+  5. The longest public-sector reference name the supplier starts with (two words and ten characters or more)
+  6. Published `Supplier type` (DHSC only): government → central government, other public → other public sector, company types → private and third sector
+  7. A company-style name → private and third sector. Anything still unmatched → unclassified
 
-  Matching normalises case, punctuation and legal suffixes (`LTD`, `LIMITED`, `PLC`), so "STUDENT LOANS COMPANY LTD" matches "Student Loans Company". Public-sector flows are kept and shown separately as transfers. They are never dropped.
+  Matching normalises case, punctuation, brackets, leading supplier numbers, trailing cost codes and legal suffixes (`LTD`, `LIMITED`, `PLC`), so "STUDENT LOANS COMPANY LTD" matches "Student Loans Company". A line takes its supplier's sector on the payment date. Public-sector flows are kept and shown separately as transfers. They are never dropped.
 
-**K20 March index by expense category.** K07 on private-sector cash spend, per standard category (about 15, mapped from departments' expense types). Contribution = category March excess ÷ total March excess.
+**K20 March index by expense category.** K07's index on private-sector cash spend, per category: 18 categories plus *other* and *unmapped*. The reviewed `map_expense_type` seed covers each department's types up to 95% of its value, and `expense_category_rules` drafts the rest ([ADR 0031](../decisions/0031-what-gets-bought-in-march.md)). It needs a complete year of files (K23 = 1), and it's null when March or the run rate is ≤ 0. All the department's private-sector lines count, not just the matched scope. Contribution = category March excess ÷ the department's March excess, null unless that's > 0.
 
-**K21 Supplier concentration (HHI).** `HHI = Σ_s (spend_s / total)² × 10,000` over normalised private-sector suppliers, for March and for April–February. **ΔHHI** = March − April–February. US 2023 merger-guideline bands (1,000 / 1,800) are context only. Shown with matching coverage (K25).
+**K21 Supplier concentration (HHI).** `HHI = Σ_s (spend_s / total)² × 10,000` over normalised private-sector suppliers, for March and for each of April to February. **ΔHHI** = March − the mean of the eleven monthly HHIs, null unless every month has one. It's one month against one month, because an HHI over eleven months pooled is lower for that reason alone. The pooled HHI is kept for comparison ([ADR 0031](../decisions/0031-what-gets-bought-in-march.md)). A supplier that nets negative counts as zero, and lines with no supplier name are left out. US 2023 merger-guideline bands (1,000 / 1,800) are context only. Shown with matching coverage (K25).
 
-**K22 Large payment count.** Private-sector lines ≥ £1m per month.
+**K22 Large payment count.** Private-sector lines ≥ £1m in March, against the April to February count ÷ 11.
 
 ## 4. Data quality and reconciliation metrics
 
 | ID | Metric | Definition | Target |
 |---|---|---|---|
-| K23 | £25k coverage | Months with a parsed file ÷ months expected, per department × FY | 100%. Gaps listed |
+| K23 | £25k coverage | Months with a parsed file ÷ months expected, per department × FY. A month known to be missing payments, or to have the wrong amounts, doesn't count ([ADR 0034](../decisions/0034-known-gaps-in-the-spend-files.md)) | 100%. Gaps listed |
 | K24 | Reconciliation | **Latest-release** outturn (RDEL and CDEL as HM Treasury publishes them: Confirmed and Locked rows only, DEL income rows coded neither resource nor capital left out) vs **latest published outturn** (Public Spending Statistics November 2026; PESA 2026 alongside), per PESA department × FY, both on current boundaries (V7, [ADR 0015](../decisions/0015-reconciliation-rules.md)) | ±1% or £50m (ADR 0003 C4). Unexplained breaches listed; explained ones kept with their explanation. MoD is the open investigation |
 | K25 | Classification coverage | Share of £25k value with a normalised supplier **and** a recipient sector other than unclassified | ≥ 90% of value |
 | K26 | Top-supplier review | Share of each department's top 50 suppliers by value with a reviewed sector | 100% |

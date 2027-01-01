@@ -10,7 +10,7 @@ keyed by file_id, the sha256 of the member's bytes:
     rejects/<file_id>.parquet      rows whose field count doesn't match the header
     source_file/<file_id>.parquet  one manifest row with lineage and row counts
 
-load_records, which writes those outputs, is shared with the in-year loader (oscar2.py).
+load_records, which writes those outputs, is shared with every other loader.
 """
 
 import argparse
@@ -48,8 +48,11 @@ _RESERVED = {"file_id", "return_code", "row_number"}
 # _READ_CSV. Every field is quoted and quoted nulls are off, so an empty source
 # field stays an empty string rather than becoming NULL.
 _CSV_OUT = {"delimiter": "|", "quoting": csv.QUOTE_ALL, "lineterminator": "\n"}
+# new_line is set, not detected: a CR inside a field (£25k descriptions) would be taken
+# for the line ending.
 _READ_CSV = """read_csv(?, delim = '|', quote = '"', escape = '"', header = false,
-    auto_detect = false, strict_mode = true, allow_quoted_nulls = false, columns = ?)"""
+    auto_detect = false, strict_mode = true, allow_quoted_nulls = false,
+    new_line = '\\n', columns = ?)"""
 
 # One thread and small row groups keep peak memory near 0.4 GB for a 3 GB member.
 _DUCKDB_CONFIG = {"threads": 1, "memory_limit": "512MB"}
@@ -117,25 +120,32 @@ def load_oscar1_zip(zip_path: Path, bronze_dir: Path, source_url: str) -> LoadRe
     return result
 
 
+# £25k lines name suppliers, some of them people, so their rejects stay out of the
+# published rejects table (ADR 0007).
+_REJECTS_TABLE = {"spend_line": "spend_reject"}
+
+
 def _tables(era: str) -> tuple[str, str, str]:
     # The manifest is last: it is written last and removed last, so its presence
     # means the other two outputs are complete.
-    return (f"{era}_raw", "rejects", "source_file")
+    return (f"{era}_raw", _REJECTS_TABLE.get(era, "rejects"), "source_file")
 
 
 def _output(bronze_dir: Path, table: str, file_id: str) -> Path:
     return bronze_dir / table / f"{file_id}.parquet"
 
 
-def _manifest_rows(bronze_dir: Path, where: str, params: list) -> list[tuple]:
+def _manifest_rows(
+    bronze_dir: Path, where: str, params: list, file_id: str = "*"
+) -> list[tuple]:
     folder = bronze_dir / "source_file"
-    if not any(folder.glob("*.parquet")):
+    if not any(folder.glob(f"{file_id}.parquet")):
         return []
     with duckdb.connect() as con:
         return con.execute(
             f"""SELECT file_id, rows_read, rows_loaded, rows_rejected
             FROM read_parquet(?) WHERE {where}""",
-            [str(folder / "*.parquet"), *params],
+            [str(folder / f"{file_id}.parquet"), *params],
         ).fetchall()
 
 
@@ -151,6 +161,9 @@ def _already_loaded(
         """source_era = ? AND parser_version = ? AND container_sha256 = ?
         AND zip_member IS NOT DISTINCT FROM ?""",
         [era, parser_version, container_sha256, zip_member],
+        # A file outside a zip is keyed by its own sha256, so only its manifest is read
+        # (reading all 2,800 for every £25k file made a rerun take ten minutes).
+        container_sha256 if zip_member is None else "*",
     )
     if not rows or not all(
         _output(bronze_dir, t, rows[0][0]).exists() for t in _tables(era)
@@ -168,6 +181,8 @@ def remove_superseded(
     Called once all of a download's files are loaded, so a re-published download
     replaces its earlier version in bronze, including members it no longer has.
     """
+    # shortcut: reads every manifest (0.14 s at 2,800 files, so a £25k rerun that loads
+    # nothing takes 7.5 min); keep one manifest index if reruns become routine.
     for old_id, *_ in _manifest_rows(bronze_dir, "source_url = ?", [source_url]):
         if old_id in keep:
             continue
@@ -319,7 +334,7 @@ def load_records(
                     file_id,
                     str(work / "rejects.csv"),
                     _REJECT_COLUMNS,
-                    str(work / "rejects.parquet"),
+                    str(work / f"{tables[1]}.parquet"),
                 ],
             ).fetchone()
             if rows_read != rows_loaded + rows_rejected:

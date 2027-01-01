@@ -143,7 +143,7 @@ models:
       K29 (doc 03 Q3) per departmental group, FY, control budget and month: final-return (R13)
       controllable spend less the month's first-reported value, over |final|. The first report is
       the earliest return whose months of outturn include the month. Null when that return is
-      nulled or the department-year is in arrears. Its own mart until mart_data_quality is built.
+      nulled or the department-year is in arrears.
     data_tests:
       - unique:
           column_name: "group_code || '|' || fy || '|' || control_budget || '|' || fiscal_month"
@@ -463,7 +463,7 @@ models:
       group's staff costs in its annual report and accounts, per named department and FY in
       pay_accounts_check (2018-19 and 2023-24). A year with a final return (R13) takes it, on that
       year's boundaries; 2023-24, which has none, takes the OSCAR II annual file, on current
-      boundaries. Its own mart, as mart_data_quality isn't built (ADR 0015 keeps one mart per grain).
+      boundaries.
       assert_k35_within_tolerance lists breaches, severity warn; rows with an expected difference
       (DfE's academies, DfT 2018-19's Network Rail) are listed here with their reason but not
       tested (ADR 0016).
@@ -490,7 +490,277 @@ models:
       - name: expected_difference
         description: From pay_accounts_check. Set for DfE and DfT 2018-19, which the test skips.
 
+  - name: mart_data_quality
+    description: >
+      K23 (doc 03 section 4) per named department and FY, 2016-17 to 2025-26: months with a
+      loaded £25k file over the 12 expected, with the missing months listed. A nil return counts,
+      and a file covering several months covers each, but a month spend25k_known_gaps lists as
+      missing payments doesn't count (ADR 0034). K25: the share of the year's £25k value,
+      counted either way, with a normalised supplier and a recipient sector other than
+      unclassified. K26 is in mart_supplier_review and K29 in mart_revisions, at their own grains.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy"
+    columns:
+      - name: months_expected
+        description: 12, the K23 denominator.
+        config: {meta: {kpi: K23}}
+      - name: months_covered
+        description: Months with at least one loaded file and no payments known to be missing, the K23 numerator.
+        config: {meta: {kpi: K23}}
+      - name: k23_coverage
+        description: months_covered / months_expected. The target is 1.
+        config: {meta: {kpi: K23}}
+      - name: months_missing
+        description: The uncovered months (YYYY-MM), null when none.
+      - name: spend_value_gbp
+        description: The year's £25k line value counted either way, the K25 denominator. Null with no lines.
+        config: {meta: {kpi: K25}}
+      - name: classified_value_gbp
+        description: The part of spend_value_gbp with a normalised supplier and a known sector, the K25 numerator.
+        config: {meta: {kpi: K25}}
+      - name: k25_classified_share
+        description: >
+          classified_value_gbp / spend_value_gbp; null with no lines. The target is 0.9. DfE falls
+          short because of its own "Various" and "Redactions" placeholders (ADR 0029).
+        config: {meta: {kpi: K25}}
+
+  - name: mart_supplier_review
+    description: >
+      K26 (doc 03 section 4) per named department: of its 50 largest normalised £25k suppliers by
+      value counted either way, FY 2016-17 to 2025-26, how many have a row in
+      supplier_sector_review. Its own mart because the review covers the whole period. A new
+      release can bring a supplier into the top 50 that isn't reviewed yet, and K26 shows it.
+    data_tests:
+      - unique:
+          column_name: group_code
+    columns:
+      - name: suppliers_top
+        description: 50, or fewer for a department with fewer suppliers. The K26 denominator.
+        config: {meta: {kpi: K26}}
+      - name: suppliers_reviewed
+        description: Top suppliers with a reviewed sector, the K26 numerator.
+        config: {meta: {kpi: K26}}
+      - name: k26_reviewed_share
+        description: suppliers_reviewed / suppliers_top. The target is 1.
+        config: {meta: {kpi: K26}}
+      - name: value_top_gbp
+        description: The top suppliers' value counted either way.
+
+  - name: mart_transfers
+    description: >
+      £25k cash by K19 recipient sector per named department, FY and month, FY 2016-17 to 2025-26:
+      the flows to other public bodies (transfers, kept and shown apart, never dropped) beside what
+      goes to the private and third sector. Signed sums, so credit notes net off.
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || spend_month || '|' || recipient_sector"
+    columns:
+      - name: recipient_sector
+        description: One of doc 03's six recipient sectors.
+        config: {meta: {kpi: K19}}
+        data_tests:
+          - not_null
+      - name: is_public_sector
+        description: True for central government, local government and schools, NHS and other public sector.
+      - name: amount_gbp
+        config: {meta: {kpi: K19}}
+
+  - name: mart_cash_comparison
+    description: >
+      Cash vs accruals per OSCAR group and FY, FY 2016-17 to 2025-26 (doc 03 K07, K08, K28, K30;
+      ADR 0030). Matched £25k cash, less payments to central government and NHS recipients, beside
+      the comparable accruals of the same organisations. K28 is the gate: the indices are shown only
+      where 0.5 <= K28 <= 2.0 (coverage_status = comparable). Numerators and denominators are on
+      every row. Also reports K28 and K30 with utilisation of provisions added back (ADR 0009).
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy"
+    columns:
+      - name: group_code
+        description: The OSCAR group of the matched organisations, so DEU077 for DExEU's lines in Cabinet Office files.
+      - name: date_basis
+        description: >
+          From spend25k_date_basis: payment where the department's pages or column names say the
+          date is when it paid, not stated otherwise. Flags K07 and K08.
+        config: {meta: {kpi: K07}}
+      - name: cash_months
+        description: Fiscal months with matched cash and no known gap (ADR 0034). K07 and K28 need 12.
+      - name: accruals_months
+        description: Months the group reported in its final return. 0 in 2023-24, which has no OSCAR.
+      - name: cash_fy_gbp
+        description: Matched cash in the FY, the K28 numerator.
+        config: {meta: {kpi: K28}}
+      - name: accruals_fy_gbp
+        description: Comparable accruals in the FY, the K28 denominator.
+        config: {meta: {kpi: K28}}
+      - name: k28_coverage
+        description: cash_fy_gbp / accruals_fy_gbp. Null without 12 months on both sides or positive accruals.
+        config: {meta: {kpi: K28}}
+      - name: cash_march_gbp
+        description: Matched cash in March, the K07 numerator and the March K28 numerator.
+        config: {meta: {kpi: K07}}
+      - name: accruals_march_gbp
+        description: Comparable accruals in March, the K30 numerator and the March K28 denominator.
+        config: {meta: {kpi: K30}}
+      - name: k28_march_coverage
+        description: cash_march_gbp / accruals_march_gbp.
+        config: {meta: {kpi: K28}}
+      - name: coverage_status
+        description: comparable, cash below half of accruals, cash above twice accruals, incomplete months, no positive accruals or no accruals.
+        config: {meta: {kpi: K28}}
+        data_tests:
+          - not_null
+      - name: is_comparable
+        description: coverage_status = comparable. The gate for K07, K08 and K30.
+        config: {meta: {kpi: K28}}
+      - name: cash_run_rate_gbp
+        description: Mean matched cash April to February, the K07 and K08 denominator.
+        config: {meta: {kpi: K07}}
+      - name: k07_cash_march_index
+        description: cash_march_gbp / cash_run_rate_gbp where comparable; null when either is <= 0.
+        config: {meta: {kpi: K07}}
+      - name: cash_april_next_gbp
+        description: Matched cash in April of the next FY, the K08 numerator. Null for 2025-26 until 2026-27's April file.
+        config: {meta: {kpi: K08}}
+      - name: k08_cash_april_index
+        description: cash_april_next_gbp / cash_run_rate_gbp where this FY is comparable (the next needn't be); null when either is <= 0.
+        config: {meta: {kpi: K08}}
+      - name: accruals_run_rate_gbp
+        description: Mean comparable accruals April to February, the K30 denominator.
+        config: {meta: {kpi: K30}}
+      - name: k30_accruals_march_index
+        description: accruals_march_gbp / accruals_run_rate_gbp where comparable; null when either is <= 0.
+        config: {meta: {kpi: K30}}
+      - name: utilisation_fy_gbp
+        description: Utilisation of provisions by the matched organisations, kept out of K28 and K30 (ADR 0009).
+      - name: k28_coverage_with_utilisation
+        description: K28 with utilisation of provisions added to the accruals side. A sensitivity; the gate stays on k28_coverage.
+      - name: k30_with_utilisation_march_index
+        description: K30 with utilisation of provisions added back, where comparable.
+
+  - name: mart_march_detail
+    description: >
+      What gets bought in March (doc 03 K20, K22; ADR 0031): private and third sector £25k cash per
+      department, K20 category and FY, FY 2016-17 to 2025-26. Categories and counts only, never
+      supplier names (ADR 0007, D1).
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || fy || '|' || category"
+    columns:
+      - name: category
+        description: One of dim_expense_category's categories, or unmapped.
+        config: {meta: {kpi: K20}}
+        data_tests:
+          - not_null
+      - name: is_complete_year
+        description: K23 = 1. K20 needs it.
+      - name: march_gbp
+        description: March cash in the category, the K20 numerator.
+        config: {meta: {kpi: K20}}
+      - name: run_rate_gbp
+        description: April to February cash / 11, the K20 denominator. Null without a complete year.
+        config: {meta: {kpi: K20}}
+      - name: k20_march_index
+        description: march_gbp / run_rate_gbp; null when either is <= 0.
+        config: {meta: {kpi: K20}}
+      - name: march_excess_gbp
+        description: march_gbp - run_rate_gbp. Additive across categories.
+        config: {meta: {kpi: K20}}
+      - name: department_march_excess_gbp
+        description: The department's March excess, summed over its categories. Repeats on each row.
+      - name: k20_contribution
+        description: march_excess_gbp / department_march_excess_gbp; null unless the department's excess is > 0. Sums to 1 over a department-year.
+        config: {meta: {kpi: K20}}
+      - name: large_payments_march
+        description: Lines of £1m or more in March.
+        config: {meta: {kpi: K22}}
+      - name: large_payments_apr_feb
+        description: Lines of £1m or more April to February; / 11 for the monthly average.
+        config: {meta: {kpi: K22}}
+
+  - name: mart_march_detail_pooled
+    description: >
+      mart_march_detail pooled over the named departments with a complete year of files, per K20
+      category and FY (ADR 0031): the "all departments" view of page 5. Its own mart, because its
+      grain differs and the K20 MetricFlow metric would count these rows twice.
+    data_tests:
+      - unique:
+          column_name: "fy || '|' || category"
+    columns:
+      - name: departments
+        description: Departments with a complete year that have the category.
+      - name: march_gbp
+        description: March cash in the category over those departments.
+      - name: run_rate_gbp
+        description: Their April to February cash / 11.
+      - name: k20_march_index
+        description: >
+          Pooled as MetricFlow pools it (ADR 0020): March over run rate, summed only over the
+          departments where the category's index is defined.
+        config: {meta: {kpi: K20}}
+      - name: march_excess_gbp
+        config: {meta: {kpi: K20}}
+      - name: total_march_excess_gbp
+        description: The pooled March excess over every category. Repeats on each row.
+      - name: k20_contribution
+        description: march_excess_gbp / total_march_excess_gbp; null unless that's > 0.
+        config: {meta: {kpi: K20}}
+      - name: large_payments_march
+        config: {meta: {kpi: K22}}
+      - name: large_payments_apr_feb
+        config: {meta: {kpi: K22}}
+
+  - name: mart_concentration
+    description: >
+      K21 supplier concentration per department, and all named departments together, per FY (ADR
+      0031): March's HHI over normalised private and third sector suppliers against the mean of
+      the eleven April to February monthly HHIs. The pooled April to February HHI is kept beside it
+      to show why it isn't the comparison. Department-years with a complete year of files only.
+    data_tests:
+      - unique:
+          column_name: "scope || '|' || fy"
+    columns:
+      - name: scope
+        description: A department's group code, or all.
+      - name: departments
+        description: Departments pooled, 1 for a department.
+      - name: hhi_march
+        config: {meta: {kpi: K21}}
+      - name: hhi_apr_feb_mean
+        description: Mean of the eleven monthly HHIs; null unless every month has one.
+        config: {meta: {kpi: K21}}
+      - name: k21_delta_hhi
+        description: hhi_march - hhi_apr_feb_mean.
+        config: {meta: {kpi: K21}}
+      - name: hhi_apr_feb_pooled
+        description: The HHI of April to February pooled. Lower than the monthly mean by construction.
+      - name: k25_classified_share
+        description: K25 for the same scope and year, shown alongside (doc 03).
+        config: {meta: {kpi: K25}}
+
 unit_tests:
+  - name: k26_counts_a_reclassified_supplier_once
+    model: mart_supplier_review
+    description: >
+      G1's three suppliers are all in its top 50; B has two reviewed rows (a reclassification) and
+      counts once; C isn't reviewed. A blank supplier and years outside 2016-17 to 2025-26 don't count.
+    given:
+      - input: ref('int_spend_line_sector')
+        rows:
+          - {group_code: G1, fy: 2019-20, supplier_norm: A, amount_gbp: 100}
+          - {group_code: G1, fy: 2019-20, supplier_norm: B, amount_gbp: -200}
+          - {group_code: G1, fy: 2019-20, supplier_norm: C, amount_gbp: 50}
+          - {group_code: G1, fy: 2019-20, supplier_norm: "", amount_gbp: 1000}
+          - {group_code: G1, fy: 2026-27, supplier_norm: D, amount_gbp: 1000}
+      - input: ref('supplier_sector_review')
+        rows:
+          - {supplier_norm: A, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: NHS}
+          - {supplier_norm: B, valid_from: 1900-01-01, valid_to: 2024-05-31, recipient_sector: other public sector}
+          - {supplier_norm: B, valid_from: 2024-06-01, valid_to: 2099-12-31, recipient_sector: private and third sector}
+    expect:
+      rows:
+        - {group_code: G1, suppliers_top: 3, suppliers_reviewed: 2, value_top_gbp: 350}
   - name: late_spend_up_k18_on_the_all_row
     model: mart_phasing
     description: >
@@ -1335,3 +1605,218 @@ unit_tests:
         - {group_code: G3, fy: 2018-19, oscar_source: null, oscar_rdel_pay_gbp: null, k35_ratio: null, is_within_tolerance: null, oscar_rdel_ame_pay_gbp: null, expected_difference: academies}
         - {group_code: G4, fy: 2018-19, oscar_source: final return, oscar_rdel_pay_gbp: 50, k35_ratio: null, is_within_tolerance: null, oscar_rdel_ame_pay_gbp: 50, expected_difference: null}
         - {group_code: G1, fy: 2023-24, oscar_source: annual file, oscar_rdel_pay_gbp: 90, k35_ratio: 0.9, is_within_tolerance: true, oscar_rdel_ame_pay_gbp: 94, expected_difference: null}
+
+  - name: k23_counts_every_month_a_file_covers
+    model: mart_data_quality
+    description: >
+      G1's two files span April 2016 to March 2026 except January 2020, so 2019-20 has 11 months
+      and lists 2020-01. G2 isn't one of the named 10. K25 counts value either way: in 2019-20 a
+      £300 credit and a £500 line are classified and £200 is unclassified or has no name, so 0.8;
+      a year with no lines has no K25. June 2017 has a file but is known to be missing payments, so
+      it isn't covered; December 2018 is missing only grants, so it is.
+    given:
+      - input: ref('spend25k_known_gaps')
+        rows:
+          - {group_code: G1, spend_month: 2017-06-01, missing: payments}
+          - {group_code: G1, spend_month: 2018-12-01, missing: grants only}
+      - input: ref('included_groups')
+        rows:
+          - {fy: 2019-20, group_code: G1, is_named_10: true}
+          - {fy: 2019-20, group_code: G2, is_named_10: false}
+      - input: ref('stg_spend_file')
+        rows:
+          - {file_id: F1, group_code: G1, period_start: 2016-04-01, period_end: 2019-12-31}
+          - {file_id: F2, group_code: G1, period_start: 2020-02-01, period_end: 2026-03-31}
+          - {file_id: F3, group_code: G2, period_start: 2019-04-01, period_end: 2019-04-30}
+      - input: ref('int_spend_line_sector')
+        rows:
+          - {group_code: G1, fy: 2019-20, amount_gbp: -300, supplier_norm: A, recipient_sector: NHS}
+          - {group_code: G1, fy: 2019-20, amount_gbp: 500, supplier_norm: B, recipient_sector: private and third sector}
+          - {group_code: G1, fy: 2019-20, amount_gbp: 100, supplier_norm: C, recipient_sector: unclassified}
+          - {group_code: G1, fy: 2019-20, amount_gbp: 100, supplier_norm: "", recipient_sector: unclassified}
+    expect:
+      rows:
+        - {group_code: G1, fy: 2016-17, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2017-18, months_covered: 11, months_missing: 2017-06, k25_classified_share: null}
+        - {group_code: G1, fy: 2018-19, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2019-20, months_covered: 11, months_missing: 2020-01, k25_classified_share: 0.8}
+        - {group_code: G1, fy: 2020-21, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2021-22, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2022-23, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2023-24, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2024-25, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2025-26, months_covered: 12, months_missing: null, k25_classified_share: null}
+
+  - name: cash_comparison_gate_and_null_rules
+    model: mart_cash_comparison
+    description: >
+      G1 2019-20 is comparable (K28 0.8125): K07 2, K08 from April 2020-21 1.5, K30 5, and 6 with
+      utilisation added back. G2 (K28 exactly 0.5) and G3 (exactly 2.0) are inside the band; G6
+      (0.3) and G7 (3.0) are outside, so their indices are null though computable. G4 2025-26 has a
+      negative cash March, April 2026-27 and accruals March, so K07, K08 and K30 are null. G5 is
+      missing an accruals month. G1 2020-21 has only an April and no accruals, and included_groups
+      has no row for it, but G1 is still one of the named 10. 2015-16 is outside the period.
+    given:
+      - input: ref('int_cash_month')
+        format: sql
+        rows: |
+          SELECT group_code, fy, month AS fiscal_month, CAST(cash AS DOUBLE) AS cash_gbp, 1 AS line_count
+          FROM (
+              SELECT 'G1' AS group_code, '2019-20' AS fy, range AS month,
+                  CASE WHEN range = 12 THEN 16 ELSE 8 END AS cash FROM range(1, 13)
+              UNION ALL SELECT 'G1', '2020-21', 1, 12
+              UNION ALL SELECT 'G1', '2015-16', 1, 99
+              UNION ALL SELECT 'G2', '2019-20', range, 5 FROM range(1, 13)
+              UNION ALL SELECT 'G3', '2019-20', range, 20 FROM range(1, 13)
+              UNION ALL SELECT 'G6', '2019-20', range, 3 FROM range(1, 13)
+              UNION ALL SELECT 'G7', '2019-20', range, 30 FROM range(1, 13)
+              UNION ALL SELECT 'G4', '2025-26', range, CASE WHEN range = 12 THEN -15 ELSE 15 END
+                  FROM range(1, 13)
+              UNION ALL SELECT 'G4', '2026-27', 1, -5
+              UNION ALL SELECT 'G5', '2019-20', range, 10 FROM range(1, 13)
+          ) AS cash_rows
+      - input: ref('int_comparable_accruals_month')
+        format: sql
+        rows: |
+          SELECT group_code, fy, month AS fiscal_month, CAST(comparable AS DOUBLE) AS comparable_gbp,
+              CAST(utilisation AS DOUBLE) AS utilisation_gbp
+          FROM (
+              SELECT 'G1' AS group_code, '2019-20' AS fy, range AS month,
+                  CASE WHEN range = 12 THEN 40 ELSE 8 END AS comparable,
+                  CASE WHEN range = 12 THEN 8 ELSE 0 END AS utilisation FROM range(1, 13)
+              UNION ALL SELECT 'G2', '2019-20', range, 10, 0 FROM range(1, 13)
+              UNION ALL SELECT 'G3', '2019-20', range, 10, 0 FROM range(1, 13)
+              UNION ALL SELECT 'G6', '2019-20', range, 10, 0 FROM range(1, 13)
+              UNION ALL SELECT 'G7', '2019-20', range, 10, 0 FROM range(1, 13)
+              UNION ALL SELECT 'G4', '2025-26', range, CASE WHEN range = 12 THEN -10 ELSE 10 END, 0
+                  FROM range(1, 13)
+              UNION ALL SELECT 'G5', '2019-20', range, 10, 0 FROM range(1, 12)
+          ) AS accruals_rows
+      - input: ref('included_groups')
+        rows:
+          - {fy: 2019-20, group_code: G1, is_named_10: true}
+      - input: ref('spend25k_date_basis')
+        rows:
+          - {group_code: G1, date_basis: payment}
+    expect:
+      rows:
+        - {group_code: G1, fy: 2019-20, is_named_10: true, date_basis: payment, coverage_status: comparable, k28_coverage: 0.8125, k07_cash_march_index: 2.0, k08_cash_april_index: 1.5, k30_accruals_march_index: 5.0, k30_with_utilisation_march_index: 6.0}
+        - {group_code: G1, fy: 2020-21, is_named_10: true, date_basis: payment, coverage_status: no accruals, k28_coverage: null, k07_cash_march_index: null, k08_cash_april_index: null, k30_accruals_march_index: null, k30_with_utilisation_march_index: null}
+        - {group_code: G2, fy: 2019-20, is_named_10: false, date_basis: null, coverage_status: comparable, k28_coverage: 0.5, k07_cash_march_index: 1.0, k08_cash_april_index: null, k30_accruals_march_index: 1.0, k30_with_utilisation_march_index: 1.0}
+        - {group_code: G3, fy: 2019-20, is_named_10: false, date_basis: null, coverage_status: comparable, k28_coverage: 2.0, k07_cash_march_index: 1.0, k08_cash_april_index: null, k30_accruals_march_index: 1.0, k30_with_utilisation_march_index: 1.0}
+        - {group_code: G6, fy: 2019-20, is_named_10: false, date_basis: null, coverage_status: cash below half of accruals, k28_coverage: 0.3, k07_cash_march_index: null, k08_cash_april_index: null, k30_accruals_march_index: null, k30_with_utilisation_march_index: null}
+        - {group_code: G7, fy: 2019-20, is_named_10: false, date_basis: null, coverage_status: cash above twice accruals, k28_coverage: 3.0, k07_cash_march_index: null, k08_cash_april_index: null, k30_accruals_march_index: null, k30_with_utilisation_march_index: null}
+        - {group_code: G4, fy: 2025-26, is_named_10: false, date_basis: null, coverage_status: comparable, k28_coverage: 1.5, k07_cash_march_index: null, k08_cash_april_index: null, k30_accruals_march_index: null, k30_with_utilisation_march_index: null}
+        - {group_code: G5, fy: 2019-20, is_named_10: false, date_basis: null, coverage_status: incomplete months, k28_coverage: null, k07_cash_march_index: null, k08_cash_april_index: null, k30_accruals_march_index: null, k30_with_utilisation_march_index: null}
+
+  - name: march_detail_index_contribution_and_large_payments
+    model: mart_march_detail
+    description: >
+      G1 2019-20 is complete: IT's March is three times its run rate (excess 22), RENT's half (excess
+      -11), so they contribute 2 and -1 of the department's excess of 11. G2 is incomplete, so K20 is
+      null. G4's March excess is negative, so its contribution is null though IT's index isn't; its CREDIT
+      category has a negative March, so that index is null. G3 has
+      no coverage row: large payments are counted (a credit isn't one) and nothing else. 2015-16 is out.
+    given:
+      - input: ref('int_private_spend_line')
+        format: sql
+        rows: |
+          SELECT group_code, fy, fiscal_month, CAST(amount AS DECIMAL(18, 2)) AS amount_gbp, category
+          FROM (
+              SELECT 'G1' AS group_code, '2019-20' AS fy, range AS fiscal_month,
+                  CASE WHEN range = 12 THEN 33 ELSE 11 END AS amount, 'IT' AS category FROM range(1, 13)
+              UNION ALL SELECT 'G1', '2019-20', range, CASE WHEN range = 12 THEN 11 ELSE 22 END, 'RENT'
+                  FROM range(1, 13)
+              UNION ALL SELECT 'G1', '2015-16', 12, 5, 'IT'
+              UNION ALL SELECT 'G2', '2019-20', range, 10, 'IT' FROM range(1, 13)
+              UNION ALL SELECT 'G4', '2019-20', range, CASE WHEN range = 12 THEN 5 ELSE 10 END, 'IT'
+                  FROM range(1, 13)
+              UNION ALL SELECT 'G4', '2019-20', range, CASE WHEN range = 12 THEN -11 ELSE 11 END, 'CREDIT'
+                  FROM range(1, 13)
+              UNION ALL SELECT 'G3', '2019-20', 12, 1000000, 'other'
+              UNION ALL SELECT 'G3', '2019-20', 12, 999999.99, 'other'
+              UNION ALL SELECT 'G3', '2019-20', 1, 1500000, 'other'
+              UNION ALL SELECT 'G3', '2019-20', 5, -2000000, 'other'
+          ) AS private_lines
+      - input: ref('mart_data_quality')
+        rows:
+          - {group_code: G1, fy: 2019-20, k23_coverage: 1}
+          - {group_code: G1, fy: 2015-16, k23_coverage: 1}
+          - {group_code: G2, fy: 2019-20, k23_coverage: 0.9}
+          - {group_code: G4, fy: 2019-20, k23_coverage: 1}
+      - input: ref('dim_expense_category')
+        rows:
+          - {category: IT, display_order: 4}
+          - {category: RENT, display_order: 8}
+    expect:
+      rows:
+        - {group_code: G1, fy: 2019-20, category: IT, display_order: 4, is_complete_year: true, k20_march_index: 3.0, march_excess_gbp: 22, k20_contribution: 2.0, large_payments_march: 0, large_payments_apr_feb: 0}
+        - {group_code: G1, fy: 2019-20, category: RENT, display_order: 8, is_complete_year: true, k20_march_index: 0.5, march_excess_gbp: -11, k20_contribution: -1.0, large_payments_march: 0, large_payments_apr_feb: 0}
+        - {group_code: G2, fy: 2019-20, category: IT, display_order: 4, is_complete_year: false, k20_march_index: null, march_excess_gbp: null, k20_contribution: null, large_payments_march: 0, large_payments_apr_feb: 0}
+        - {group_code: G4, fy: 2019-20, category: IT, display_order: 4, is_complete_year: true, k20_march_index: 0.5, march_excess_gbp: -5, k20_contribution: null, large_payments_march: 0, large_payments_apr_feb: 0}
+        - {group_code: G4, fy: 2019-20, category: CREDIT, display_order: null, is_complete_year: true, k20_march_index: null, march_excess_gbp: -22, k20_contribution: null, large_payments_march: 0, large_payments_apr_feb: 0}
+        - {group_code: G3, fy: 2019-20, category: other, display_order: null, is_complete_year: false, k20_march_index: null, march_excess_gbp: null, k20_contribution: null, large_payments_march: 1, large_payments_apr_feb: 1}
+
+  - name: concentration_compares_march_with_the_monthly_mean
+    model: mart_concentration
+    description: >
+      G1 2019-20: one supplier a month April to February (each monthly HHI 10,000), A 900 and B 300
+      pooled (6,250); in March A and B 300 each (5,000), C's credit takes it to zero and a blank
+      supplier is left out, so ΔHHI is -5,000. G2's March is B alone. "all" pools G1 and G2, and K25
+      pools too. G3's year is incomplete, so it's in neither. G4 2020-21 misses February, so its
+      mean and ΔHHI are null.
+    given:
+      - input: ref('int_private_spend_line')
+        format: sql
+        rows: |
+          SELECT group_code, fy, fiscal_month, supplier_norm, CAST(amount AS DECIMAL(18, 2)) AS amount_gbp
+          FROM (
+              SELECT g AS group_code, '2019-20' AS fy, range AS fiscal_month,
+                  CASE WHEN range <= 9 THEN 'A' ELSE 'B' END AS supplier_norm,
+                  CASE WHEN range <= 9 THEN 100 ELSE 150 END AS amount
+              FROM range(1, 12) CROSS JOIN (VALUES ('G1'), ('G2'), ('G3')) AS groups (g)
+              UNION ALL SELECT 'G1', '2019-20', 12, 'A', 300
+              UNION ALL SELECT 'G1', '2019-20', 12, 'B', 300
+              UNION ALL SELECT 'G1', '2019-20', 12, 'C', 50
+              UNION ALL SELECT 'G1', '2019-20', 12, 'C', -80
+              UNION ALL SELECT 'G1', '2019-20', 12, '', 999
+              UNION ALL SELECT 'G2', '2019-20', 12, 'B', 600
+              UNION ALL SELECT 'G4', '2020-21', 1, 'X', 100
+              UNION ALL SELECT 'G4', '2020-21', 12, 'X', 100
+              UNION ALL SELECT 'G1', '2015-16', 12, 'A', 100
+          ) AS private_lines
+      - input: ref('mart_data_quality')
+        rows:
+          - {group_code: G1, fy: 2019-20, k23_coverage: 1, spend_value_gbp: 100, classified_value_gbp: 90}
+          - {group_code: G2, fy: 2019-20, k23_coverage: 1, spend_value_gbp: 300, classified_value_gbp: 300}
+          - {group_code: G3, fy: 2019-20, k23_coverage: 0.5, spend_value_gbp: 10, classified_value_gbp: 10}
+          - {group_code: G4, fy: 2020-21, k23_coverage: 1, spend_value_gbp: 50, classified_value_gbp: 25}
+          - {group_code: G1, fy: 2015-16, k23_coverage: 1, spend_value_gbp: 1, classified_value_gbp: 1}
+    expect:
+      rows:
+        - {scope: G1, fy: 2019-20, departments: 1, hhi_march: 5000, hhi_apr_feb_mean: 10000, k21_delta_hhi: -5000, hhi_apr_feb_pooled: 6250, suppliers_march: 2, suppliers_apr_feb_mean: 1, k25_classified_share: 0.9}
+        - {scope: G2, fy: 2019-20, departments: 1, hhi_march: 10000, hhi_apr_feb_mean: 10000, k21_delta_hhi: 0, hhi_apr_feb_pooled: 6250, suppliers_march: 1, suppliers_apr_feb_mean: 1, k25_classified_share: 1.0}
+        - {scope: all, fy: 2019-20, departments: 2, hhi_march: 6250, hhi_apr_feb_mean: 10000, k21_delta_hhi: -3750, hhi_apr_feb_pooled: 6250, suppliers_march: 2, suppliers_apr_feb_mean: 1, k25_classified_share: 0.975}
+        - {scope: G4, fy: 2020-21, departments: 1, hhi_march: 10000, hhi_apr_feb_mean: null, k21_delta_hhi: null, hhi_apr_feb_pooled: 10000, suppliers_march: 1, suppliers_apr_feb_mean: 1, k25_classified_share: 0.5}
+        - {scope: all, fy: 2020-21, departments: 1, hhi_march: 10000, hhi_apr_feb_mean: null, k21_delta_hhi: null, hhi_apr_feb_pooled: 10000, suppliers_march: 1, suppliers_apr_feb_mean: 1, k25_classified_share: 0.5}
+
+  - name: march_detail_pools_complete_departments
+    model: mart_march_detail_pooled
+    description: >
+      2019-20 pools G1 and G2 (G3's year is incomplete). IT's index is defined for G1 only, so it's
+      G1's 30 / 10, not (30 - 3) / (10 + 8). Excess adds up (20 - 11 = 9 for IT, 9 - 2 = 7 in all), so
+      IT contributes 9 / 7 and RENT -2 / 7. In 2020-21 the pooled excess is negative, so
+      contribution is null. Large payments add up.
+    given:
+      - input: ref('mart_march_detail')
+        rows:
+          - {group_code: G1, fy: 2019-20, category: IT, display_order: 4, is_complete_year: true, march_gbp: 30, run_rate_gbp: 10, k20_march_index: 3.0, march_excess_gbp: 20, large_payments_march: 2, large_payments_apr_feb: 5}
+          - {group_code: G2, fy: 2019-20, category: IT, display_order: 4, is_complete_year: true, march_gbp: -3, run_rate_gbp: 8, k20_march_index: null, march_excess_gbp: -11, large_payments_march: 1, large_payments_apr_feb: 0}
+          - {group_code: G2, fy: 2019-20, category: RENT, display_order: 8, is_complete_year: true, march_gbp: -1, run_rate_gbp: 1, k20_march_index: null, march_excess_gbp: -2, large_payments_march: 0, large_payments_apr_feb: 0}
+          - {group_code: G3, fy: 2019-20, category: IT, display_order: 4, is_complete_year: false, march_gbp: 99, run_rate_gbp: null, k20_march_index: null, march_excess_gbp: null, large_payments_march: 9, large_payments_apr_feb: 9}
+          - {group_code: G1, fy: 2020-21, category: IT, display_order: 4, is_complete_year: true, march_gbp: 5, run_rate_gbp: 10, k20_march_index: 0.5, march_excess_gbp: -5, large_payments_march: 0, large_payments_apr_feb: 3}
+    expect:
+      rows:
+        - {fy: 2019-20, category: IT, departments: 2, march_gbp: 27, run_rate_gbp: 18, k20_march_index: 3.0, march_excess_gbp: 9, total_march_excess_gbp: 7, k20_contribution: 1.2857142857142858, large_payments_march: 3, large_payments_apr_feb: 5}
+        - {fy: 2019-20, category: RENT, departments: 1, march_gbp: -1, run_rate_gbp: 1, k20_march_index: null, march_excess_gbp: -2, total_march_excess_gbp: 7, k20_contribution: -0.2857142857142857, large_payments_march: 0, large_payments_apr_feb: 0}
+        - {fy: 2020-21, category: IT, departments: 1, march_gbp: 5, run_rate_gbp: 10, k20_march_index: 0.5, march_excess_gbp: -5, total_march_excess_gbp: -5, k20_contribution: null, large_payments_march: 0, large_payments_apr_feb: 3}

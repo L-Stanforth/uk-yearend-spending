@@ -147,6 +147,172 @@ seeds:
         control_budget: varchar
         explanation: varchar
 
+  - name: map_expense_type
+    description: >
+      Each named department's £25k expense types (normalised by normalise_expense_type) covering
+      95% of its private and third sector value over FY 2016-17 to 2025-26, with a K20 category
+      (ADR 0031). source is rule where the expense_category_rules draft was checked and kept,
+      reviewed where I set it by hand. Drafted and reviewed on 28/12/2026; 798 rows.
+    config:
+      column_types:
+        group_code: varchar
+        expense_type: varchar
+        category: varchar
+        source: varchar
+    columns:
+      - name: category
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_expense_category')
+                field: category
+      - name: source
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [rule, reviewed]
+  - name: expense_category_rules
+    description: >
+      Keyword patterns that draft a K20 category for an expense type map_expense_type doesn't list;
+      the lowest rule_order that matches wins (ADR 0031). DuckDB regular expressions, no lookbehind.
+    config:
+      column_types:
+        rule_order: integer
+        category: varchar
+        pattern: varchar
+    columns:
+      - name: rule_order
+        data_tests:
+          - unique
+          - not_null
+      - name: category
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_expense_category')
+                field: category
+  - name: dim_expense_category
+    description: The 19 K20 categories and unmapped, in the order page 5 lists them.
+    config:
+      column_types:
+        category: varchar
+        display_order: integer
+        is_mapped: boolean
+    columns:
+      - name: category
+        data_tests:
+          - unique
+          - not_null
+  - name: spend25k_date_basis
+    description: >
+      What each named department's £25k date column means, flagged on K07 and K08 (doc 03, ADR
+      0030). payment where most files head it payment date, invoice paid date or date paid; mixed
+      where the department's GOV.UK pages say some lines carry another date; not stated otherwise.
+      Measured on 28/12/2026 from every file's date header and every page's text.
+    config:
+      column_types:
+        group_code: varchar
+        date_basis: varchar
+        evidence: varchar
+    columns:
+      - name: group_code
+        data_tests:
+          - unique
+          - not_null
+      - name: date_basis
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [payment, mixed, not stated]
+  - name: spend25k_known_gaps
+    description: >
+      Months whose published £25k files are known to be incomplete or wrong, one row per named
+      department and month, with the evidence (ADR 0034). The cash comparison (K07, K08, K28) treats
+      every month here as missing. K23 leaves out only those marked payments (missing, or published
+      with the wrong amounts), so K20 to K22 keep a month that is missing grants to public bodies
+      and nothing else.
+    config:
+      column_types:
+        group_code: varchar
+        spend_month: date
+        missing: varchar
+        reason: varchar
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || spend_month"
+    columns:
+      - name: group_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('included_groups')
+                field: group_code
+      - name: spend_month
+        description: The first of the month.
+        data_tests:
+          - not_null
+      - name: missing
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [payments, grants only]
+  - name: spend25k_header_aliases
+    description: >
+      The £25k files' header names (as ingest.spend25k_load tidies them) that map to a canonical
+      column, measured against all 2,815 files on 28/12/2026. alias_rank orders the names that can
+      stand for one column: when a file has two, the lower rank wins (YJB's amount over its
+      distribution line amount, which leaves out VAT). Names not listed stay in bronze only. The
+      loader also uses it to find the header row.
+    config:
+      column_types:
+        alias: varchar
+        canonical_column: varchar
+        alias_rank: integer
+    columns:
+      - name: alias
+        data_tests:
+          - unique
+          - not_null
+      - name: canonical_column
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [department_family, entity, payment_date, expense_type, expense_area,
+                  supplier, transaction_number, amount, description, supplier_postcode,
+                  supplier_type, contract_number, project_code, expenditure_type]
+
+  - name: map_source_org
+    description: >
+      The matched scope (ADR 0028): each £25k entity spelling (lower case, spaces collapsed; blank
+      is a spelling) in a department's files, mapped to the OSCAR organisation whose accounts hold
+      it, for the dates in valid_from to valid_to. An executive agency maps to its department's own
+      organisation, as OSCAR doesn't split them out; a body with no OSCAR organisation (a trading
+      fund, a company) has none and is outside the matched scope. A row with a page applies only to
+      files from that GOV.UK page and wins over the department's general row. Built from the
+      entity survey of 28/12/2026.
+    config:
+      column_types:
+        group_code: varchar
+        entity: varchar
+        page: varchar
+        valid_from: date
+        valid_to: date
+        organisation_code: varchar
+        note: varchar
+    columns:
+      - name: group_code
+        data_tests:
+          - not_null
+      - name: valid_from
+        data_tests:
+          - not_null
+      - name: valid_to
+        data_tests:
+          - not_null
+
   - name: explained_rejects
     description: >
       Rejected source rows that have been looked at and explained, by file and row number. K27
@@ -253,3 +419,37 @@ seeds:
     data_tests:
       - unique:
           column_name: "fy || '|' || group_code"
+
+  - name: supplier_sector_review
+    description: >
+      K19 step 1 and K26: the hand-checked recipient sector of each department's 50 largest £25k
+      suppliers by value either way, FY 2016-17 to 2025-26, keyed by normalised supplier name
+      (normalise_supplier_name). A supplier the ONS reclassified has one row per sector, with dates
+      that don't overlap. evidence says where the sector comes from. Never published: it names
+      suppliers from the £25k files (ADR 0007).
+    config:
+      column_types:
+        supplier_norm: varchar
+        valid_from: date
+        valid_to: date
+        recipient_sector: varchar
+        evidence: varchar
+    columns:
+      - name: supplier_norm
+        data_tests:
+          - not_null
+      - name: valid_from
+        data_tests:
+          - not_null
+      - name: valid_to
+        data_tests:
+          - not_null
+      - name: recipient_sector
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['central government', 'local government and schools', 'NHS', 'other public sector',
+                  'private and third sector', 'unclassified']
+      - name: evidence
+        data_tests:
+          - not_null

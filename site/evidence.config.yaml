@@ -17,6 +17,18 @@ theme:
     nonpay:
       light: "#f47230"
       dark: "#e76624"
+    accruals:
+      light: "#257de0"
+      dark: "#338ced"
+    cash:
+      light: "#f47230"
+      dark: "#e76624"
+    rose:
+      light: "#ec4647"
+      dark: "#ec4647"
+    fell:
+      light: "#257de0"
+      dark: "#257de0"
     selected:
       light: "#257de0"
       dark: "#257de0"

@@ -1,0 +1,32 @@
+[
+{
+"slug": "department-for-transport",
+"title": "Department for Transport",
+"format": "Ministerial department",
+"abbreviation": "DfT",
+"govuk_status": "live",
+"closed_at": "",
+"parent_organisations": "",
+"superseding_organisations": ""
+},
+{
+"slug": "education-funding-agency",
+"title": "Education Funding Agency",
+"format": "Executive agency",
+"abbreviation": "EFA",
+"govuk_status": "closed",
+"closed_at": "2017-04-01T00:00:00.000+01:00",
+"parent_organisations": "department-for-education",
+"superseding_organisations": "education-and-skills-funding-agency"
+},
+{
+"slug": "public-health-england",
+"title": "Public Health England",
+"format": "Executive agency",
+"abbreviation": "PHE",
+"govuk_status": "closed",
+"closed_at": "2021-10-01T00:00:00.000+01:00",
+"parent_organisations": "department-of-health-and-social-care",
+"superseding_organisations": "office-for-health-improvement-and-disparities|uk-health-security-agency"
+}
+]

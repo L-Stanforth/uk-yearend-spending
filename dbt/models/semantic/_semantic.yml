@@ -160,6 +160,90 @@ semantic_models:
         agg: sum
         expr: "CASE WHEN limit_used_share IS NOT NULL THEN carry_forward_limit_gbp END"
 
+  - name: cash_comparison
+    description: mart_cash_comparison, one row per OSCAR group and FY (ADR 0030).
+    model: ref('mart_cash_comparison')
+    defaults:
+      agg_time_dimension: fy_start
+    entities:
+      - name: cash_comparison_row
+        type: primary
+        expr: "group_code || '|' || fy"
+    dimensions:
+      - name: fy_start
+        type: time
+        expr: "CAST(LEFT(fy, 4) || '-04-01' AS DATE)"
+        type_params:
+          time_granularity: day
+      - name: fy
+        type: categorical
+      - name: group_code
+        type: categorical
+      - name: coverage_status
+        type: categorical
+      - name: date_basis
+        type: categorical
+      - name: is_named_10
+        type: categorical
+      - name: is_covid_regime
+        type: categorical
+    measures:
+      - name: coverage_numerator_gbp
+        agg: sum
+        expr: "CASE WHEN k28_coverage IS NOT NULL THEN cash_fy_gbp END"
+      - name: coverage_denominator_gbp
+        agg: sum
+        expr: "CASE WHEN k28_coverage IS NOT NULL THEN accruals_fy_gbp END"
+      - name: cash_march_index_numerator_gbp
+        agg: sum
+        expr: "CASE WHEN k07_cash_march_index IS NOT NULL THEN cash_march_gbp END"
+      - name: cash_march_index_denominator_gbp
+        agg: sum
+        expr: "CASE WHEN k07_cash_march_index IS NOT NULL THEN cash_run_rate_gbp END"
+      - name: cash_april_index_numerator_gbp
+        agg: sum
+        expr: "CASE WHEN k08_cash_april_index IS NOT NULL THEN cash_april_next_gbp END"
+      - name: cash_april_index_denominator_gbp
+        agg: sum
+        expr: "CASE WHEN k08_cash_april_index IS NOT NULL THEN cash_run_rate_gbp END"
+      - name: accruals_march_index_numerator_gbp
+        agg: sum
+        expr: "CASE WHEN k30_accruals_march_index IS NOT NULL THEN accruals_march_gbp END"
+      - name: accruals_march_index_denominator_gbp
+        agg: sum
+        expr: "CASE WHEN k30_accruals_march_index IS NOT NULL THEN accruals_run_rate_gbp END"
+
+  - name: march_detail
+    description: mart_march_detail, one row per department, K20 category and FY (ADR 0031).
+    model: ref('mart_march_detail')
+    defaults:
+      agg_time_dimension: fy_start
+    entities:
+      - name: march_detail_row
+        type: primary
+        expr: "group_code || '|' || fy || '|' || category"
+    dimensions:
+      - name: fy_start
+        type: time
+        expr: "CAST(LEFT(fy, 4) || '-04-01' AS DATE)"
+        type_params:
+          time_granularity: day
+      - name: fy
+        type: categorical
+      - name: group_code
+        type: categorical
+      - name: category
+        type: categorical
+      - name: is_covid_regime
+        type: categorical
+    measures:
+      - name: category_march_index_numerator_gbp
+        agg: sum
+        expr: "CASE WHEN k20_march_index IS NOT NULL THEN march_gbp END"
+      - name: category_march_index_denominator_gbp
+        agg: sum
+        expr: "CASE WHEN k20_march_index IS NOT NULL THEN run_rate_gbp END"
+
 metrics:
   # Numerators and denominators. A phasing row is one of three cost types, so every phasing
   # metric below filters on cost_type: summing across them would count the slice three times.
@@ -254,6 +338,57 @@ metrics:
     type: simple
     type_params:
       measure: limit_used_denominator_gbp
+
+  - name: coverage_numerator_gbp
+    label: Matched cash, where K28 is defined (£)
+    type: simple
+    type_params:
+      measure: coverage_numerator_gbp
+  - name: coverage_denominator_gbp
+    label: Comparable accruals, where K28 is defined (£)
+    type: simple
+    type_params:
+      measure: coverage_denominator_gbp
+  - name: cash_march_index_numerator_gbp
+    label: March matched cash, where K07 is defined (£)
+    type: simple
+    type_params:
+      measure: cash_march_index_numerator_gbp
+  - name: cash_march_index_denominator_gbp
+    label: Matched cash run rate, where K07 is defined (£)
+    type: simple
+    type_params:
+      measure: cash_march_index_denominator_gbp
+  - name: cash_april_index_numerator_gbp
+    label: Next April's matched cash, where K08 is defined (£)
+    type: simple
+    type_params:
+      measure: cash_april_index_numerator_gbp
+  - name: cash_april_index_denominator_gbp
+    label: Matched cash run rate, where K08 is defined (£)
+    type: simple
+    type_params:
+      measure: cash_april_index_denominator_gbp
+  - name: accruals_march_index_numerator_gbp
+    label: March comparable accruals, where K30 is defined (£)
+    type: simple
+    type_params:
+      measure: accruals_march_index_numerator_gbp
+  - name: accruals_march_index_denominator_gbp
+    label: Comparable accruals run rate, where K30 is defined (£)
+    type: simple
+    type_params:
+      measure: accruals_march_index_denominator_gbp
+  - name: category_march_index_numerator_gbp
+    label: Private-sector March cash in a category, where K20 is defined (£)
+    type: simple
+    type_params:
+      measure: category_march_index_numerator_gbp
+  - name: category_march_index_denominator_gbp
+    label: Private-sector run rate in a category, where K20 is defined (£)
+    type: simple
+    type_params:
+      measure: category_march_index_denominator_gbp
 
   # KPIs
   - name: march_excess_gbp
@@ -457,3 +592,68 @@ metrics:
         column: limit_used_share
         numerator: net_carry_forward_gbp
         denominator: carry_forward_limit_gbp
+  - name: coverage
+    label: Matched cash as a share of comparable accruals (K28)
+    type: ratio
+    type_params:
+      numerator: coverage_numerator_gbp
+      denominator: coverage_denominator_gbp
+    config:
+      meta:
+        kpi: K28
+        model: mart_cash_comparison
+        column: k28_coverage
+        numerator: cash_fy_gbp
+        denominator: accruals_fy_gbp
+  - name: cash_march_index
+    label: Cash March index (K07)
+    type: ratio
+    type_params:
+      numerator: cash_march_index_numerator_gbp
+      denominator: cash_march_index_denominator_gbp
+    config:
+      meta:
+        kpi: K07
+        model: mart_cash_comparison
+        column: k07_cash_march_index
+        numerator: cash_march_gbp
+        denominator: cash_run_rate_gbp
+  - name: cash_april_index
+    label: Cash April index, next FY's April over this FY's run rate (K08)
+    type: ratio
+    type_params:
+      numerator: cash_april_index_numerator_gbp
+      denominator: cash_april_index_denominator_gbp
+    config:
+      meta:
+        kpi: K08
+        model: mart_cash_comparison
+        column: k08_cash_april_index
+        numerator: cash_april_next_gbp
+        denominator: cash_run_rate_gbp
+  - name: accruals_march_index
+    label: Comparable accruals March index (K30)
+    type: ratio
+    type_params:
+      numerator: accruals_march_index_numerator_gbp
+      denominator: accruals_march_index_denominator_gbp
+    config:
+      meta:
+        kpi: K30
+        model: mart_cash_comparison
+        column: k30_accruals_march_index
+        numerator: accruals_march_gbp
+        denominator: accruals_run_rate_gbp
+  - name: category_march_index
+    label: March index by expense category (K20)
+    type: ratio
+    type_params:
+      numerator: category_march_index_numerator_gbp
+      denominator: category_march_index_denominator_gbp
+    config:
+      meta:
+        kpi: K20
+        model: mart_march_detail
+        column: k20_march_index
+        numerator: march_gbp
+        denominator: run_rate_gbp

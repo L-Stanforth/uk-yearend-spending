@@ -74,7 +74,7 @@ These are **low-fidelity** layouts: what goes where, which chart form, which met
 | Element | Form (and why) | Data |
 |---|---|---|
 | Monthly profile | **Columns** with a reference line. First-reported March shown as a tick on the March column, so year-end revisions are visible (ADR 0005 rule 1) | `mart_phasing` month columns, K02, K06 |
-| Cash vs accruals | **Indexed lines on one axis**: two measures on different scales become comparable without a dual axis. Shown only when cash coverage ≥ 50%, otherwise a labelled empty state | `mart_cash_comparison` K30 path (comparable accruals), K07/K08 path (cash), K28 |
+| Cash vs accruals | **Indexed lines on one axis**: two measures on different scales become comparable without a dual axis. Shown only when 0.5 ≤ K28 ≤ 2.0 ([ADR 0030](../decisions/0030-cash-vs-accruals.md)), otherwise a labelled empty state that says why | `mart_cash_comparison` K30 path (comparable accruals), K07/K08 path (cash), K28 |
 | Heatmap | **Diverging heatmap**: above or below a 1.0 baseline is a polarity job. Grid of departments × years | `mart_phasing` K03 |
 | First-reported toggle | Checkbox. Switches K03 to K03b and the pay control to K31b–K33b (March before year-end revisions, from R12) | `mart_phasing` K03b, K31b–K33b |
 | Pay control | **Paired dots (dumbbell) on one axis**: two indices on the same scale, so the gap reads as a length without a dual axis. Pay can't be rushed, so a gap means non-pay rose beyond the year-end accounting that also hits pay ([ADR 0006](../decisions/0006-spike-test-pay-control-and-scope.md)) | `mart_phasing` rows with `cost_type` pay and non-pay: K31, K32, K33 |
@@ -152,8 +152,8 @@ These are **low-fidelity** layouts: what goes where, which chart form, which met
 │ 214 vs 120   │ March index  │ classification coverage per row (K25)      │
 │ (K22)        │ (K19)        │                                            │
 ├──────────────┴──────────────┴────────────────────────────────────────────┤
-│ Top 20 suppliers in March (organisations only): March £ · Apr–Feb avg ·  │
-│ ratio · category                                                         │
+│ Categories: March £ · Apr–Feb avg · March index · contribution ·         │
+│ payments ≥£1m (no supplier names, ADR 0031)                              │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -163,7 +163,7 @@ These are **low-fidelity** layouts: what goes where, which chart form, which met
 | Share shift | **Dumbbell**: before → after per item | `mart_march_detail` |
 | HHI | **Dumbbell** per department, with coverage alongside so a reader can judge it | `mart_concentration` K21, K25 |
 | Stat tiles | Single numbers with a comparison | K22; `mart_transfers` by recipient sector (K19) |
-| Top suppliers | **Table**: more than 7 items, and exact values matter | `mart_march_detail`, with sole traders excluded |
+| Category table | **Table**: more than 7 items, and exact values matter. No supplier names: ADR 0007 keeps supplier-level data out of every release ([ADR 0031](../decisions/0031-what-gets-bought-in-march.md)) | `mart_march_detail` K20, K22 |
 
 ## Page 6. Data and method
 
@@ -215,6 +215,17 @@ Pages 1, 3 and 4 are built from the stage 2 marts. Where the build differs from 
 - **Page 4's forecast path is two charts.** K14 (controllable spend) is drawn against the final return, the basis K15 grades. K17 (final plan less the control-total forecast) is drawn against the K12 limit. The plan includes items like depreciation that controllable spend leaves out, so one chart with the plan as a reference line would mix two bases.
 - **Page 4's scatter uses colour, not shape, for the carry-forward position** (above the limit, at or below, no comparison: three categories). Evidence's scatter can't vary the marker shape by series. The selected department's years are small dark points with the selected year labelled; r and n are in the caption. Page 4 also shows the wording rule result ([ADR 0025](../decisions/0025-late-spend-up-revisions-and-wording-rule.md)).
 - `mart_wording_rule` always returns its two variant rows (worded "insufficient data" when there are no department-years), because Evidence can't read back an empty table.
+
+## As built in stage 3 (chunk 7)
+
+Page 5 is new, and pages 1, 2 and 6 lose their "not built yet" notes. Where the build differs from the sketches above:
+
+- **Page 2's cash vs accruals is dots per year, not a monthly line.** One chart pairs the March index of comparable accruals (K30) and cash (K07) for each year, and a second shows the next April's cash index (K08). A monthly indexed line would need each month divided by the run rate on the page. Years outside the coverage band have no dots; the table and the answer sentence give `coverage_status`. K08 has its own chart because the checked palette has two series colours.
+- **Page 5 has no category share dumbbell.** Contribution already says which categories make up the March excess. The top supplier table is a category table (ADR 0031).
+- **Page 5's "All named departments"** reads `mart_march_detail_pooled`, so contribution is pooled in dbt, not on the page. The K19 tile shows public-sector payments in March against the monthly average in £, for department-years with a complete year, rather than an index.
+- **Page 5's HHI chart uses short labels** (CO, DfE, DfT, DHSC, …), because the axis cuts off full names. The table carries both. A typical month (grey) is context; March is the accent.
+- **Page 6's coverage grid is department × year,** each cell showing months covered with an icon and words, the missing months, and K25. Only MoD's March 2018 is missing, so a month grid would be 119 ticks and one gap.
+- Long category names are cut off at the left of page 5's contribution chart ("custody, probation and asylum services"); the table has them in full.
 
 ## Evidence and the semantic layer: who builds what
 

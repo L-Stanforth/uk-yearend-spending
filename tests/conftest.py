@@ -6,9 +6,14 @@ import pytest
 from dbt.adapters.duckdb.connections import DuckDBConnectionManager
 from dbt.cli.main import dbtRunner
 
+from uk_yearend_spending.ingest.organisations import load_organisations
 from uk_yearend_spending.ingest.oscar1 import LoadResult, load_oscar1_zip
 from uk_yearend_spending.ingest.oscar2 import load_annual, load_inyear
-from uk_yearend_spending.ingest.reference import load_reference_pesa
+from uk_yearend_spending.ingest.reference import (
+    load_reference_pesa,
+    load_reference_pscg,
+)
+from uk_yearend_spending.ingest.spend25k_load import load_spend25k
 
 DBT_DIR = Path(__file__).parents[1] / "dbt"
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -66,6 +71,23 @@ def fixture_warehouse(tmp_path_factory: pytest.TempPathFactory) -> FixtureWareho
         bronze,
         "https://example.test/pss.xlsx",
     )
+    load_reference_pscg(
+        FIXTURES / "reference/pscgdec2026_trimmed.xlsx",
+        bronze,
+        "https://example.test/pscg.xlsx",
+    )
+    load_organisations(FIXTURES / "reference/govuk_organisations_trimmed.json", bronze)
+    load_spend25k(
+        FIXTURES / "spend25k/synthetic_spend_over_25000_march_2020.csv",
+        bronze,
+        "https://example.test/spend_march_2020.csv",
+    )
+    load_spend25k(
+        FIXTURES
+        / "spend25k/synthetic_spend_over_25000_april_2019_to_february_2020.csv",
+        bronze,
+        "https://example.test/spend_2019_20.csv",
+    )
     sources = tmp_path / "oscar1.csv"
     sources.write_text(
         "url,release,fy,bytes,sha256,is_selected\n"
@@ -88,6 +110,21 @@ def fixture_warehouse(tmp_path_factory: pytest.TempPathFactory) -> FixtureWareho
         "url,release,fy,bytes,sha256,is_selected\n"
         "https://example.test/pss.xlsx,2026-11,2025-26,0,,true\n"
     )
+    pscg_sources = tmp_path / "reference_pscg.csv"
+    pscg_sources.write_text(
+        "url,release,fy,bytes,sha256,is_selected\n"
+        "https://example.test/pscg.xlsx,2026-12,2026-27,0,,true\n"
+    )
+    # The synthetic files are filed under DfT, so their blank entity maps through map_source_org.
+    # Together they make DfT 2019-20 a complete year.
+    spend25k_sources = tmp_path / "spend25k.csv"
+    spend25k_sources.write_text(
+        "group_code,fy,period_start,period_end,title,page,url,format,bytes,sha256\n"
+        "DFT004,2019-20,2020-03,2020-03,Synthetic March 2020,/government/publications/example,"
+        "https://example.test/spend_march_2020.csv,csv,0,\n"
+        "DFT004,2019-20,2019-04,2020-02,Synthetic April 2019 to February 2020,"
+        "/government/publications/example,https://example.test/spend_2019_20.csv,csv,0,\n"
+    )
     warehouse = tmp_path / "warehouse.duckdb"
 
     with pytest.MonkeyPatch.context() as monkeypatch:
@@ -106,6 +143,8 @@ def fixture_warehouse(tmp_path_factory: pytest.TempPathFactory) -> FixtureWareho
                         "oscar2_inyear_sources": str(inyear_sources),
                         "oscar2_annual_sources": str(annual_sources),
                         "reference_pesa_sources": str(reference_sources),
+                        "spend25k_sources": str(spend25k_sources),
+                        "reference_pscg_sources": str(pscg_sources),
                     }
                 ),
             ]

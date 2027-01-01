@@ -1,0 +1,24 @@
+Department Family,Entity,Date,Expense Type,Expense Area,Supplier,Transaction Number,Amount,Description
+Example Department,,15/04/2019,Consultancy,Finance,EXAMPLE CONSULTING LTD,2001,40000.00,Advice
+Example Department,,20/04/2019,IT services,Digital,EXAMPLE IT LTD,2002,60000.00,Support
+Example Department,,15/05/2019,Consultancy,Finance,EXAMPLE CONSULTING LTD,2003,41000.00,Advice
+Example Department,,20/05/2019,IT services,Digital,EXAMPLE IT LTD,2004,62000.00,Support
+Example Department,,15/06/2019,Consultancy,Finance,EXAMPLE CONSULTING LTD,2005,42000.00,Advice
+Example Department,,20/06/2019,IT services,Digital,EXAMPLE IT LTD,2006,64000.00,Support
+Example Department,,15/07/2019,Consultancy,Finance,EXAMPLE CONSULTING LTD,2007,43000.00,Advice
+Example Department,,20/07/2019,IT services,Digital,EXAMPLE IT LTD,2008,66000.00,Support
+Example Department,,15/08/2019,Consultancy,Finance,EXAMPLE CONSULTING LTD,2009,44000.00,Advice
+Example Department,,20/08/2019,IT services,Digital,EXAMPLE IT LTD,2010,68000.00,Support
+Example Department,,15/09/2019,Consultancy,Finance,EXAMPLE CONSULTING LTD,2011,45000.00,Advice
+Example Department,,20/09/2019,IT services,Digital,EXAMPLE IT LTD,2012,70000.00,Support
+Example Department,,15/10/2019,Consultancy,Finance,EXAMPLE CONSULTING LTD,2013,46000.00,Advice
+Example Department,,20/10/2019,IT services,Digital,EXAMPLE IT LTD,2014,72000.00,Support
+Example Department,,15/11/2019,Consultancy,Finance,EXAMPLE CONSULTING LTD,2015,47000.00,Advice
+Example Department,,20/11/2019,IT services,Digital,EXAMPLE IT LTD,2016,74000.00,Support
+Example Department,,15/12/2019,Consultancy,Finance,EXAMPLE CONSULTING LTD,2017,48000.00,Advice
+Example Department,,20/12/2019,IT services,Digital,EXAMPLE IT LTD,2018,76000.00,Support
+Example Department,,15/01/2020,Consultancy,Finance,EXAMPLE CONSULTING LTD,2019,49000.00,Advice
+Example Department,,20/01/2020,IT services,Digital,EXAMPLE IT LTD,2020,78000.00,Support
+Example Department,,15/02/2020,Consultancy,Finance,EXAMPLE CONSULTING LTD,2021,50000.00,Advice
+Example Department,,20/02/2020,IT services,Digital,EXAMPLE IT LTD,2022,80000.00,Support
+Example Department,,25/09/2019,IT services,Digital,EXAMPLE IT LTD,2023,1500000.00,Licences

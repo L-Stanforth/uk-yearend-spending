@@ -3,7 +3,7 @@
 -- |final|. A month is first reported in the earliest return whose release-calendar months of outturn
 -- include it. That return must survive the missing-return rule, and the department-year must not be
 -- in arrears, because a department a month behind reports each month's actual one return later
--- (ADR 0006 rule 3.2). Otherwise K29 is null. Its own mart until mart_data_quality is built.
+-- (ADR 0006 rule 3.2). Otherwise K29 is null.
 WITH month_rows AS (
     SELECT
         resolved.group_code,
