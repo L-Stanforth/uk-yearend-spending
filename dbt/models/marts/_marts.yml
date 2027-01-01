@@ -624,7 +624,7 @@ models:
         description: Matched cash in April of the next FY, the K08 numerator. Null for 2025-26 until 2026-27's April file.
         config: {meta: {kpi: K08}}
       - name: k08_cash_april_index
-        description: cash_april_next_gbp / cash_run_rate_gbp where comparable; null when either is <= 0.
+        description: cash_april_next_gbp / cash_run_rate_gbp where this FY is comparable (the next needn't be); null when either is <= 0.
         config: {meta: {kpi: K08}}
       - name: accruals_run_rate_gbp
         description: Mean comparable accruals April to February, the K30 denominator.

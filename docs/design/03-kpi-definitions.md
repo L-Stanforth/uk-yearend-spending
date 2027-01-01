@@ -118,7 +118,7 @@ K23–K27 and K35 (data quality) are in section 4. **Bold** marks the headline K
 
 **K07 Cash March index.** Matched cash spend, by payment date: March ÷ mean of April–February, same FY. Same null rules as K03, and shown only where K28 passes the gate.
 
-**K08 Cash April index.** April payments of FY *y+1* ÷ the April–February run rate of FY *y*, same scope and gate. A rush paid for after year end shows up here, but so do the new year's grants paid up front in April, so K08 alone can't tell them apart.
+**K08 Cash April index.** April payments of FY *y+1* ÷ the April–February run rate of FY *y*, same scope, and shown only where FY *y* passes the gate. FY *y+1* supplies one month and doesn't have to pass ([ADR 0030](../decisions/0030-cash-vs-accruals.md)). A rush paid for after year end shows up here, but so do the new year's grants paid up front in April, so K08 alone can't tell them apart.
 
 **K30 Comparable accruals March index.** K03 computed on **comparable accruals** (matched organisations, non-pay categories). The fair counterpart to K07 and K08, under the same gate.
 
