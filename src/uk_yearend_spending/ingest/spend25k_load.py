@@ -40,7 +40,6 @@ from xml.etree import ElementTree
 
 from uk_yearend_spending.ingest.oscar1 import DEFAULT_BRONZE_DIR, LoadResult, Records
 from uk_yearend_spending.ingest.oscar2 import (
-    _MAIN,
     _shared_strings,
     _sheet_parts,
     _sheet_rows,
@@ -52,8 +51,6 @@ SOURCE_ERA = "spend_line"
 ALIASES = Path("dbt/seeds/spend25k_header_aliases.csv")
 MISSING_HEADERS = Path("sources/spend25k_missing_headers.csv")
 HEADER_SEARCH_ROWS = 25
-# Latin-1 decodes any byte, so it takes the few files with bytes Windows-1252 leaves undefined.
-ENCODINGS = ("utf-8-sig", "cp1252", "latin-1")
 
 _TABLE = "{urn:oasis:names:tc:opendocument:xmlns:table:1.0}"
 _TEXT = "{urn:oasis:names:tc:opendocument:xmlns:text:1.0}"
@@ -67,8 +64,6 @@ _ODS_VALUE = {
     "time": "time-value",
     "boolean": "boolean-value",
 }
-
-log = logging.getLogger(__name__)
 
 # A sheet's rows as (cells, raw text), the raw text kept for a reject.
 Rows = Iterator[tuple[list[str], str]]
@@ -123,13 +118,14 @@ def header_columns(
 
 
 def decode(data: bytes) -> str:
-    """The file's text in the first of ENCODINGS that decodes every byte."""
-    for encoding in ENCODINGS:
+    """The file's text, as UTF-8 if it is, else Windows-1252, else Latin-1."""
+    for encoding in ("utf-8-sig", "cp1252"):
         try:
             return data.decode(encoding)
         except UnicodeDecodeError:
             continue
-    raise AssertionError("Latin-1 decodes every byte")
+    # It decodes any byte, so it takes the few files with bytes Windows-1252 leaves undefined.
+    return data.decode("latin-1")
 
 
 def csv_rows(data: bytes) -> Rows:
@@ -147,10 +143,8 @@ def csv_rows(data: bytes) -> Rows:
 
 
 def _xlsx_sheets(zf: zipfile.ZipFile) -> Iterator[tuple[str, Rows]]:
-    workbook = ElementTree.fromstring(zf.read("xl/workbook.xml"))
-    names = [sheet.get("name", "") for sheet in workbook.iter(f"{_MAIN}sheet")]
     shared = _shared_strings(zf)
-    for name, part in zip(names, _sheet_parts(zf), strict=True):
+    for name, part in _sheet_parts(zf).items():
         with zf.open(part) as f:
             # A sheet row has no source line, so a reject keeps its cells joined by pipes.
             yield name, ((row, "|".join(row)) for row in _sheet_rows(f, shared))

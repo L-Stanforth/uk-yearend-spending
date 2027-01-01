@@ -58,20 +58,9 @@ OVER_500 = re.compile(r"£\s?500\b")
 FORMAT_RANK = ("csv", "xlsx", "xls", "ods", "zip", "pdf")
 
 MONTHS = (
-    "jan",
-    "feb",
-    "mar",
-    "apr",
-    "may",
-    "jun",
-    "jul",
-    "aug",
-    "sep",
-    "oct",
-    "nov",
-    "dec",
-)
-MONTH = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*"
+    "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+)  # fmt: skip
+MONTH = rf"({'|'.join(MONTHS)})[a-z]*"
 YEAR = r"((?:19|20)\d{2}|\d{2})"
 
 log = logging.getLogger(__name__)

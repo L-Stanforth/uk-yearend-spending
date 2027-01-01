@@ -161,8 +161,6 @@ SELECT
         WHEN 'MOJ047' THEN 'MoJ'
         ELSE concentration.scope
     END AS short_name,
-    concentration.scope,
-    concentration.departments,
     concentration.hhi_march,
     concentration.hhi_apr_feb_mean,
     concentration.k21_delta_hhi,

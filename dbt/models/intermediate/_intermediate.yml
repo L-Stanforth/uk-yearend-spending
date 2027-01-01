@@ -1215,7 +1215,7 @@ unit_tests:
     description: >
       Org O1 (OSCAR group G1) pays a private supplier in April and March, and a central government
       body and an NHS trust, which leave the cash side. O2's lines sit in G1's files but O2 is in
-      OSCAR group G2, so they go to G2. Unmatched lines, non-lines and undated lines don't count.
+      OSCAR group G2, so they go to G2. Unmatched and undated lines don't count.
       G1's May and June are known gaps of either kind, so they have no row; G2 keeps its May.
     given:
       - input: ref('spend25k_known_gaps')
@@ -1227,32 +1227,18 @@ unit_tests:
           - {organisation_code: O1, group_code: G1}
           - {organisation_code: O1, group_code: G1}
           - {organisation_code: O2, group_code: G2}
-      - input: ref('int_spend_line')
-        rows:
-          - {file_id: F1, row_number: 1, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 100}
-          - {file_id: F1, row_number: 2, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 50}
-          - {file_id: F1, row_number: 3, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2020-03-01, amount_gbp: 70}
-          - {file_id: F1, row_number: 4, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 1000}
-          - {file_id: F1, row_number: 5, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 2000}
-          - {file_id: F1, row_number: 6, line_status: line, organisation_code: null, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 3000}
-          - {file_id: F1, row_number: 7, line_status: total row, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 4000}
-          - {file_id: F1, row_number: 8, line_status: line, organisation_code: O1, fy: null, spend_month: null, amount_gbp: 5000}
-          - {file_id: F1, row_number: 9, line_status: line, organisation_code: O2, fy: 2019-20, spend_month: 2019-05-01, amount_gbp: 9}
-          - {file_id: F1, row_number: 10, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-05-01, amount_gbp: 6000}
-          - {file_id: F1, row_number: 11, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-06-01, amount_gbp: 7000}
       - input: ref('int_spend_line_sector')
         rows:
-          - {file_id: F1, row_number: 1, recipient_sector: private and third sector}
-          - {file_id: F1, row_number: 2, recipient_sector: unclassified}
-          - {file_id: F1, row_number: 3, recipient_sector: local government and schools}
-          - {file_id: F1, row_number: 4, recipient_sector: central government}
-          - {file_id: F1, row_number: 5, recipient_sector: NHS}
-          - {file_id: F1, row_number: 6, recipient_sector: private and third sector}
-          - {file_id: F1, row_number: 7, recipient_sector: private and third sector}
-          - {file_id: F1, row_number: 8, recipient_sector: private and third sector}
-          - {file_id: F1, row_number: 9, recipient_sector: other public sector}
-          - {file_id: F1, row_number: 10, recipient_sector: private and third sector}
-          - {file_id: F1, row_number: 11, recipient_sector: private and third sector}
+          - {organisation_code: O1, recipient_sector: private and third sector, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 100}
+          - {organisation_code: O1, recipient_sector: unclassified, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 50}
+          - {organisation_code: O1, recipient_sector: local government and schools, fy: 2019-20, spend_month: 2020-03-01, amount_gbp: 70}
+          - {organisation_code: O1, recipient_sector: central government, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 1000}
+          - {organisation_code: O1, recipient_sector: NHS, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 2000}
+          - {organisation_code: null, recipient_sector: private and third sector, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 3000}
+          - {organisation_code: O1, recipient_sector: private and third sector, fy: null, spend_month: null, amount_gbp: 5000}
+          - {organisation_code: O2, recipient_sector: other public sector, fy: 2019-20, spend_month: 2019-05-01, amount_gbp: 9}
+          - {organisation_code: O1, recipient_sector: private and third sector, fy: 2019-20, spend_month: 2019-05-01, amount_gbp: 6000}
+          - {organisation_code: O1, recipient_sector: private and third sector, fy: 2019-20, spend_month: 2019-06-01, amount_gbp: 7000}
     expect:
       rows:
         - {group_code: G1, fy: 2019-20, fiscal_month: 1, cash_gbp: 150, line_count: 2}
@@ -1301,11 +1287,6 @@ unit_tests:
           - {account_code: DEPN, is_pay: false, is_non_cash: true, is_provision_utilisation: false, is_comparable_to_25k: false}
           - {account_code: PAY_UTIL, is_pay: true, is_non_cash: false, is_provision_utilisation: true, is_comparable_to_25k: false}
           - {account_code: NONCASH_UTIL, is_pay: false, is_non_cash: true, is_provision_utilisation: true, is_comparable_to_25k: false}
-      - input: ref('int_oscar_return_dept')
-        rows:
-          - {group_code: G1, fy: 2019-20, return_no: 12, is_null_return: false}
-          - {group_code: G1, fy: 2019-20, return_no: 13, is_null_return: false}
-          - {group_code: G9, fy: 2019-20, return_no: 13, is_null_return: false}
       - input: ref('int_oscar_month_outturn')
         rows:
           - {group_code: G1, fy: 2019-20, fiscal_month: 0, amount_final_gbp: 1}

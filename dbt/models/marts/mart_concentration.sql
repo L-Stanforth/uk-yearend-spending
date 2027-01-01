@@ -8,6 +8,8 @@
 WITH complete AS (
     SELECT
         group_code,
+        -- Each department on its own, and all of them together
+        UNNEST([group_code, 'all']) AS scope,
         fy,
         spend_value_gbp,
         classified_value_gbp
@@ -18,7 +20,7 @@ WITH complete AS (
 
 lines AS (
     SELECT
-        private_line.group_code,
+        complete.scope,
         private_line.fy,
         private_line.fiscal_month,
         private_line.supplier_norm,
@@ -30,24 +32,6 @@ lines AS (
     WHERE private_line.supplier_norm <> ''
 ),
 
-scoped AS (
-    SELECT
-        group_code AS scope,
-        fy,
-        fiscal_month,
-        supplier_norm,
-        amount_gbp
-    FROM lines
-    UNION ALL
-    SELECT
-        'all' AS scope,
-        fy,
-        fiscal_month,
-        supplier_norm,
-        amount_gbp
-    FROM lines
-),
-
 -- one row per supplier in each month, and in the eleven months pooled (fiscal_month 0)
 supplier_totals AS (
     SELECT
@@ -56,7 +40,7 @@ supplier_totals AS (
         fiscal_month,
         supplier_norm,
         GREATEST(SUM(amount_gbp), 0) AS supplier_gbp
-    FROM scoped
+    FROM lines
     GROUP BY
         scope,
         fy,
@@ -69,7 +53,7 @@ supplier_totals AS (
         0 AS fiscal_month,
         supplier_norm,
         GREATEST(SUM(amount_gbp), 0) AS supplier_gbp
-    FROM scoped
+    FROM lines
     WHERE fiscal_month BETWEEN 1 AND 11
     GROUP BY
         scope,
@@ -96,21 +80,13 @@ hhi AS (
 
 coverage AS (
     SELECT
-        group_code AS scope,
-        fy,
-        1 AS departments,
-        spend_value_gbp,
-        classified_value_gbp
-    FROM complete
-    UNION ALL
-    SELECT
-        'all' AS scope,
+        scope,
         fy,
         COUNT(*) AS departments,
         SUM(spend_value_gbp) AS spend_value_gbp,
         SUM(classified_value_gbp) AS classified_value_gbp
     FROM complete
-    GROUP BY fy
+    GROUP BY scope, fy
 )
 
 SELECT
@@ -124,11 +100,7 @@ SELECT
         WHEN COUNT(hhi.hhi) FILTER (WHERE hhi.fiscal_month BETWEEN 1 AND 11) = 11
             THEN AVG(hhi.hhi) FILTER (WHERE hhi.fiscal_month BETWEEN 1 AND 11)
     END AS hhi_apr_feb_mean,
-    CASE
-        WHEN COUNT(hhi.hhi) FILTER (WHERE hhi.fiscal_month BETWEEN 1 AND 11) = 11
-            THEN MAX(hhi.hhi) FILTER (WHERE hhi.fiscal_month = 12)
-                - AVG(hhi.hhi) FILTER (WHERE hhi.fiscal_month BETWEEN 1 AND 11)
-    END AS k21_delta_hhi,
+    hhi_march - hhi_apr_feb_mean AS k21_delta_hhi,
     MAX(hhi.hhi) FILTER (WHERE hhi.fiscal_month = 0) AS hhi_apr_feb_pooled,
     MAX(hhi.suppliers) FILTER (WHERE hhi.fiscal_month = 12) AS suppliers_march,
     AVG(hhi.suppliers) FILTER (WHERE hhi.fiscal_month BETWEEN 1 AND 11) AS suppliers_apr_feb_mean,

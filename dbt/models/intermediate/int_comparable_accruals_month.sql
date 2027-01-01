@@ -10,7 +10,6 @@ WITH matched_organisation AS (
         fy
     FROM {{ ref('int_spend_line') }}
     WHERE line_status = 'line'
-        AND organisation_code IS NOT NULL
 ),
 
 amounts AS (
@@ -29,12 +28,7 @@ amounts AS (
         AND resolved.return_no = calendar.return_no
     INNER JOIN {{ ref('account_flags') }} AS flags
         ON resolved.account_code = flags.account_code
-    INNER JOIN {{ ref('int_oscar_return_dept') }} AS group_return
-        ON resolved.group_code = group_return.group_code
-        AND resolved.fy = group_return.fy
-        AND resolved.return_no = group_return.return_no
     WHERE calendar.is_final
-        AND NOT group_return.is_null_return
         AND resolved.control_budget IN ('RDEL', 'CDEL')
         AND NOT flags.is_pay
         AND NOT flags.is_non_cash

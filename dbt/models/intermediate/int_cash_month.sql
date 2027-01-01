@@ -19,19 +19,15 @@ SELECT
     CAST((MONTH(spend_line.spend_month) + 8) % 12 + 1 AS INTEGER) AS fiscal_month,
     SUM(spend_line.amount_gbp) AS cash_gbp,
     COUNT(*) AS line_count
-FROM {{ ref('int_spend_line') }} AS spend_line
-INNER JOIN {{ ref('int_spend_line_sector') }} AS sector
-    ON spend_line.file_id = sector.file_id
-    AND spend_line.row_number = sector.row_number
+FROM {{ ref('int_spend_line_sector') }} AS spend_line
 INNER JOIN organisation_group
     ON spend_line.organisation_code = organisation_group.organisation_code
 LEFT JOIN {{ ref('spend25k_known_gaps') }} AS known_gap
     ON organisation_group.group_code = known_gap.group_code
     AND spend_line.spend_month = known_gap.spend_month
 WHERE known_gap.group_code IS NULL
-    AND spend_line.line_status = 'line'
     AND spend_line.spend_month IS NOT NULL
-    AND sector.recipient_sector NOT IN ('central government', 'NHS')
+    AND spend_line.recipient_sector NOT IN ('central government', 'NHS')
 GROUP BY
     organisation_group.group_code,
     spend_line.fy,

@@ -5,6 +5,8 @@ SELECT
     spend_line.file_id,
     spend_line.row_number,
     spend_line.group_code,
+    spend_line.organisation_code,
+    spend_line.expense_type,
     spend_line.fy,
     spend_line.spend_month,
     spend_line.amount_gbp,

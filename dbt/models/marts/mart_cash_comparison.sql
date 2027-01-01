@@ -82,7 +82,7 @@ joined AS (
     WHERE cash_year.fy BETWEEN '2016-17' AND '2025-26'
 ),
 
-coverage AS (
+gated AS (
     SELECT
         *,
         -- K28: null without twelve months on both sides or a positive accruals total
@@ -97,13 +97,7 @@ coverage AS (
         CASE
             WHEN cash_months = 12 AND accruals_months = 12 AND accruals_with_utilisation_fy_gbp > 0
                 THEN cash_fy_gbp / accruals_with_utilisation_fy_gbp
-        END AS k28_coverage_with_utilisation
-    FROM joined
-),
-
-gated AS (
-    SELECT
-        *,
+        END AS k28_coverage_with_utilisation,
         CASE
             WHEN accruals_months = 0 THEN 'no accruals'
             WHEN cash_months < 12 OR accruals_months < 12 THEN 'incomplete months'
@@ -112,7 +106,7 @@ gated AS (
             WHEN k28_coverage > 2.0 THEN 'cash above twice accruals'
             ELSE 'comparable'
         END AS coverage_status
-    FROM coverage
+    FROM joined
 )
 
 SELECT

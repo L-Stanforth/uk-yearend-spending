@@ -66,8 +66,7 @@ ORDER BY fy DESC
 SELECT
     make_date(left(fy, 4)::INTEGER, 4, 1) AS fy_start,
     fy,
-    k21_delta_hhi,
-    departments
+    k21_delta_hhi
 FROM yearend.concentration
 WHERE scope = 'all'
 ORDER BY fy = '${inputs.fy.value}' DESC, fy

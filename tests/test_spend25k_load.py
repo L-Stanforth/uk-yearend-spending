@@ -6,7 +6,7 @@ import pytest
 from test_oscar2 import write_xlsx
 
 from uk_yearend_spending.ingest import oscar2, spend25k_load
-from uk_yearend_spending.ingest.spend25k_load import column_name, load_spend25k
+from uk_yearend_spending.ingest.spend25k_load import column_name, decode, load_spend25k
 
 URL = "https://example.test/media/abc/spend.csv"
 ODS_NS = (
@@ -38,6 +38,10 @@ def rows(bronze: Path, table: str = "spend_line_raw") -> list[dict]:
 )
 def test_column_name_tidies_case_spacing_and_underscores(cell: str, name: str) -> None:
     assert column_name(cell) == name
+
+
+def test_a_byte_windows_1252_leaves_undefined_decodes_as_latin_1() -> None:
+    assert decode(b"CAF\xc9 \x81LTD") == "CAFÉ \x81LTD"
 
 
 def test_cp1252_csv_loads_as_published_below_its_title_lines(tmp_path: Path) -> None:

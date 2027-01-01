@@ -20,24 +20,15 @@ cells AS (
     INTO NAME source_column VALUE cell
 ),
 
-file_columns AS (
-    SELECT DISTINCT
+chosen AS (
+    SELECT
         cells.file_id,
-        cells.source_column,
         header_alias.canonical_column,
-        header_alias.alias_rank
+        ARG_MIN(cells.source_column, header_alias.alias_rank) AS source_column
     FROM cells
     INNER JOIN {{ ref('spend25k_header_aliases') }} AS header_alias
         ON cells.source_column = header_alias.alias
-),
-
-chosen AS (
-    SELECT
-        file_id,
-        canonical_column,
-        ARG_MIN(source_column, alias_rank) AS source_column
-    FROM file_columns
-    GROUP BY file_id, canonical_column
+    GROUP BY cells.file_id, header_alias.canonical_column
 ),
 
 canonical AS (
@@ -224,8 +215,7 @@ SELECT
     END AS spend_month,
     CASE
         WHEN payment_date IS NOT NULL THEN 'payment date'
-        WHEN DATE_TRUNC('month', spend_file.period_start) = DATE_TRUNC('month', spend_file.period_end)
-            THEN 'file'
+        WHEN spend_month IS NOT NULL THEN 'file'
     END AS spend_month_source,
     PRINTF(
         '%d-%02d',
