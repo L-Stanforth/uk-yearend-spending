@@ -852,6 +852,9 @@ unit_tests:
       sustained miss, never out of band against both neighbours (kept). F swings 50x below the
       £100m floor (kept). N's R1 is nulled, so R0 and R2 compare with each other, not with its
       zero (kept). T's R12 is out of band, but R12 isn't a forecast return and R11 has R10 in band.
+      E files no capital rows in R1 but £500m either side, so its R1 CDEL counts as zero and is
+      flagged. O's R12 is nulled, so R11 is compared with R10 and R9, never with the outturn (R13),
+      and its 20x jump is flagged even though R13 matches it.
     given:
       - input: ref('int_oscar_status_resolved')
         rows:
@@ -871,6 +874,15 @@ unit_tests:
           - {group_code: T, fy: 2020-21, version_kind: return, return_no: 10, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
           - {group_code: T, fy: 2020-21, version_kind: return, return_no: 11, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
           - {group_code: T, fy: 2020-21, version_kind: return, return_no: 12, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000000}
+          - {group_code: E, fy: 2020-21, version_kind: return, return_no: 0, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
+          - {group_code: E, fy: 2020-21, version_kind: return, return_no: 0, control_budget: CDEL, fiscal_month: 1, amount_gbp: 500000000}
+          - {group_code: E, fy: 2020-21, version_kind: return, return_no: 1, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
+          - {group_code: E, fy: 2020-21, version_kind: return, return_no: 2, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
+          - {group_code: E, fy: 2020-21, version_kind: return, return_no: 2, control_budget: CDEL, fiscal_month: 1, amount_gbp: 500000000}
+          - {group_code: O, fy: 2020-21, version_kind: return, return_no: 9, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
+          - {group_code: O, fy: 2020-21, version_kind: return, return_no: 10, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
+          - {group_code: O, fy: 2020-21, version_kind: return, return_no: 11, control_budget: RDEL, fiscal_month: 1, amount_gbp: 20000000000}
+          - {group_code: O, fy: 2020-21, version_kind: return, return_no: 13, control_budget: RDEL, fiscal_month: 1, amount_gbp: 20000000000}
       - input: ref('int_oscar_return_dept')
         rows:
           - {group_code: S, fy: 2020-21, return_no: 0, is_null_return: false}
@@ -889,6 +901,14 @@ unit_tests:
           - {group_code: T, fy: 2020-21, return_no: 10, is_null_return: false}
           - {group_code: T, fy: 2020-21, return_no: 11, is_null_return: false}
           - {group_code: T, fy: 2020-21, return_no: 12, is_null_return: false}
+          - {group_code: E, fy: 2020-21, return_no: 0, is_null_return: false}
+          - {group_code: E, fy: 2020-21, return_no: 1, is_null_return: false}
+          - {group_code: E, fy: 2020-21, return_no: 2, is_null_return: false}
+          - {group_code: O, fy: 2020-21, return_no: 9, is_null_return: false}
+          - {group_code: O, fy: 2020-21, return_no: 10, is_null_return: false}
+          - {group_code: O, fy: 2020-21, return_no: 11, is_null_return: false}
+          - {group_code: O, fy: 2020-21, return_no: 12, is_null_return: true}
+          - {group_code: O, fy: 2020-21, return_no: 13, is_null_return: false}
     expect:
       rows:
         - {group_code: S, return_no: 0, control_budget: RDEL, is_implausible: false}
@@ -905,6 +925,15 @@ unit_tests:
         - {group_code: N, return_no: 2, control_budget: RDEL, is_implausible: false}
         - {group_code: T, return_no: 10, control_budget: RDEL, is_implausible: false}
         - {group_code: T, return_no: 11, control_budget: RDEL, is_implausible: false}
+        - {group_code: E, return_no: 0, control_budget: RDEL, is_implausible: false}
+        - {group_code: E, return_no: 1, control_budget: RDEL, is_implausible: false}
+        - {group_code: E, return_no: 2, control_budget: RDEL, is_implausible: false}
+        - {group_code: E, return_no: 0, control_budget: CDEL, is_implausible: false}
+        - {group_code: E, return_no: 1, control_budget: CDEL, is_implausible: true}
+        - {group_code: E, return_no: 2, control_budget: CDEL, is_implausible: false}
+        - {group_code: O, return_no: 9, control_budget: RDEL, is_implausible: false}
+        - {group_code: O, return_no: 10, control_budget: RDEL, is_implausible: false}
+        - {group_code: O, return_no: 11, control_budget: RDEL, is_implausible: true}
 
   - name: spend_line_status_and_organisation
     model: int_spend_line

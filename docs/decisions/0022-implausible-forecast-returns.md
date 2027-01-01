@@ -1,6 +1,6 @@
 # 0022. Implausible forecast returns are null
 
-Date: 27/12/2026. Status: accepted (approved by me on 27/12/2026, before any forecast accuracy result). Amends the missing-return rule (ADR 0005 rule 3) for K14 to K18. Decided in stage 2, chunk 2.
+Date: 27/12/2026. Status: accepted (approved by me on 27/12/2026, before any forecast accuracy result). Amends the missing-return rule (ADR 0005 rule 3) for K14 to K18. Decided in stage 2, chunk 2. **Amended by [ADR 0037](0037-empty-control-totals-and-k29-under-the-implausible-rule.md)**: a return with no rows for a control total is tested as zero, the final outturn is never one of the returns compared, and K29 follows the rule too (17 flagged, not 13).
 
 ## Context
 The missing-return rule nulls a department's return when it's missing, all zero or entirely Locked. Some returns pass that rule but can't be forecasts. DFID's 2020-21 R0 forecasts £7,548bn of resource spending, with £7.6bn either side of it. The National Crime Agency's 2021-22 R1 forecasts £489bn, against £0.5bn. Both look like figures entered in pounds instead of thousands. Others are partial: the MOD's 2021-22 R2 forecasts £0.25bn, against £41bn the month after. One such return would swamp pooled forecast error (K15, K16) for its year.

@@ -807,7 +807,8 @@ unit_tests:
       80m (-0.25) and May from 50m to 40m (-0.25); its non-cash N1 stays out. A is in arrears, so
       neither month has a first-reported value. N's R1 is a null return, so April is null but May
       (30m to 24m) isn't. Z's final April is zero, so K29 is null, and May has no rows anywhere,
-      so it is zero both times.
+      so it is zero both times. I's R1 is implausible for RDEL (ADR 0022), so April is null but May
+      (50m to 40m) isn't.
     given:
       - input: ref('int_oscar_status_resolved')
         rows:
@@ -825,6 +826,10 @@ unit_tests:
           - {group_code: N, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 1, account_code: A1, amount_gbp: 60000000}
           - {group_code: N, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 2, account_code: A1, amount_gbp: 24000000}
           - {group_code: Z, fy: 2018-19, return_no: 1, control_budget: RDEL, version_kind: return, fiscal_month: 1, account_code: A1, amount_gbp: 5000000}
+          - {group_code: I, fy: 2018-19, return_no: 1, control_budget: RDEL, version_kind: return, fiscal_month: 1, account_code: A1, amount_gbp: 100000000}
+          - {group_code: I, fy: 2018-19, return_no: 2, control_budget: RDEL, version_kind: return, fiscal_month: 2, account_code: A1, amount_gbp: 50000000}
+          - {group_code: I, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 1, account_code: A1, amount_gbp: 80000000}
+          - {group_code: I, fy: 2018-19, return_no: 13, control_budget: RDEL, version_kind: return, fiscal_month: 2, account_code: A1, amount_gbp: 40000000}
       - input: ref('account_flags')
         rows:
           - {account_code: A1, is_non_cash: false, is_provision_utilisation: false}
@@ -848,6 +853,12 @@ unit_tests:
           - {group_code: Z, fy: 2018-19, return_no: 1, is_null_return: false, is_missing: false, is_arrears: false}
           - {group_code: Z, fy: 2018-19, return_no: 2, is_null_return: false, is_missing: false, is_arrears: false}
           - {group_code: Z, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: I, fy: 2018-19, return_no: 1, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: I, fy: 2018-19, return_no: 2, is_null_return: false, is_missing: false, is_arrears: false}
+          - {group_code: I, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+      - input: ref('int_oscar_return_implausible')
+        rows:
+          - {group_code: I, fy: 2018-19, return_no: 1, control_budget: RDEL, is_implausible: true}
       - input: ref('included_groups')
         rows: []
     expect:
@@ -860,6 +871,8 @@ unit_tests:
         - {group_code: N, fiscal_month: 2, first_reported_return_no: 2, first_reported_gbp: 30000000, final_gbp: 24000000, revision_share: -0.25}
         - {group_code: Z, fiscal_month: 1, first_reported_return_no: 1, first_reported_gbp: 5000000, final_gbp: 0, revision_share: null}
         - {group_code: Z, fiscal_month: 2, first_reported_return_no: 2, first_reported_gbp: 0, final_gbp: 0, revision_share: null}
+        - {group_code: I, fiscal_month: 1, first_reported_return_no: 1, first_reported_gbp: null, final_gbp: 80000000, revision_share: null}
+        - {group_code: I, fiscal_month: 2, first_reported_return_no: 2, first_reported_gbp: 50000000, final_gbp: 40000000, revision_share: -0.25}
 
   - name: wording_rule_keeps_a_row_per_variant_with_no_data
     model: mart_wording_rule
