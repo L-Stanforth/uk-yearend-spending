@@ -32,6 +32,8 @@ from pathlib import Path
 
 import duckdb
 
+from uk_yearend_spending.ingest.spend25k_load import ALIASES, read_aliases
+
 DEFAULT_BRONZE_DIR = Path("data/bronze")
 DEFAULT_WAREHOUSE = Path("data/warehouse.duckdb")
 DEFAULT_RELEASE_DIR = Path("data/release")
@@ -48,7 +50,7 @@ MAX_ASSET_BYTES = 2_000_000_000
 # GitHub allows up to 1000 assets in one release
 MAX_ASSETS = 1000
 # £25k columns that only supplier or line-level data has (spend25k_header_aliases), and the
-# names silver derives from them; matched whole and ignoring case (ADR 0032)
+# names silver derives from them; matched whole once normalised (ADR 0032, ADR 0039)
 LINE_LEVEL_COLUMNS = frozenset(
     {
         "supplier", "supplier_norm", "supplier_postcode", "supplier_type",
@@ -58,6 +60,9 @@ LINE_LEVEL_COLUMNS = frozenset(
     }
 )  # fmt: skip
 LINE_LEVEL_PREFIXES = ("supplier_", "payee", "invoice")
+# The ONS guide's organisation names are published reference data; a £25k file's bare "name"
+# column stays out through the allowlist and the file's other columns (ADR 0039)
+PUBLIC_25K_ALIASES = frozenset({"name"})
 # Bronze folders of one-row files, shipped as one file to stay under MAX_ASSETS (ADR 0032)
 ONE_FILE_BRONZE = frozenset({"source_file"})
 
@@ -126,16 +131,28 @@ def _sha256(path: Path) -> str:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
+def _normalise(name: str) -> str:
+    # Digits go too: the loader names a file's second "postcode" column "postcode 2"
+    return re.sub(r"[^a-z]+", "_", name.lower()).strip("_")
+
+
 def _line_level_columns(path: Path) -> list[str]:
-    """The columns of a Parquet file that only £25k supplier or line data has."""
-    names = duckdb.execute(
-        "SELECT name FROM parquet_schema(?) WHERE num_children IS NULL", [str(path)]
-    ).fetchall()
+    """The columns of a Parquet file, nested fields included, that only £25k supplier
+    or line data has."""
+    # Bronze keeps each £25k file's own headers ("supplier name"), so every alias of those
+    # columns in the header seed is refused too
+    aliases = {
+        _normalise(alias)
+        for alias, column in read_aliases(ALIASES).items()
+        if column in LINE_LEVEL_COLUMNS
+    }
+    refused = LINE_LEVEL_COLUMNS | aliases - PUBLIC_25K_ALIASES
+    names = duckdb.execute("SELECT name FROM parquet_schema(?)", [str(path)]).fetchall()
     return [
         name
         for (name,) in names
-        if name.lower() in LINE_LEVEL_COLUMNS
-        or name.lower().startswith(LINE_LEVEL_PREFIXES)
+        if _normalise(name) in refused
+        or _normalise(name).startswith(LINE_LEVEL_PREFIXES)
     ]
 
 
