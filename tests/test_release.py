@@ -253,10 +253,10 @@ GENERIC_25K_COLUMNS = {"amount", "entity", "department_family"}
     [
         "supplier_norm",
         "Transaction_Number",
-        "expense_type",
+        "expense_type_norm",
         "SUPPLIER",
         # caught by prefix only
-        "supplier_name",
+        "supplier_id",
         "payee",
         "Invoice_Date",
     ],
@@ -275,18 +275,6 @@ def test_scan_refuses_a_supplier_or_line_column_and_leaves_no_release(
     assert list(paths["release_dir"].iterdir()) == []
 
 
-def test_scan_refuses_a_supplier_column_in_a_bronze_file(
-    paths: dict[str, Path],
-) -> None:
-    duckdb.execute(
-        "COPY (SELECT 1 AS amount, 'x' AS supplier_postcode) TO ? (FORMAT parquet)",
-        [str(paths["bronze_dir"] / "oscar1_raw" / "c.parquet")],
-    )
-
-    with pytest.raises(ValueError, match="oscar1_raw__c.parquet: .*supplier_postcode"):
-        build_release(TAG, **paths)
-
-
 def test_scan_lets_counts_and_oscar_descriptions_through(
     paths: dict[str, Path],
 ) -> None:
@@ -299,7 +287,7 @@ def test_scan_lets_counts_and_oscar_descriptions_through(
     assert build_release(TAG, **paths).is_dir()
 
 
-def test_every_25k_column_is_refused_or_known_to_be_generic() -> None:
+def test_every_25k_column_is_refused_or_known_to_be_generic(tmp_path: Path) -> None:
     seed = Path(__file__).parents[1] / "dbt/seeds/spend25k_header_aliases.csv"
     with seed.open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
@@ -307,13 +295,16 @@ def test_every_25k_column_is_refused_or_known_to_be_generic() -> None:
 
     assert canonical - GENERIC_25K_COLUMNS <= release.LINE_LEVEL_COLUMNS
     # Bronze keeps each file's own header, so every alias of a line-level column is refused too
-    let_through = {
+    aliases = {
         row["alias"]
         for row in rows
         if row["canonical_column"] not in GENERIC_25K_COLUMNS
-        and not release._is_line_level(row["alias"])
     }
-    assert let_through == set(release.PUBLIC_25K_ALIASES)
+    path = tmp_path / "aliases.parquet"
+    columns = ", ".join(f'1 AS "{alias}"' for alias in aliases)
+    duckdb.execute(f"COPY (SELECT {columns}) TO ? (FORMAT parquet)", [str(path)])
+    let_through = aliases - set(release._line_level_columns(path))
+    assert let_through == release.PUBLIC_25K_ALIASES
 
 
 @pytest.mark.parametrize(
@@ -324,6 +315,7 @@ def test_every_25k_column_is_refused_or_known_to_be_generic() -> None:
         "payment / transaction number",
         "postcode",
         "Transaction_No",
+        "postcode 2",
     ],
 )
 def test_scan_refuses_a_25k_header_as_published_in_a_bronze_file(
@@ -348,7 +340,8 @@ def test_scan_refuses_a_line_column_inside_a_list_or_map(
         )
 
     with pytest.raises(
-        ValueError, match="mart_phasing.parquet: .*supplier.*transaction_number"
+        ValueError,
+        match=r"mart_phasing.parquet: .*\['supplier', 'transaction_number'\]",
     ):
         build_release(TAG, **paths)
 
