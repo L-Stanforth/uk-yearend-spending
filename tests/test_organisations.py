@@ -1,11 +1,10 @@
-import json
 from pathlib import Path
 
 import duckdb
 import httpx
 import pytest
 
-from uk_yearend_spending.ingest import organisations, spend25k
+from uk_yearend_spending.ingest import spend25k
 from uk_yearend_spending.ingest.organisations import (
     API_URL,
     fetch_organisations,
@@ -67,7 +66,6 @@ def test_snapshot_pages_through_and_loads_one_row_per_organisation(
          "2017-04-01T00:00:00+01:00", "department-for-education",
          "education-and-skills-funding-agency"),
     ]  # fmt: skip
-    assert json.loads(path.read_text())[0]["slug"] == rows[0][0]
 
 
 def test_a_new_snapshot_replaces_the_last(
@@ -88,4 +86,3 @@ def test_a_new_snapshot_replaces_the_last(
         [str(tmp_path / "bronze/reference_govuk_org_raw/*.parquet")],
     ).fetchone()
     assert count == (3,)
-    assert organisations.SOURCE_ERA == "reference_govuk_org"

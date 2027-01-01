@@ -13,12 +13,10 @@ import json
 import logging
 import zipfile
 from pathlib import Path
-from xml.etree import ElementTree
 
 from trim_k24_fixtures import CONTENT_TYPES, NS, PKG, REL, sheet_xml, write
 
 from uk_yearend_spending.ingest.oscar2 import (
-    _MAIN,
     _shared_strings,
     _sheet_parts,
     _sheet_rows,
@@ -48,12 +46,8 @@ log = logging.getLogger(__name__)
 
 def trim_pscg(source: Path, target: Path) -> None:
     """Write target with the notes, the header and the kept organisations of source."""
-    with zipfile.ZipFile(source) as zf:
-        workbook = ElementTree.fromstring(zf.read("xl/workbook.xml"))
-        names = [sheet.get("name", "") for sheet in workbook.iter(f"{_MAIN}sheet")]
-        part = dict(zip(names, _sheet_parts(zf), strict=True))[PSCG_SHEET]
-        with zf.open(part) as f:
-            rows = list(_sheet_rows(f, _shared_strings(zf)))
+    with zipfile.ZipFile(source) as zf, zf.open(_sheet_parts(zf)[PSCG_SHEET]) as f:
+        rows = list(_sheet_rows(f, _shared_strings(zf)))
     header_at = next(i for i, row in enumerate(rows) if row[:1] == ["Name"])
     kept = rows[: header_at + 1] + [
         row

@@ -66,14 +66,17 @@ def return_code(file_name: str) -> str:
     return match.group(1)
 
 
-def _sheet_parts(zf: zipfile.ZipFile) -> list[str]:
-    """The workbook's worksheet part names, in sheet order."""
+def _sheet_parts(zf: zipfile.ZipFile) -> dict[str, str]:
+    """The workbook's worksheet part names by sheet name, in sheet order."""
     rels = ElementTree.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
     targets = {rel.get("Id"): rel.get("Target", "") for rel in rels.iter(_REL)}
     workbook = ElementTree.fromstring(zf.read("xl/workbook.xml"))
-    parts = [targets[sheet.get(_REL_ID)] for sheet in workbook.iter(f"{_MAIN}sheet")]
+    parts = {
+        sheet.get("name", ""): targets[sheet.get(_REL_ID)]
+        for sheet in workbook.iter(f"{_MAIN}sheet")
+    }
     # A target is relative to xl/ unless it starts with a slash.
-    return [t[1:] if t.startswith("/") else f"xl/{t}" for t in parts]
+    return {n: t[1:] if t.startswith("/") else f"xl/{t}" for n, t in parts.items()}
 
 
 def _text(element: ElementTree.Element) -> str:
@@ -127,7 +130,7 @@ def _sheet_rows(stream: IO[bytes], shared: list[str]) -> Iterator[list[str]]:
 @contextmanager
 def _xlsx_records(path: Path) -> Iterator[Records]:
     with zipfile.ZipFile(path) as zf:
-        first, *others = _sheet_parts(zf)
+        first, *others = _sheet_parts(zf).values()
         for part in others:
             with zf.open(part) as f:
                 if any(e.tag == f"{_MAIN}c" for _, e in ElementTree.iterparse(f)):

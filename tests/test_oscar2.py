@@ -33,8 +33,9 @@ def write_xlsx(
 ) -> Path:
     """A minimal XLSX with empty cells left out, as Excel writes it.
 
-    Text goes in a shared strings table, as Excel does, or inline in each cell. A
-    Decimal is stored with exactly its digits.
+    Text goes in a shared strings table, as Excel does, or inline in each cell. An
+    inline workbook gives its sheets' full paths, which are also valid. A Decimal is
+    stored with exactly its digits.
     """
     shared: dict[str, int] = {}
 
@@ -61,6 +62,7 @@ def write_xlsx(
         return f"<worksheet {NS}><sheetData>{body}</sheetData></worksheet>"
 
     ids = range(1, len(sheets) + 1)
+    folder = "" if shared_strings else "/xl/"
     with zipfile.ZipFile(path, "w") as zf:
         zf.writestr(
             "_rels/.rels",
@@ -81,7 +83,7 @@ def write_xlsx(
             f"<Relationships {RELS}>"
             + "".join(
                 f'<Relationship Id="rId{i}" Type="{REL}/worksheet" '
-                f'Target="worksheets/sheet{i}.xml"/>'
+                f'Target="{folder}worksheets/sheet{i}.xml"/>'
                 for i in ids
             )
             + "</Relationships>",

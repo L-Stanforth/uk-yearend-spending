@@ -27,11 +27,9 @@ import zipfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
-from xml.etree import ElementTree
 
 from uk_yearend_spending.ingest.oscar1 import LoadResult, Records
 from uk_yearend_spending.ingest.oscar2 import (
-    _MAIN,
     _shared_strings,
     _sheet_parts,
     _sheet_rows,
@@ -123,11 +121,9 @@ def table_records(table_id: str, rows: list[list[str]]) -> Iterator[list[str]]:
 def pesa_records(path: Path) -> Iterator[Records]:
     """The tidy records of every sheet in a PESA or Public Spending Statistics workbook."""
     with zipfile.ZipFile(path) as zf:
-        workbook = ElementTree.fromstring(zf.read("xl/workbook.xml"))
-        names = [sheet.get("name", "") for sheet in workbook.iter(f"{_MAIN}sheet")]
         shared = _shared_strings(zf)
         tables = []
-        for name, part in zip(names, _sheet_parts(zf), strict=True):
+        for name, part in _sheet_parts(zf).items():
             with zf.open(part) as f:
                 tables.append((name, list(_sheet_rows(f, shared))))
 
@@ -176,12 +172,8 @@ def pscg_rows(rows: list[list[str]]) -> Iterator[list[str]]:
 @contextmanager
 def pscg_records(path: Path) -> Iterator[Records]:
     """The organisations on the ONS guide's institutional units sheet."""
-    with zipfile.ZipFile(path) as zf:
-        workbook = ElementTree.fromstring(zf.read("xl/workbook.xml"))
-        names = [sheet.get("name", "") for sheet in workbook.iter(f"{_MAIN}sheet")]
-        part = dict(zip(names, _sheet_parts(zf), strict=True))[PSCG_SHEET]
-        with zf.open(part) as f:
-            rows = list(_sheet_rows(f, _shared_strings(zf)))
+    with zipfile.ZipFile(path) as zf, zf.open(_sheet_parts(zf)[PSCG_SHEET]) as f:
+        rows = list(_sheet_rows(f, _shared_strings(zf)))
 
     def records() -> Records:
         yield PSCG_HEADER, "|".join(PSCG_HEADER)
