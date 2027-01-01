@@ -8,7 +8,8 @@ metric is queried through `mf query` twice and must match the mart, nulls includ
   - by financial year, against SUM(numerator) / SUM(denominator) over the rows of `rows`
     where `column` is defined (SUM(column) for a simple metric), so a pooled value is a
     ratio of sums over valid rows and nothing is counted twice.
-Every built KPI that doc 04 lists as a ratio of additive parts must have such a metric.
+Every built KPI that doc 04 lists as a ratio of additive parts must have such a metric. On
+a mart with an is_included column, only the included rows count (ADR 0040).
 Run `uv run dbt parse` in dbt/ first so target/ is current.
 
     uv run python -m uk_yearend_spending.semantic
@@ -146,11 +147,19 @@ def check(dbt_dir: Path, target: Path, warehouse: Path, doc04: str) -> list[str]
         )
         for sm in semantic["semantic_models"]
     }
-    # One mf call per mart and row set: one call can't mix semantic models
+    # Doc 03's scope is the included groups, so the check adds it on any mart that flags them (ADR 0040)
+    with duckdb.connect(str(warehouse), read_only=True) as con:
+        scoped = con.sql(
+            "SELECT table_name FROM duckdb_columns() WHERE column_name = 'is_included'"
+        ).fetchall()
+    # One mf call per mart and row set: each mart is grouped by its own primary entity
     groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for metric in metrics:
         meta = metric["config"]["meta"]
-        groups[(meta["model"], meta.get("rows", "TRUE"))].append(metric)
+        rows = meta.get("rows", "TRUE")
+        if (meta["model"],) in scoped:
+            rows = f"({rows}) AND is_included"
+        groups[(meta["model"], rows)].append(metric)
 
     with tempfile.TemporaryDirectory() as tmp:
         project = Path(tmp)
