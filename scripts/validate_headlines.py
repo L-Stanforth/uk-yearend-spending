@@ -1,9 +1,10 @@
 """Recompute the headline numbers independently and check them against the marts and the ADRs.
 
-Phase 3 review. Each headline is recomputed in Python from the layer below its mart, following
-doc 03's definitions rather than the dbt SQL, then compared twice: with the mart as published in
-the data release, and with the figure the ADR quotes, at the ADR's own precision. The £25k
-line-level table is never released (ADR 0007), so K20 to K22 read the local warehouse.
+Phase 3 review. Each headline is recomputed in Python, following doc 03's definitions rather than
+the dbt SQL, then compared with the figure the ADR quotes, at the ADR's own precision, and with the
+mart as published in the data release where the mart holds it. Most start from the layer below the
+mart; K09, K14 and K16 start from the mart's own rows. The £25k line-level tables are never
+released (ADR 0007), so K20 to K22 and K25 read the local warehouse. Exits 1 if anything differs.
 
     uv run python scripts/validate_headlines.py > docs/reviews/phase-3-headline-checks.md
 """
@@ -14,6 +15,7 @@ import statistics
 from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass
+from operator import itemgetter
 from pathlib import Path
 
 import duckdb
@@ -42,6 +44,10 @@ SHORT = {
     "MOD017": "MoD",
     "MOJ047": "MoJ",
 }
+
+
+# Not None: a mart value that comes back null has to fail its check
+NO_MART = object()
 
 
 @dataclass
@@ -82,11 +88,11 @@ def next_fy(fy: str) -> str:
 
 
 def dp(n: int) -> Callable[[object], str]:
-    return lambda x: f"{x:.{n}f}"
+    return lambda x: f"{x:.{n}f}".replace("-", "−")
 
 
 def pct(n: int, signed: bool = False) -> Callable[[object], str]:
-    return lambda x: f"{100 * x:{'+' if signed else ''}.{n}f}%"
+    return lambda x: f"{100 * x:{'+' if signed else ''}.{n}f}%".replace("-", "−")
 
 
 def bn(x: object) -> str:
@@ -147,7 +153,7 @@ def spike_test(variant_rows: list[dict]) -> dict:
 def spike_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
     inputs = rows(con, "SELECT * FROM int_spike_test_department_year")
     mart = rows(con, "SELECT * FROM mart_spike_test")
-    # ADR 0013's table; ADR 0015 adds the unclassified income variant ("still Bookkeeping")
+    # ADR 0013's table, and ADR 0015's unclassified income variant
     quoted = {
         "headline": ("−0.105", 10, 7, "Bookkeeping"),
         "without_dhsc_and_dfe": ("0.380", 8, 7, "Non-pay-specific March excess"),
@@ -155,14 +161,15 @@ def spike_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
         "final_return": ("−0.155", 10, 6, "Bookkeeping"),
         "pay_excluding_esa_p2": ("−0.106", 10, 7, "Bookkeeping"),
         "provision_utilisation_kept_in": ("−0.097", 10, 6, "Bookkeeping"),
-        "unclassified_income_excluded": (None, None, None, "Bookkeeping"),
+        "unclassified_income_excluded": ("−0.104", 10, 6, "Bookkeeping"),
     }
     checks = []
-    minus = lambda x: f"{x:.3f}".replace("-", "−")
     for variant, (q_excess, q_valid, q_pass, q_outcome) in quoted.items():
         result = spike_test([r for r in inputs if r["variant"] == variant])
-        m = [r for r in mart if r["variant"] == variant]
-        pooled_row = next(r for r in m if r["group_code"] not in result["departments"])
+        if variant == "headline":
+            headline = result
+        m = {r["group_code"]: r for r in mart if r["variant"] == variant}
+        pooled_row = m["all"]
         source = "ADR 0015" if variant == "unclassified_income_excluded" else "ADR 0013"
         checks += [
             Check(
@@ -171,7 +178,7 @@ def spike_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
                 q_excess,
                 pooled_row["excess_mar"],
                 result["pooled"],
-                minus,
+                dp(3),
             ),
             Check(
                 f"K36 {variant}: valid departments",
@@ -195,10 +202,8 @@ def spike_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
                 result["outcome"],
             ),
         ]
-        for row in m:
-            dept = result["departments"].get(row["group_code"])
-            if dept is None:
-                continue
+        for group, dept in result["departments"].items():
+            row = m[group]
             same = (
                 math.isclose(float(row["excess_mar"]), dept["excess"], rel_tol=1e-9)
                 and row["placebo_rank"] == dept["rank"]
@@ -207,20 +212,19 @@ def spike_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
             if not same:
                 checks.append(
                     Check(
-                        f"K34 {variant} {row['group_code']}: excess, rank, pass",
+                        f"K34 {variant} {group}: excess, rank, pass",
                         source,
                         None,
                         (row["excess_mar"], row["placebo_rank"], row["is_pass"]),
                         (dept["excess"], dept["rank"], dept["pass"]),
                     )
                 )
-    headline = spike_test([r for r in inputs if r["variant"] == "headline"])
     checks.append(
         Check(
             "K34 headline: departments passing",
             "ADR 0013",
             "CO, DfT, DWP, HMRC, HO, MoD, MoJ",
-            None,
+            NO_MART,
             ", ".join(
                 sorted(
                     (
@@ -231,7 +235,6 @@ def spike_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
                     key=str.lower,
                 )
             ),
-            lambda x: x,
         )
     )
     for group, q in (("DOH033", "−0.163"), ("DFE022", "−0.424")):
@@ -246,7 +249,7 @@ def spike_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
                     if r["variant"] == "headline" and r["group_code"] == group
                 ),
                 headline["departments"][group]["excess"],
-                minus,
+                dp(3),
             )
         )
     # One layer down: the headline's March inputs against first-reported monthly outturn (RDEL)
@@ -282,7 +285,6 @@ def wording_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
         "with_covid_years": ("17", "37", "0.123", "0.374", "−0.252"),
     }
     checks = []
-    minus = lambda x: f"{x:.3f}".replace("-", "−")
     for variant, q in quoted.items():
         years = [
             r
@@ -336,7 +338,7 @@ def wording_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
                 q[2],
                 row["above_excess"],
                 above,
-                minus,
+                dp(3),
             ),
             Check(
                 f"Wording rule {variant}: excess at or below",
@@ -344,7 +346,7 @@ def wording_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
                 q[3],
                 row["below_excess"],
                 below,
-                minus,
+                dp(3),
             ),
             Check(
                 f"Wording rule {variant}: gap",
@@ -352,7 +354,18 @@ def wording_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
                 q[4],
                 row["excess_gap"],
                 above - below,
-                minus,
+                dp(3),
+            ),
+            Check(
+                f"Wording rule {variant}: wording",
+                "ADR 0025",
+                "not linked to the carry-forward position",
+                row["wording"],
+                "insufficient data"
+                if min(len(groups[True]), len(groups[False])) < 8
+                else "behaviour"
+                if above - below >= 0.10
+                else "not linked to the carry-forward position",
             ),
         ]
     return checks
@@ -364,7 +377,8 @@ def wording_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
 def budget_forecast_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
     bench = rows(
         con,
-        "SELECT published_gbp, oscar_gbp, is_within_tolerance FROM mart_budget_benchmark",
+        "SELECT group_code, fy, control_budget, published_gbp, oscar_gbp, is_within_tolerance"
+        " FROM mart_budget_benchmark",
     )
     within = [
         abs(float(r["oscar_gbp"]) - float(r["published_gbp"]))
@@ -375,6 +389,8 @@ def budget_forecast_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
         con,
         "SELECT group_code, fy, control_budget FROM mart_budget_outturn WHERE plan_check = 'outside'",
     )
+    (limits,) = con.execute("SELECT COUNT(*) FROM estimates_limits").fetchone()
+    key = itemgetter("group_code", "fy", "control_budget")
     checks = [
         Check(
             "K09 benchmark: published figures matching",
@@ -383,15 +399,14 @@ def budget_forecast_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
             sum(r["is_within_tolerance"] for r in bench),
             sum(within),
         ),
-        Check(
-            "K09 benchmark: figures compared", "ADR 0023", "140", len(bench), len(bench)
-        ),
+        Check("K09 benchmark: figures compared", "ADR 0023", "140", len(bench), limits),
         Check(
             "K11–K13: control totals outside the benchmark",
             "ADR 0023",
             "7",
-            len(outside),
-            len({(r["group_code"], r["fy"], r["control_budget"]) for r in outside}),
+            sorted(key(r) for r in outside),
+            sorted({key(r) for r, ok in zip(bench, within, strict=True) if not ok}),
+            lambda x: str(len(x)),
         ),
     ]
     imp = rows(con, "SELECT * FROM int_oscar_return_implausible")
@@ -460,7 +475,7 @@ def budget_forecast_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
         ):
             mismatched += 1
         for measure, value, show in (
-            ("bias", bias, lambda x: pct(1, True)(x).replace("-", "−")),
+            ("bias", bias, pct(1, True)),
             ("mape", mape, pct(1)),
         ):
             if (*key, measure) in quoted:
@@ -569,7 +584,7 @@ def cash_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
             "ADR 0030",
             "101",
             len(mart),
-            len(out),
+            sum("2016-17" <= fy <= "2025-26" for _, fy in cash),
         ),
         Check(
             "K28: comparable department-years",
@@ -597,20 +612,22 @@ def cash_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
             "K30 > K07: rows",
             "ADR 0030",
             "46",
-            None,
+            NO_MART,
             sum(v["k30"] > v["k07"] for v in both),
         ),
-        Check("K30 > K07: out of", "ADR 0030", "56", None, len(both)),
-        Check("K08 > 1: rows", "ADR 0030", "44", None, sum(v["k08"] > 1 for v in k08s)),
-        Check("K08: rows with a value", "ADR 0030", "58", None, len(k08s)),
-        Check("K07 median", "ADR 0030", "1.24", None, median("k07"), dp(2)),
-        Check("K08 median", "ADR 0030", "1.23", None, median("k08"), dp(2)),
-        Check("K30 median", "ADR 0030", "1.49", None, median("k30"), dp(2)),
+        Check("K30 > K07: out of", "ADR 0030", "56", NO_MART, len(both)),
+        Check(
+            "K08 > 1: rows", "ADR 0030", "44", NO_MART, sum(v["k08"] > 1 for v in k08s)
+        ),
+        Check("K08: rows with a value", "ADR 0030", "58", NO_MART, len(k08s)),
+        Check("K07 median", "ADR 0030", "1.24", NO_MART, median("k07"), dp(2)),
+        Check("K08 median", "ADR 0030", "1.23", NO_MART, median("k08"), dp(2)),
+        Check("K30 median", "ADR 0030", "1.49", NO_MART, median("k30"), dp(2)),
         Check(
             "K07 median without COVID years",
             "ADR 0030",
             "1.19",
-            None,
+            NO_MART,
             median("k07", True),
             dp(2),
         ),
@@ -618,7 +635,7 @@ def cash_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
             "K08 median without COVID years",
             "ADR 0030",
             "1.25",
-            None,
+            NO_MART,
             median("k08", True),
             dp(2),
         ),
@@ -626,7 +643,7 @@ def cash_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
             "K30 median without COVID years",
             "ADR 0030",
             "1.46",
-            None,
+            NO_MART,
             median("k30", True),
             dp(2),
         ),
@@ -634,7 +651,7 @@ def cash_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
             "K07 pooled",
             "ADR 0030",
             "1.16",
-            None,
+            NO_MART,
             pooled("k07", "cash_mar", "cash_rr"),
             dp(2),
         ),
@@ -642,7 +659,7 @@ def cash_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
             "K08 pooled",
             "ADR 0030",
             "1.31",
-            None,
+            NO_MART,
             pooled("k08", "cash_apr_next", "cash_rr"),
             dp(2),
         ),
@@ -650,7 +667,7 @@ def cash_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
             "K30 pooled",
             "ADR 0030",
             "1.27",
-            None,
+            NO_MART,
             pooled("k30", "acc_mar", "acc_rr"),
             dp(2),
         ),
@@ -717,21 +734,22 @@ def march_checks(
         if march is not None and None not in monthly:
             delta[group, fy] = march - statistics.fmean(monthly)
             delta_pooled[group, fy] = march - hhi(pooled)
-    mart_conc = {
-        (r["scope"], r["fy"]): r for r in rows(con, "SELECT * FROM mart_concentration")
+    mart_delta = {
+        (r["scope"], r["fy"]): r["k21_delta_hhi"]
+        for r in rows(con, "SELECT * FROM mart_concentration")
     }
     conc_diff = sum(
         not (
-            (r["k21_delta_hhi"] is None and key not in delta)
+            (mart_delta.get(key) is None and key not in delta)
             or (
                 key in delta
-                and r["k21_delta_hhi"] is not None
+                and mart_delta.get(key) is not None
                 and math.isclose(
-                    float(r["k21_delta_hhi"]), delta[key], rel_tol=1e-6, abs_tol=1e-6
+                    mart_delta[key], delta[key], rel_tol=1e-6, abs_tol=1e-6
                 )
             )
         )
-        for key, r in mart_conc.items()
+        for key in mart_delta.keys() | delta.keys()
     )
     depts = [k for k in delta if k[0] != "all"]
     # K25 from the sector lines: value counted either way, with a sector other than unclassified, over
@@ -753,26 +771,31 @@ def march_checks(
     k25_mart = con.execute(
         "SELECT SUM(classified_value_gbp) / SUM(spend_value_gbp) FROM mart_data_quality"
     ).fetchone()[0]
-    mart_total = con.execute(
-        "SELECT SUM(march_excess_gbp) FROM mart_march_detail WHERE is_complete_year"
-    ).fetchone()[0]
+    mart_excess = dict(
+        con.execute(
+            "SELECT category, SUM(march_excess_gbp)::DOUBLE FROM mart_march_detail"
+            " WHERE is_complete_year GROUP BY category"
+        ).fetchall()
+    )
     mart_large = con.execute(
         "SELECT SUM(large_payments_march), SUM(large_payments_apr_feb) FROM mart_march_detail WHERE is_complete_year"
     ).fetchone()
     return [
-        Check("K20: complete department-years", "ADR 0031", "93", None, len(complete)),
+        Check(
+            "K20: complete department-years", "ADR 0031", "93", NO_MART, len(complete)
+        ),
         Check(
             "K20: with a March excess to share",
             "ADR 0031",
             "80",
-            None,
+            NO_MART,
             sum(e > 0 for e in dept_excess.values()),
         ),
         Check(
             "K20: March excess, private-sector cash",
             "ADR 0031",
             "£11.0bn",
-            float(mart_total),
+            sum(mart_excess.values()),
             sum(excess.values()),
             bn,
         ),
@@ -780,7 +803,7 @@ def march_checks(
             "K20: transport services excess",
             "ADR 0031",
             "£1.9bn",
-            None,
+            mart_excess["transport services"],
             by_cat["transport services"],
             bn,
         ),
@@ -788,7 +811,7 @@ def march_checks(
             "K20: construction and capital works excess",
             "ADR 0031",
             "£1.8bn",
-            None,
+            mart_excess["construction and capital works"],
             by_cat["construction and capital works"],
             bn,
         ),
@@ -796,7 +819,7 @@ def march_checks(
             "K20: IT and digital excess",
             "ADR 0031",
             "£1.1bn",
-            None,
+            mart_excess["IT and digital"],
             by_cat["IT and digital"],
             bn,
         ),
@@ -804,40 +827,40 @@ def march_checks(
             "K20: highest index",
             "ADR 0036",
             "research and development 2.67",
-            None,
+            NO_MART,
             f"{top_index[0][1]} {top_index[0][0]:.2f}",
-            lambda x: x,
         ),
         Check(
             "K20: second highest index",
             "ADR 0031",
             "supplies and inventory 2.21",
-            None,
+            NO_MART,
             f"{top_index[1][1]} {top_index[1][0]:.2f}",
-            lambda x: x,
         ),
         Check("K21: rows differing from the recompute", "doc 03", "0", 0, conc_diff),
         Check(
             "K21: department-years less concentrated in March",
             "ADR 0031",
             "73",
-            None,
+            NO_MART,
             sum(delta[k] < 0 for k in depts),
         ),
-        Check("K21: department-years with a ΔHHI", "ADR 0031", "93", None, len(depts)),
+        Check(
+            "K21: department-years with a ΔHHI", "ADR 0031", "93", NO_MART, len(depts)
+        ),
         Check(
             "K21: median ΔHHI",
             "ADR 0031",
             "−88",
-            None,
+            NO_MART,
             statistics.median(delta[k] for k in depts),
-            lambda x: f"{x:.0f}".replace("-", "−"),
+            dp(0),
         ),
         Check(
             "K21: median March − pooled HHI",
             "ADR 0031",
             "+14",
-            None,
+            NO_MART,
             statistics.median(delta_pooled[k] for k in depts),
             lambda x: f"{x:+.0f}",
         ),
@@ -845,7 +868,7 @@ def march_checks(
             "K21: all departments, 2025-26 ΔHHI",
             "site page 1",
             None,
-            mart_conc[("all", "2025-26")]["k21_delta_hhi"],
+            mart_delta[("all", "2025-26")],
             delta.get(("all", "2025-26")),
             dp(1),
         ),
@@ -869,7 +892,7 @@ def march_checks(
             "K22: April–February lines ÷ 11",
             "ADR 0031",
             "4,706",
-            None,
+            mart_large[1] / 11,
             large[0] / 11,
             lambda x: f"{x:,.0f}",
         ),
@@ -903,7 +926,7 @@ def main() -> None:
     for c in checks:
         mart = (
             "—"
-            if c.mart is None
+            if c.mart is NO_MART
             else ("yes" if c.mart_matches() else f"**no** (mart {c.mart})")
         )
         quote = {None: "—", True: "yes", False: "**no**"}[c.quote_matches()]
@@ -912,10 +935,12 @@ def main() -> None:
             f"| {c.claim} | {c.source} | {c.quoted or '—'} | {shown} | {mart} | {quote} |"
         )
     failed = sum(
-        (c.mart is not None and not c.mart_matches()) or c.quote_matches() is False
+        (c.mart is not NO_MART and not c.mart_matches()) or c.quote_matches() is False
         for c in checks
     )
     print(f"\n{len(checks)} checks, {failed} not matching.")
+    if failed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

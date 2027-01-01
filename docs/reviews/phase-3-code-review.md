@@ -14,14 +14,14 @@ I reviewed the code for correctness against the written intent in doc 03 and the
 The reviewers only read. They queried the warehouse read-only and ran the pytest files. Then I reran every finding with my own queries before it went in below. A finding that didn't reproduce, or that followed the ADR as written, is listed under "Dropped". Where two reviewers found the same cause, it's one finding.
 
 ## Result
-17 findings: 4 high, 6 medium, 7 low. Nine of them change a number the release or the site shows (1.1, 1.2, 2.1 to 2.5, 4.1, 4.5). Nothing has leaked: every file in r3 holds aggregate columns only, and none of the `never` relations ship.
+17 findings: 4 high, 6 medium, 7 low. Nine of them change a number the release or the site shows (1.1, 1.2, 2.1 to 2.5, 4.1, 4.5). Nothing has leaked: no file in r3 has a supplier or £25k line-level column, and none of the `never` relations ship.
 
 I've grouped the findings by the PR that would fix them.
 
 ### Fix group 1: forecast accuracy and revisions (OSCAR)
 
 **1.1 A control budget with no rows in a return is published as a £0 forecast (high).**
-`int_oscar_return_implausible` only totals the (return, control budget) pairs that have rows. `mart_forecast_accuracy` then counts a missing pair as £0 (`COALESCE(totals.controllable_gbp, 0)`). So a return that passes the missing-return rule, because the group filed rows for another budget, gets a forecast of £0 and an error of −100%, and the ADR 0022 test never sees it. MoD 2021-22 R2 is the clearest case. ADR 0022 already nulls its RDEL as a partial return, but it has 34 rows and none of them are CDEL, so its CDEL is measured at −100% (K17 £14,340m) in the named 10. Four returns would be flagged if an empty budget counted as £0 inside the rule: MOD017 2021-22 R2 CDEL, DCM048 2021-22 R1 CDEL and RDEL, and HOA038 2018-19 R8 CDEL (not included). That takes ADR 0022's 13 flags to 17. It moves K16: named 10, CDEL, 10 months from n 83, bias 4.4%, MAPE 19.1% to 82, 5.7%, 18.1%. K29 and the forecast page plot the same rows.
+`int_oscar_return_implausible` only totals the (return, control budget) pairs that have rows. `mart_forecast_accuracy` then counts a missing pair as £0 (`COALESCE(totals.controllable_gbp, 0)`). So a return that passes the missing-return rule, because the group filed rows for another budget, gets a forecast of £0 and an error of −100%, and the ADR 0022 test never sees it. MoD 2021-22 R2 is the clearest case. ADR 0022 already nulls its RDEL as a partial return, but it has 34 rows and none of them are CDEL, so its CDEL is measured at −100% (K17 £14,340m) in the named 10. Four return and control total pairs would be flagged if an empty budget counted as £0 inside the rule: MOD017 2021-22 R2 CDEL, DCM048 2021-22 R1 CDEL and RDEL, and HOA038 2018-19 R8 CDEL (not included). That takes ADR 0022's 13 flags to 17. It moves K16: named 10, CDEL, 10 months from n 83, bias 4.4%, MAPE 19.1% to 82, 5.6%, 18.1%. K29 and the forecast page plot the same rows.
 *Fix:* build `totals` over every surviving return crossed with the group's slices, with a missing sum set to £0. Small bodies that really forecast no capital stay at £0 because they're under the £100m floor; nulling every empty slice would lose those.
 
 **1.2 K29 uses returns that ADR 0022 nulls as implausible (medium).**
@@ -71,7 +71,7 @@ The schema query keeps only the innermost fields, so a column `supplier VARCHAR[
 ### Fix group 4: the site
 
 **4.1 What gets bought: the pooled rows show amounts that don't make up the index (medium).**
-The "all departments" rows show `march_gbp` and `run_rate_gbp` over every department. The index beside them pools only the departments where the category's index is defined. 13 of 198 rows disagree; the worst shows £0.0m in March against a £7.2m run rate, with an index of 3.37. The mart already has `index_march_gbp` and `index_run_rate_gbp`.
+The "all departments" rows show `march_gbp` and `run_rate_gbp` over every department. The index beside them pools only the departments where the category's index is defined. In 13 of 198 rows, March over the run rate shown is more than 0.05 from the index; the worst shows £0.0m in March against a £7.2m run rate, with an index of 3.37. The mart already has `index_march_gbp` and `index_run_rate_gbp`.
 *Fix:* show those.
 
 **4.2 The K11 trend chart loses the highlight for renamed departments (low).**
@@ -79,7 +79,7 @@ The series name is that year's department name; the colour key is the latest nam
 *Fix:* use the dropdown's name for both, as the forecast page does.
 
 **4.3 Phasing gives the wrong reason for some missing pay and non-pay indices (low).**
-The "n/a" note calls a slice too small only when its run rate is ≤ 0 or March is positive. It never compares the run rate with the floor (£2m a month or 5% of RDEL). 13 final-return and 6 first-reported rows say "net credit in March" where the reason is "too small".
+The "n/a" note calls a slice too small only when its run rate is ≤ 0 or March is positive. It never compares the run rate with the floor (£2m a month or 5% of RDEL). 12 final-return and 6 first-reported rows say "net credit in March" where the reason is "too small".
 *Fix:* check the floor first, as the comment says.
 
 **4.4 Data and method still says the wording rule hasn't been run (low).**
@@ -93,7 +93,7 @@ It was run and approved on 27/12/2026 (ADR 0025), and the Forecast accuracy page
 ### Fix group 5: the semantic layer
 
 **5.1 MetricFlow metrics pool devolved and parliamentary bodies (medium).**
-The `mart_phasing` and `mart_budget_outturn` metrics filter on cost type but never on `is_included`, and their meta `rows` do the same, so the parity check passes. The default answer is out of doc 03's scope: 2020-21 pooled K03 is 1.546 against 1.352 for included groups, and K04 is £23.4bn against £13.2bn. The site reads the marts directly, so it isn't affected.
+The `mart_phasing` and `mart_budget_outturn` metrics filter on cost type but never on `is_included`, and their meta `rows` do the same, so the parity check passes. The default answer is out of doc 03's scope: 2020-21 pooled K03 is 1.546 against 1.352 for included groups, and K04 is £23.2bn against £13.1bn. The site reads the marts directly, so it isn't affected.
 *Fix:* add `is_included` to those filters and their `rows`.
 
 ## Dropped
