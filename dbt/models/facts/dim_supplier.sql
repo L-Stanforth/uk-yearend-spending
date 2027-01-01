@@ -3,7 +3,7 @@
 WITH spellings AS (
     SELECT
         spelling.supplier_norm,
-        MODE(spelling.supplier) AS display_name
+        MODE(spelling.supplier ORDER BY spelling.supplier) AS display_name
     FROM {{ ref('int_spend_line') }} AS spend_line
     INNER JOIN {{ ref('int_supplier_match') }} AS spelling
         ON COALESCE(spend_line.supplier, '') = spelling.supplier
