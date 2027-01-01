@@ -260,6 +260,19 @@ models:
       - name: is_entity_mapped
         description: map_source_org has a row for the department, entity and date. assert_spend_lines_map_to_an_organisation fails on an unmapped line.
 
+  - name: int_restored_supplier
+    description: >
+      The full supplier name for each £25k line whose file cut names at 20 characters (ADR 0035).
+      Only those lines have a row; int_spend_line takes the name from here. Never published (ADR 0007).
+    data_tests:
+      - unique:
+          column_name: "file_id || '|' || row_number"
+    columns:
+      - name: supplier
+        description: The same department's full name that starts with the cut one, at the same postcode if there is one.
+        data_tests:
+          - not_null
+
   - name: int_sector_reference
     description: >
       K19's reference names (ADR 0029): each normalised name in the ONS public sector classification
@@ -276,10 +289,11 @@ models:
   - name: int_supplier_match
     description: >
       One row per supplier spelling on a £25k line with its normalised name (normalise_supplier_name)
-      and whether the spelling has a company or organisation form. Never published (ADR 0007).
+      and whether the spelling has a company or organisation form, or a company's legal form. Never
+      published (ADR 0007).
     columns:
       - name: supplier
-        description: As published; blank for a line with no supplier.
+        description: As published, or restored if its file cut it (ADR 0035); blank for a line with no supplier.
         data_tests:
           - unique
           - not_null
@@ -896,7 +910,8 @@ unit_tests:
     model: int_spend_line
     description: >
       F1 row 5 has no date or supplier and row 6 is undated and large, so both are totals; row 7
-      is undated but small, so it stays. Row 4 is under £25,000 and stays too. F1 row 9 is repeated in the later F2 under other labels, and F2 keeps it; F1 row 13
+      is undated but small, so it stays. Row 4 is under £25,000 and stays too. F1 row 9, once its cut
+      name is restored, is repeated in the later F2 under other labels, and F2 keeps it; F1 row 13
       has no transaction number, so other labels make it another payment. F2's two identical lines
       both stay. F1 row 12 is DfE's payment to its own agency. F1 row 2's blank entity takes the
       file's. F2's page has its own row for core, the agency's code ends on 15 March, and F2 row
@@ -912,7 +927,7 @@ unit_tests:
           - {file_id: F1, row_number: 6, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: E, transaction_number: "", payment_date: null, amount_gbp: 100000}
           - {file_id: F1, row_number: 7, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: F, transaction_number: "", payment_date: null, amount_gbp: 1000}
           - {file_id: F1, row_number: 8, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: G, transaction_number: "", payment_date: 2020-03-08, amount_gbp: null}
-          - {file_id: F1, row_number: 9, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: H, transaction_number: T9, expense_type: Civils, payment_date: 2020-03-09, amount_gbp: 26000}
+          - {file_id: F1, row_number: 9, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: H CUT, transaction_number: T9, expense_type: Civils, payment_date: 2020-03-09, amount_gbp: 26000}
           - {file_id: F1, row_number: 10, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Agency, supplier: I, transaction_number: T10, payment_date: 2020-03-20, amount_gbp: 26000}
           - {file_id: F1, row_number: 11, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Agency, supplier: J, transaction_number: T11, payment_date: 2020-03-10, amount_gbp: 27000}
           - {file_id: F1, row_number: 12, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: Various, transaction_number: "", description: "The total redacted transactions, including funding payment to Education Funding Agency.", payment_date: 2020-03-11, amount_gbp: 90000}
@@ -922,6 +937,9 @@ unit_tests:
           - {file_id: F2, row_number: 3, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: K, transaction_number: T20, payment_date: 2020-04-02, amount_gbp: 40000}
           - {file_id: F2, row_number: 4, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Unknown, supplier: L, transaction_number: "", payment_date: 2020-04-03, amount_gbp: 30000}
           - {file_id: F2, row_number: 5, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: M, transaction_number: "", expense_type: Rates, payment_date: 2020-03-12, amount_gbp: 26000}
+      - input: ref('int_restored_supplier')
+        rows:
+          - {file_id: F1, row_number: 9, supplier: H}
       - input: ref('stg_spend_file')
         rows:
           - {file_id: F1, group_code: G1, url: u1, period_start: 2020-03-01, period_end: 2020-03-31}
@@ -952,6 +970,51 @@ unit_tests:
         - {file_id: F2, row_number: 3, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
         - {file_id: F2, row_number: 4, resolved_entity_key: unknown, line_status: line, organisation_code: null, is_entity_mapped: false}
         - {file_id: F2, row_number: 5, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
+
+  - name: cut_supplier_names_are_restored
+    model: int_restored_supplier
+    description: >
+      Nearly all of CUT's names are 20 characters, so its names were cut. CAMBRIDGE UNIVERSITY is the
+      hospital or the university by its postcode, whatever its spacing. NORTH KENT HOSPITAL was cut
+      at a space, so it has 19 characters. MANCHESTER CITY COUN has no name at its postcode and takes
+      the department's only match. The SUPPLIER names match nothing longer, and G2's name isn't G1's.
+      WHOLE has ten names but only one of 20 characters, and SMALL has too few to tell, so neither
+      was cut.
+    given:
+      - input: ref('stg_spend_line')
+        rows:
+          - {file_id: CUT, row_number: 1, group_code: G1, supplier: CAMBRIDGE UNIVERSITY, supplier_postcode: CB2 0QQ}
+          - {file_id: CUT, row_number: 2, group_code: G1, supplier: CAMBRIDGE UNIVERSITY, supplier_postcode: CB21TN}
+          - {file_id: CUT, row_number: 3, group_code: G1, supplier: NORTH KENT HOSPITAL, supplier_postcode: K1 1AA}
+          - {file_id: CUT, row_number: 4, group_code: G1, supplier: MANCHESTER CITY COUN, supplier_postcode: M1 1AA}
+          - {file_id: CUT, row_number: 5, group_code: G1, supplier: OTHER DEPARTMENTS SU, supplier_postcode: K1 1AA}
+          - {file_id: CUT, row_number: 6, group_code: G1, supplier: "", supplier_postcode: null}
+          - {file_id: CUT, row_number: 10, group_code: G1, supplier: SUPPLIER NUMBER 10 X, supplier_postcode: Z1 1ZZ}
+          - {file_id: CUT, row_number: 11, group_code: G1, supplier: SUPPLIER NUMBER 11 X, supplier_postcode: Z1 1ZZ}
+          - {file_id: CUT, row_number: 12, group_code: G1, supplier: SUPPLIER NUMBER 12 X, supplier_postcode: Z1 1ZZ}
+          - {file_id: CUT, row_number: 13, group_code: G1, supplier: SUPPLIER NUMBER 13 X, supplier_postcode: Z1 1ZZ}
+          - {file_id: CUT, row_number: 14, group_code: G1, supplier: SUPPLIER NUMBER 14 X, supplier_postcode: Z1 1ZZ}
+          - {file_id: CUT, row_number: 15, group_code: G1, supplier: SUPPLIER NUMBER 15 X, supplier_postcode: Z1 1ZZ}
+          - {file_id: WHOLE, row_number: 1, group_code: G1, supplier: Cambridge University Hospitals NHS Trust, supplier_postcode: CB20QQ}
+          - {file_id: WHOLE, row_number: 2, group_code: G1, supplier: Cambridge University Hospitals NHS Trust, supplier_postcode: CB20QQ}
+          - {file_id: WHOLE, row_number: 3, group_code: G1, supplier: CAMBRIDGE UNIVERSITY OF, supplier_postcode: CB2 1TN}
+          - {file_id: WHOLE, row_number: 4, group_code: G1, supplier: NORTH KENT HOSPITAL NHS TRUST, supplier_postcode: K1 1AA}
+          - {file_id: WHOLE, row_number: 5, group_code: G1, supplier: MANCHESTER CITY COUNCIL, supplier_postcode: M2 2BB}
+          - {file_id: WHOLE, row_number: 6, group_code: G1, supplier: CAMBRIDGE UNIVERSITY, supplier_postcode: CB2 0QQ}
+          - {file_id: WHOLE, row_number: 7, group_code: G1, supplier: FIRM 7, supplier_postcode: Z1 1ZZ}
+          - {file_id: WHOLE, row_number: 8, group_code: G1, supplier: FIRM 8, supplier_postcode: Z1 1ZZ}
+          - {file_id: WHOLE, row_number: 9, group_code: G1, supplier: FIRM 9, supplier_postcode: Z1 1ZZ}
+          - {file_id: WHOLE, row_number: 10, group_code: G1, supplier: FIRM 10, supplier_postcode: Z1 1ZZ}
+          - {file_id: WHOLE, row_number: 11, group_code: G1, supplier: FIRM 11, supplier_postcode: Z1 1ZZ}
+          - {file_id: WHOLE, row_number: 12, group_code: G1, supplier: FIRM 12, supplier_postcode: Z1 1ZZ}
+          - {file_id: SMALL, row_number: 1, group_code: G1, supplier: CAMBRIDGE UNIVERSITY, supplier_postcode: CB2 0QQ}
+          - {file_id: G2F, row_number: 1, group_code: G2, supplier: OTHER DEPARTMENTS SUPPLIER, supplier_postcode: K1 1AA}
+    expect:
+      rows:
+        - {file_id: CUT, row_number: 1, supplier: Cambridge University Hospitals NHS Trust}
+        - {file_id: CUT, row_number: 2, supplier: CAMBRIDGE UNIVERSITY OF}
+        - {file_id: CUT, row_number: 3, supplier: NORTH KENT HOSPITAL NHS TRUST}
+        - {file_id: CUT, row_number: 4, supplier: MANCHESTER CITY COUNCIL}
 
   - name: sector_reference_dates_and_precedence
     model: int_sector_reference
@@ -1030,7 +1093,11 @@ unit_tests:
     model: int_recipient_sector
     description: >
       One supplier per cascade step. REVIEWED is also a reference, and the review wins. BANK's
-      reference is dated, so it has two rows. A university that ends in COLLEGE isn't a college.
+      reference is dated, so it has two rows. A university is private, even one that ends in COLLEGE
+      or that DHSC calls govn, but its academy is a school and its hospital is NHS. NEW COLLEGE
+      KENT is a college though it doesn't end in one. TOWN COLLEGE is too, as only one of its two
+      spellings has a legal form; KENT COLLEGE OF BEAUTY always has one, so it's a company. A
+      royal college isn't a college.
       A name rule comes before a prefix (BARTS HEALTH is a central government reference). Prefixes
       need a public reference of two words and ten characters or more: ROYAL BROADCASTER NEWS
       matches ROYAL BROADCASTER; BBC NEWS, BIG CO TRADING and PRIVATE FIRM GROUP don't match BBC,
@@ -1055,6 +1122,14 @@ unit_tests:
           - {supplier: s13, supplier_norm: UNKNOWN PERSON NAME, has_company_form: false}
           - {supplier: s14, supplier_norm: BIG CO TRADING, has_company_form: false}
           - {supplier: s15, supplier_norm: NORTH COUNTY PCC, has_company_form: false}
+          - {supplier: s16, supplier_norm: KENT UNIVERSITY OF, has_company_form: true}
+          - {supplier: s17, supplier_norm: KENT UNIVERSITY ACADEMY, has_company_form: true}
+          - {supplier: s18, supplier_norm: KENT UNIVERSITY HOSPITAL, has_company_form: true}
+          - {supplier: s19, supplier_norm: NEW COLLEGE KENT, has_company_form: false}
+          - {supplier: s20, supplier_norm: KENT COLLEGE OF BEAUTY, has_company_form: true, has_legal_form: true}
+          - {supplier: s21, supplier_norm: TOWN COLLEGE, has_company_form: true, has_legal_form: true}
+          - {supplier: s22, supplier_norm: TOWN COLLEGE, has_company_form: false, has_legal_form: false}
+          - {supplier: s23, supplier_norm: ROYAL COLLEGE OF MEDICS, has_company_form: false}
       - input: ref('int_spend_line')
         rows:
           - {supplier: s10, line_status: line, supplier_type: sme}
@@ -1070,6 +1145,7 @@ unit_tests:
           - {supplier: s11, line_status: line, supplier_type: vcs}
           - {supplier: s11, line_status: line, supplier_type: micro}
           - {supplier: s12, line_status: total row, supplier_type: govn}
+          - {supplier: s16, line_status: line, supplier_type: govn}
       - input: ref('supplier_sector_review')
         rows:
           - {supplier_norm: REVIEWED, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: other public sector}
@@ -1091,7 +1167,14 @@ unit_tests:
         - {supplier_norm: BANK, valid_from: 2024-06-01, recipient_sector: private and third sector, sector_source: ons guide}
         - {supplier_norm: BARTS HEALTH NHS TRUST, valid_from: 1900-01-01, recipient_sector: NHS, sector_source: name rule}
         - {supplier_norm: OFFICE OF THE KENT POLICE AND CRIME COMMISSIONER, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
-        - {supplier_norm: KENT UNIVERSITY COLLEGE, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: KENT UNIVERSITY COLLEGE, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: name rule}
+        - {supplier_norm: KENT UNIVERSITY OF, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: name rule}
+        - {supplier_norm: KENT UNIVERSITY ACADEMY, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: KENT UNIVERSITY HOSPITAL, valid_from: 1900-01-01, recipient_sector: NHS, sector_source: name rule}
+        - {supplier_norm: NEW COLLEGE KENT, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: KENT COLLEGE OF BEAUTY, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: TOWN COLLEGE, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: ROYAL COLLEGE OF MEDICS, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
         - {supplier_norm: ROYAL BROADCASTER NEWS, valid_from: 1900-01-01, recipient_sector: other public sector, sector_source: prefix of govuk organisations}
         - {supplier_norm: BBC NEWS, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
         - {supplier_norm: PRIVATE FIRM GROUP, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}

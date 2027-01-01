@@ -1,7 +1,17 @@
 -- One row per £25k bronze row with what it is (line_status) and the OSCAR organisation it maps to
 -- (ADR 0028). Only line_status = 'line' is spend, whatever its size: the rest is kept, labelled
 -- with why it was left out.
-WITH spend_lines AS (
+WITH named_lines AS (
+    -- DHSC cut supplier names in five files (ADR 0035); stg_spend_line keeps them as published
+    SELECT spend_line.* REPLACE (COALESCE(restored.supplier, spend_line.supplier) AS supplier)
+    FROM {{ ref('stg_spend_line') }} AS spend_line
+    LEFT JOIN {{ ref('int_restored_supplier') }} AS restored
+        ON
+        spend_line.file_id = restored.file_id
+        AND spend_line.row_number = restored.row_number
+),
+
+spend_lines AS (
     SELECT
         file_id,
         row_number,
@@ -32,7 +42,7 @@ WITH spend_lines AS (
         fy,
         LOWER(REGEXP_REPLACE(TRIM(COALESCE(entity, '')), '\s+', ' ', 'g')) AS entity_key,
         NULLIF(TRIM(supplier), '') IS NULL AS is_supplier_blank
-    FROM {{ ref('stg_spend_line') }}
+    FROM named_lines
 ),
 
 file_facts AS (

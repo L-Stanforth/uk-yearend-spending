@@ -3,7 +3,8 @@
 --   1 reviewed     supplier_sector_review, the hand-checked top suppliers
 --   2 placeholder  a blank, "Various" or redacted name: unclassified
 --   3 reference    the ONS guide or GOV.UK organisations, on the exact name
---   4 name rule    a class the ONS guide lists en bloc: NHS trusts, ICBs, councils, academies, colleges
+--   4 name rule    a class the ONS guide lists en bloc: NHS trusts, ICBs, councils, academies,
+--                  colleges, universities
 --   5 prefix       the longest public-sector reference name the supplier starts with
 --   6 type         DHSC's published supplier type
 --   7 company      a company or organisation form: private and third sector
@@ -11,7 +12,8 @@
 WITH spellings AS (
     SELECT
         supplier_norm,
-        BOOL_OR(has_company_form) AS has_company_form
+        BOOL_OR(has_company_form) AS has_company_form,
+        COALESCE(BOOL_AND(has_legal_form), FALSE) AS is_always_company
     FROM {{ ref('int_supplier_match') }}
     GROUP BY supplier_norm
 ),
@@ -62,16 +64,37 @@ named AS (
                     spellings.supplier_norm,
                     '\bNHS\b|NATIONAL HEALTH SERVICE|CLINICAL COMMISSIONING GROUP|\bCCG$'
                     || '|INTEGRATED CARE BOARD|\bICB$|HEALTH BOARD$|HEALTH AND SOCIAL CARE TRUST'
+                    || '|UNIVERSITY HOSPITALS?$'
                 ) THEN 'NHS'
-            -- A university isn't a school or college (the ONS puts universities outside the public sector)
+            -- Academies, free schools and technical colleges that a university sponsors
+            WHEN REGEXP_MATCHES(
+                    spellings.supplier_norm,
+                    '\bUNIVERSITY\b.*(\bACADEM(Y|IES)\b|TECHNICAL COLLEGE|\bSCHOOL$|SCHOOL OF MATH)'
+                    || '|COLLEGE AND UNIVERSITY CENTRE'
+                ) THEN 'local government and schools'
+            -- The ONS has UK universities as non-profit institutions, outside the public sector
+            WHEN REGEXP_MATCHES(
+                    spellings.supplier_norm,
+                    '\bUNIVERSIT(Y|IES)\b|^KING ?S COLLEGE LONDON\b|^IMPERIAL COLLEGE (LONDON|OF SCIENCE)'
+                    || '|^LONDON SCHOOL OF (ECONOMICS|HYGIENE)'
+                )
+                AND NOT REGEXP_MATCHES(spellings.supplier_norm, 'HOSPITAL|\bSCHOOL$')
+                THEN 'private and third sector'
+            -- Further education and sixth form colleges are statutory corporations, so a college that
+            -- always has a company's legal form is a private one. Royal colleges are professional bodies
+            WHEN REGEXP_MATCHES(spellings.supplier_norm, '\bCOLLEGES?\b')
+                AND NOT spellings.is_always_company
+                AND NOT REGEXP_MATCHES(
+                    spellings.supplier_norm,
+                    'ROYAL COLLEGES? OF |ROYAL COLLEGES\b|COLLEGE (HOSPITAL|HILL|PLACE)|ASSOCIATION'
+                ) THEN 'local government and schools'
             WHEN
-                NOT REGEXP_MATCHES(spellings.supplier_norm, '\bUNIVERSITY\b')
-                AND REGEXP_MATCHES(
+                REGEXP_MATCHES(
                     spellings.supplier_norm,
                     ' COUNCIL$|^LOCAL AUTHORITY FOR |^LONDON BOROUGH OF |^ROYAL BOROUGH OF '
                     || '|METROPOLITAN BOROUGH|COMBINED AUTHORITY|CITY REGION|PASSENGER TRANSPORT EXECUTIVE'
                     || '|ACADEM(Y|IES) TRUST|SCHOOLS? TRUST|LEARNING TRUST|EDUCATION(AL)? TRUST|MULTI ACADEMY'
-                    || '|\bACADEMY$|\bSCHOOL$|\bCOLLEGE$|COLLEGE GROUP$|SIXTH FORM'
+                    || '|\bACADEMY$|\bSCHOOL$|SIXTH FORM'
                     || '|POLICE AND CRIME COMMIS+IONER|\bPCC$|POLICING AND CRIME|CONSTABULARY|CHIEF CONSTABLE'
                     || '|FIRE AND RESCUE|NATIONAL PARK AUTHORITY'
                 ) THEN 'local government and schools'
