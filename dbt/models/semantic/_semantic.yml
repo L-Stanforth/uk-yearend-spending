@@ -245,8 +245,9 @@ semantic_models:
         expr: "CASE WHEN k20_march_index IS NOT NULL THEN run_rate_gbp END"
 
 metrics:
-  # Numerators and denominators. A phasing row is one of three cost types, so every phasing
-  # metric below filters on cost_type: summing across them would count the slice three times.
+  # Numerators and denominators, unfiltered. A phasing row is one of three cost types and may be
+  # outside the scope, so the KPI metrics below filter on cost_type and is_included (ADR 0040);
+  # one of these queried on its own needs both filters too.
   - name: march_index_numerator_gbp
     label: March, where the March index is defined (£)
     type: simple
@@ -402,7 +403,7 @@ metrics:
         kpi: K04
         model: mart_phasing
         column: march_excess_gbp
-        rows: "cost_type = 'all' AND is_included"
+        rows: "cost_type = 'all'"
   - name: march_index
     label: March index (K03)
     type: ratio
@@ -417,7 +418,7 @@ metrics:
         column: march_index
         numerator: mar_gbp
         denominator: run_rate_gbp
-        rows: "cost_type = 'all' AND is_included"
+        rows: "cost_type = 'all'"
   - name: march_index_first_reported
     label: First-reported March index (K03b)
     type: ratio
@@ -432,7 +433,7 @@ metrics:
         column: march_index_first_reported
         numerator: mar_first_reported_gbp
         denominator: run_rate_first_reported_gbp
-        rows: "cost_type = 'all' AND is_included"
+        rows: "cost_type = 'all'"
   - name: pay_march_index
     label: Pay March index (K31)
     type: ratio
@@ -447,7 +448,7 @@ metrics:
         column: march_index
         numerator: mar_gbp
         denominator: run_rate_gbp
-        rows: "cost_type = 'pay' AND is_included"
+        rows: "cost_type = 'pay'"
   - name: pay_march_index_first_reported
     label: First-reported pay March index (K31b)
     type: ratio
@@ -462,7 +463,7 @@ metrics:
         column: march_index_first_reported
         numerator: mar_first_reported_gbp
         denominator: run_rate_first_reported_gbp
-        rows: "cost_type = 'pay' AND is_included"
+        rows: "cost_type = 'pay'"
   - name: non_pay_march_index
     label: Non-pay March index (K32)
     type: ratio
@@ -477,7 +478,7 @@ metrics:
         column: march_index
         numerator: mar_gbp
         denominator: run_rate_gbp
-        rows: "cost_type = 'non-pay' AND is_included"
+        rows: "cost_type = 'non-pay'"
   - name: non_pay_march_index_first_reported
     label: First-reported non-pay March index (K32b)
     type: ratio
@@ -492,7 +493,7 @@ metrics:
         column: march_index_first_reported
         numerator: mar_first_reported_gbp
         denominator: run_rate_first_reported_gbp
-        rows: "cost_type = 'non-pay' AND is_included"
+        rows: "cost_type = 'non-pay'"
   - name: march_share
     label: March share of the year (K05)
     type: ratio
@@ -507,7 +508,7 @@ metrics:
         column: march_share
         numerator: mar_gbp
         denominator: apr_to_mar_gbp
-        rows: "cost_type = 'all' AND is_included"
+        rows: "cost_type = 'all'"
   - name: march_revision_share
     label: March revision share (K06)
     type: ratio
@@ -522,7 +523,7 @@ metrics:
         column: march_revision_share
         numerator: march_revision_gbp
         denominator: abs_mar_gbp
-        rows: "cost_type = 'all' AND is_included"
+        rows: "cost_type = 'all'"
   - name: period_0_share
     label: Period 0 share of the year (K37)
     type: ratio
@@ -537,7 +538,7 @@ metrics:
         column: period_0_share
         numerator: period_0_gbp
         denominator: apr_to_mar_and_period_0_gbp
-        rows: "cost_type = 'all' AND is_included"
+        rows: "cost_type = 'all'"
   - name: late_spend_up_share
     label: Late spend-up after the December forecast (K18)
     type: ratio
@@ -552,7 +553,7 @@ metrics:
         column: late_spend_up_share
         numerator: late_spend_up_gbp
         denominator: forecast_at_r_se_gbp
-        rows: "cost_type = 'all' AND is_included"
+        rows: "cost_type = 'all'"
   - name: pay_accounts_ratio
     label: OSCAR pay vs annual accounts (K35)
     type: ratio
@@ -578,7 +579,6 @@ metrics:
         kpi: K11
         model: mart_budget_outturn
         column: underspend_share
-        rows: "is_included"
         numerator: underspend_gbp
         denominator: positive_plan_gbp
   - name: limit_used_share
@@ -593,7 +593,6 @@ metrics:
         kpi: K13
         model: mart_budget_outturn
         column: limit_used_share
-        rows: "is_included"
         numerator: net_carry_forward_gbp
         denominator: carry_forward_limit_gbp
   - name: coverage
