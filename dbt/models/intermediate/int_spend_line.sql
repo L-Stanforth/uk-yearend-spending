@@ -97,19 +97,31 @@ repeats AS (
     SELECT
         file_id,
         row_number,
-        file_rank < MAX(file_rank) OVER (
-            PARTITION BY
-                group_code,
-                payment_date,
-                LOWER(TRIM(supplier)),
-                amount_gbp,
-                TRIM(COALESCE(transaction_number, '')),
-                -- A transaction number is enough: a republished batch can carry other labels
-                CASE WHEN COALESCE(TRIM(transaction_number), '') = '' THEN LOWER(TRIM(expense_type)) END,
-                CASE WHEN COALESCE(TRIM(transaction_number), '') = '' THEN resolved_entity_key END
-        ) AS is_in_later_file
+        CASE
+            WHEN payment_date IS NOT NULL
+                THEN file_rank < MAX(file_rank) OVER (
+                        PARTITION BY
+                            group_code,
+                            payment_date,
+                            LOWER(TRIM(supplier)),
+                            amount_gbp,
+                            TRIM(COALESCE(transaction_number, '')),
+                            -- A transaction number is enough: a republished batch can carry other labels
+                            CASE
+                                WHEN COALESCE(TRIM(transaction_number), '') = ''
+                                    THEN LOWER(TRIM(expense_type))
+                            END,
+                            CASE WHEN COALESCE(TRIM(transaction_number), '') = '' THEN resolved_entity_key END
+                    )
+            -- With no date, the transaction number has to match, whatever date the later file gives: an
+            -- invoice listed before it was paid, or a date lost from some of the files (ADR 0041)
+            WHEN TRIM(transaction_number) <> ''
+                THEN file_rank < MAX(file_rank) OVER (
+                        PARTITION BY group_code, LOWER(TRIM(supplier)), amount_gbp, TRIM(transaction_number)
+                    )
+        END AS is_in_later_file
     FROM classified
-    WHERE excluded_as IS NULL AND payment_date IS NOT NULL
+    WHERE excluded_as IS NULL
 ),
 
 statused AS (

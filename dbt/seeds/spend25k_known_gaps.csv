@@ -8,6 +8,7 @@ DWP032,2018-02-01,payments,"The published file is cut off: 10 lines (£11.8m) da
 DWP032,2019-03-01,payments,"The published file is cut off: 14 lines dated before the 27th"
 DWP032,2019-05-01,payments,"63 lines of £25,000 or more against 414 in April and 844 in July"
 DWP032,2019-06-01,payments,"38 lines of £25,000 or more against 414 in April and 844 in July"
+DWP032,2025-01-01,payments,"The January file repeats most of 19 to 31 December: 4,056 lines (£140.9m) match December on transaction, supplier and amount, all dated 2 January"
 HOF034,2017-03-01,payments,"Wrong amounts: all 171 transactions of three or more lines repeat one amount on every line, in both the CSV and ODS files"
 HOF034,2018-12-01,grants only,"Police and council grants stop: £0.2m to local government against £1,373.8m in November"
 HOF034,2019-01-01,grants only,"Police and council grants still missing: £0.3m to local government"
