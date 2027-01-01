@@ -66,11 +66,7 @@ file_order AS (
 classified AS (
     SELECT
         spend_lines.*,
-        CASE
-            WHEN spend_lines.entity_key = '' THEN COALESCE(file_facts.file_entity_key, '') ELSE
-                spend_lines.entity_key
-        END
-            AS resolved_entity_key,
+        COALESCE(NULLIF(spend_lines.entity_key, ''), file_facts.file_entity_key, '') AS resolved_entity_key,
         file_order.file_rank,
         CASE
             WHEN spend_lines.amount_gbp IS NULL THEN 'no amount'
