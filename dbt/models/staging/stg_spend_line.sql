@@ -136,10 +136,10 @@ date_candidates AS (
 file_date_order AS (
     SELECT
         file_id,
-        -- A file whose dates mostly fall outside its own months (IOPC's repeat the year so far) can't be
-        -- read by its months (ADR 0038)
+        -- A file with more than 1 in 20 of its dates outside its own months (IOPC's repeat the year so far)
+        -- can't be read by its months (ADRs 0038 and 0041)
         COUNT(*) FILTER (WHERE date_single BETWEEN window_start AND window_end)
-        < 0.5 * COUNT(date_single) AS is_year_to_date,
+        < 0.95 * COUNT(date_single) AS is_year_to_date,
         -- Month first when more of its dates that only read one way (05/25/2024, 25/05/2024) are, or, for
         -- other files, when more of its dates fall in its own months (±31 days) that way
         CASE

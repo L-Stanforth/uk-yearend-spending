@@ -244,8 +244,9 @@ models:
         description: >
           line; no amount (counters, nil returns, notes); total row (no date, and no supplier or
           at least 5% of the file's dated value); in a later file (the same line in a later file
-          of the department, which keeps it, as IOPC's files repeat the year so far); internal
-          transfer (DfE's monthly payment to its own funding agency).
+          of the department, which keeps it, as IOPC's files repeat the year so far; a line with no
+          date needs the same transaction number, ADR 0041); internal transfer (DfE's monthly
+          payment to its own funding agency).
         data_tests:
           - not_null
           - accepted_values:
@@ -917,7 +918,8 @@ unit_tests:
       both stay. F1 rows 12 and 14 are DfE's payment to its own agency, in two wordings; row 15 only
       "may include" it, so it's a line. F1 row 2's blank entity takes the
       file's. F2's page has its own row for core, the agency's code ends on 15 March, and F2 row
-      4's entity isn't mapped.
+      4's entity isn't mapped. F1 row 16 has no date, and F2 has it with one, so F2 keeps it; F1 row 17
+      has no transaction number to match on, so it stays (ADR 0041).
     given:
       - input: ref('stg_spend_line')
         rows:
@@ -936,11 +938,15 @@ unit_tests:
           - {file_id: F1, row_number: 13, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: M, transaction_number: "", expense_type: Rent, payment_date: 2020-03-12, amount_gbp: 26000}
           - {file_id: F1, row_number: 14, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: Various, transaction_number: "", description: "The total redacted transactions including any funding payment to Education and Skills Funding Agency.", payment_date: 2020-03-13, amount_gbp: 80000}
           - {file_id: F1, row_number: 15, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: Various, transaction_number: "", description: "The total redacted transactions may include any funding payment to Education and Skills Funding Agency.", payment_date: 2020-03-14, amount_gbp: 40000}
+          - {file_id: F1, row_number: 16, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: N, transaction_number: T16, payment_date: null, amount_gbp: -2000}
+          - {file_id: F1, row_number: 17, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: O, transaction_number: "", payment_date: null, amount_gbp: 3000}
           - {file_id: F2, row_number: 1, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Agency, supplier: H, transaction_number: T9, expense_type: Phase One, payment_date: 2020-03-09, amount_gbp: 26000}
           - {file_id: F2, row_number: 2, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: K, transaction_number: T20, payment_date: 2020-04-02, amount_gbp: 40000}
           - {file_id: F2, row_number: 3, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: K, transaction_number: T20, payment_date: 2020-04-02, amount_gbp: 40000}
           - {file_id: F2, row_number: 4, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Unknown, supplier: L, transaction_number: "", payment_date: 2020-04-03, amount_gbp: 30000}
           - {file_id: F2, row_number: 5, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: M, transaction_number: "", expense_type: Rates, payment_date: 2020-03-12, amount_gbp: 26000}
+          - {file_id: F2, row_number: 6, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: N, transaction_number: T16, payment_date: 2020-04-06, amount_gbp: -2000}
+          - {file_id: F2, row_number: 7, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: O, transaction_number: "", payment_date: null, amount_gbp: 3000}
       - input: ref('int_restored_supplier')
         rows:
           - {file_id: F1, row_number: 9, supplier: H}
@@ -971,11 +977,15 @@ unit_tests:
         - {file_id: F1, row_number: 13, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
         - {file_id: F1, row_number: 14, resolved_entity_key: core, line_status: internal transfer, organisation_code: ORG1, is_entity_mapped: true}
         - {file_id: F1, row_number: 15, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 16, resolved_entity_key: core, line_status: in a later file, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 17, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
         - {file_id: F2, row_number: 1, resolved_entity_key: agency, line_status: line, organisation_code: ORG3, is_entity_mapped: true}
         - {file_id: F2, row_number: 2, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
         - {file_id: F2, row_number: 3, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
         - {file_id: F2, row_number: 4, resolved_entity_key: unknown, line_status: line, organisation_code: null, is_entity_mapped: false}
         - {file_id: F2, row_number: 5, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
+        - {file_id: F2, row_number: 6, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
+        - {file_id: F2, row_number: 7, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
 
   - name: cut_supplier_names_are_restored
     model: int_restored_supplier

@@ -1,6 +1,6 @@
 # 0034. Known gaps in the £25k files: an incomplete month isn't covered
 
-Date: 31/12/2026. Status: accepted, **one more gap added by [ADR 0038](0038-spend-file-review-fixes.md)** (MoJ April 2018, a re-dated copy of March). Amends [ADR 0028](0028-spend-lines-in-silver.md) (when K23 counts a month as covered) and [ADR 0030](0030-cash-vs-accruals.md) (which months the cash comparison counts, and when the Home Office's grants stop).
+Date: 31/12/2026. Status: accepted, **one more gap added by [ADR 0038](0038-spend-file-review-fixes.md)** (MoJ April 2018, a re-dated copy of March) **and one by [ADR 0041](0041-spend-lines-counted-twice-and-councils.md)** (DWP January 2025, which repeats late December). Amends [ADR 0028](0028-spend-lines-in-silver.md) (when K23 counts a month as covered) and [ADR 0030](0030-cash-vs-accruals.md) (which months the cash comparison counts, and when the Home Office's grants stop).
 
 ## Context
 K23 counted a month as covered when any file spanned it, and the cash comparison counted a month when it had any matched line. Neither notices a month that is only partly published. A low total doesn't prove a gap either: a department can pay early or late. So I looked for thin months and then asked where the money went, over private and third sector lines:
