@@ -209,7 +209,7 @@ This shows how much of the allowed carry-forward a department used, and how much
 
 | ID | Metric | Definition | Target |
 |---|---|---|---|
-| K23 | £25k coverage | Months with a parsed file ÷ months expected, per department × FY | 100%. Gaps listed |
+| K23 | £25k coverage | Months with a parsed file ÷ months expected, per department × FY. A month known to be missing payments, or to have the wrong amounts, doesn't count ([ADR 0034](../decisions/0034-known-gaps-in-the-spend-files.md)) | 100%. Gaps listed |
 | K24 | Reconciliation | **Latest-release** outturn (RDEL and CDEL as HM Treasury publishes them: Confirmed and Locked rows only, DEL income rows coded neither resource nor capital left out) vs **latest published outturn** (Public Spending Statistics November 2026; PESA 2026 alongside), per PESA department × FY, both on current boundaries (V7, [ADR 0015](../decisions/0015-reconciliation-rules.md)) | ±1% or £50m (ADR 0003 C4). Unexplained breaches listed; explained ones kept with their explanation. MoD is the open investigation |
 | K25 | Classification coverage | Share of £25k value with a normalised supplier **and** a recipient sector other than unclassified | ≥ 90% of value |
 | K26 | Top-supplier review | Share of each department's top 50 suppliers by value with a reviewed sector | 100% |

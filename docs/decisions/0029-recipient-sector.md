@@ -1,6 +1,6 @@
 # 0029. £25k recipient sector (K19): the references, the cascade and the review seed
 
-Date: 28/12/2026. Status: accepted. Amends doc 03's K19 (the references and their order) and builds on [ADR 0028](0028-spend-lines-in-silver.md) (the £25k lines in silver). Keeps to [ADR 0007](0007-tagged-data-releases.md): no supplier or £25k line-level data is published. Decided in stage 3, chunk 4.
+Date: 28/12/2026. Status: accepted. Amends doc 03's K19 (the references and their order) and builds on [ADR 0028](0028-spend-lines-in-silver.md) (the £25k lines in silver). Keeps to [ADR 0007](0007-tagged-data-releases.md): no supplier or £25k line-level data is published. Decided in stage 3, chunk 4. The Consequences use the 01/01/2027 build, which leaves out DfE's internal transfers ([ADR 0028](0028-spend-lines-in-silver.md)); the Context keeps what I measured on 28/12/2026.
 
 ## Context
 Q4 asks what gets bought in March, so the cash metrics need to know which £25k lines are purchases from the private and third sector and which are money moving between public bodies. Doc 03 set out a six-step cascade for K19: the ONS public sector classification guide, Get Information About Schools (GIAS), the GOV.UK organisations list, the published supplier type, a reviewed seed, then a company-style name. I measured it against the 5.16m lines in FY 2016-17 to 2025-26 (£3.89tn counted either way) on 28/12/2026:
@@ -9,7 +9,7 @@ Q4 asks what gets bought in March, so the cash metrics need to know which £25k 
 - **Only DHSC publishes a supplier type**, on 210,701 of its 212,590 lines.
 - **Value is concentrated.** Each department's top 50 suppliers over the period are 430 names, and they hold 72% of the value.
 - **The ONS guide has dates, and some traps.** RBS left the public sector on 1 June 2024 and SSCL on 29 September 2017; AWE plc joined central government on 1 July 2021. But the guide marks a closed body "Not in the Public Sector" (Public Health England from October 2021, with no previous classification), and gives "Not in the Public Sector" as the previous class of a body that didn't exist under that name yet (MHCLG, renamed from DLUHC in July 2024, was also MHCLG from 2018 to 2021).
-- **DfE publishes placeholders.** About 50 DfE lines with the supplier "Various" are worth £210bn, around £3bn each, coded "Various" and "Redactions". They are batch totals, not single payments.
+- **DfE publishes placeholders.** About 50 DfE lines with the supplier "Various" are worth £210bn, around £3bn each, coded "Various" and "Redactions". They are batch totals, not single payments. The review found that 48 of them (£205bn) are DfE's monthly payment to its own funding agency, so they're now left out as internal transfers.
 
 ## Options
 1. **Doc 03's cascade as written**, with GIAS. Not possible under the source rules.
@@ -36,9 +36,9 @@ Option 2.
 - **Deferred to chunk 6.** Postcode-assisted supplier grouping, and `is_individual_suspected` for payments to individuals. A rule on name shape (two or three words, no organisation word) flagged 10,529 suppliers worth £78bn, far too broad to use.
 
 ## Consequences
-- By value: NHS 38.0%, local government and schools 27.5%, central government 15.2%, private and third sector 10.9% (£424bn), unclassified 7.5% and other public sector 0.8%. The private and third sector slice is what the Q4 metrics measure; the public flows stay in `mart_transfers`, never dropped.
-- K25 is 0.925 overall, and nine departments meet the 90% target: Cabinet Office 0.961, DfT 0.957, DHSC 0.999, DWP 0.946, HMRC 0.982, HM Treasury 0.992, Home Office 0.981, MoD 0.980 and MoJ 0.910. DfE is 0.827 because of its "Various" lines; without them it's 0.960. Its worst years are 2018-19 (0.512) and 2019-20 (0.529). K26 is 100% for every department, and a future release will lower it when a new supplier enters a top 50.
+- By value: NHS 40.6%, local government and schools 29.4%, central government 15.1%, private and third sector 11.6% (£424bn), unclassified 2.4% and other public sector 0.9%. The private and third sector slice is what the Q4 metrics measure; the public flows stay in `mart_transfers`, never dropped.
+- K25 is 0.976 overall, and every department meets the 90% target: Cabinet Office 0.961, DfE 0.955, DfT 0.957, DHSC 0.999, DWP 0.946, HMRC 0.982, HM Treasury 0.992, Home Office 0.981, MoD 0.980 and MoJ 0.910. DfE was 0.827 while its internal transfers counted; its lowest year is now 2020-21 (0.928). K26 is 100% for every department except DfE (98%): leaving out the transfers brought one unreviewed name into its top 50, East Sussex council, which the name rule already puts in local government and schools. A future release will lower K26 the same way when a new supplier enters a top 50.
 - The seed puts 430 organisation names from the £25k files in the repository. All are organisations, none are people. They're never in a data release (the allowlist says so).
 - DfT June 2020's 214 HS2 rows (£243m), with the supplier in the transaction number column (ADR 0028), have no supplier and stay unclassified.
 - The chunk's models take about 4 s of the real `dbt build`, and peak memory is unchanged at 7.8 GB. The build now takes 96 s, because the scheduler runs `stg_spend_line` (15 s on its own) alongside the OSCAR models.
-- 17,565 suppliers worth £78bn (2.0% of value) are still unmatched: no reference match and no legal form in the name. Most are small (the median is £118k over the period), but 138 are over £100m each, and they're the next ones to review if K25 needs to rise. Payments to individuals are among the small ones, for chunk 6's flag.
+- 17,565 suppliers worth £78bn (2.1% of value) are still unmatched: no reference match and no legal form in the name. Most are small (the median is £118k over the period), but 138 are over £100m each, and they're the next ones to review if K25 needs to rise. Payments to individuals are among the small ones, for chunk 6's flag.
