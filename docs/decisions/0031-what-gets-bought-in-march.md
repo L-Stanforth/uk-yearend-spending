@@ -41,7 +41,7 @@ Categories option 3, K21 option 2, and no supplier names (option 1).
 - Departments differ. DfT's excess is mostly rail operator payments (transport services 58%), DHSC's is supplies and inventory (61%), MoJ's is construction (47%), and HMRC's is IT (58%). DfE's largest part is *other* (28%), and DWP's is spread across IT (24%), health and care services (23%) and facilities and estates (21%). Those two have the vaguest expense types, so their split is the weakest.
 - March is less concentrated than a typical month in 73 of 93 department-years: median ΔHHI −88, while against the pooled HHI the median is +14. The extra March spend goes to more suppliers, not to a few large ones. There are more large payments too: 6,081 lines of £1m or more fall in March over those years, against an average of 4,712 for the other months.
 - Page 5 loses its supplier table. A category table (March, run rate, index, contribution, large payments) takes its place.
-- I approved the category seed (`map_expense_type`) on 28/12/2026, and the result for the finding on 31/12/2026, on the figures before the fixes (£10.8bn, and 77 of 99).
+- I approved the category seed (`map_expense_type`) on 28/12/2026, and the result for the finding on 01/01/2027. I first approved the result on 31/12/2026, on the figures before the fixes (£10.8bn, and 77 of 99).
 - The review is tied to the November 2026 files. A rebuild with new files may fail the coverage test, and then it needs another review round.
 - I recomputed MoJ and DfT in plain Python from silver and the seeds: all 359 category rows (K20, K22) and all 20 department-years (K21) matched the marts.
 - The new models add about a second to the real `dbt build` (72 s in all), and peak memory stays at 7.8 GB.
