@@ -21,5 +21,5 @@ The rule runs in `int_oscar_return_implausible`. Its thresholds were set from th
 ## Consequences
 - 13 department × return × control total combinations are null in the November 2026 data: DFID 2020-21 R0 (RDEL and CDEL), DCMS 2020-21 R3 (both), NCA 2021-22 R1 (both), MOD 2021-22 R2 (RDEL), Government Legal Department 2022-23 R10 (RDEL), Home Office 2024-25 R0 (both, a blank forecast), DfT 2024-25 R1 (both) and ONS 2019-20 R9 (RDEL). They're listed on the data and method page.
 - A sustained miss stays in. HM Treasury's 2024-25 capital forecast sat near £17m for six returns against £765m outturn. That's a forecast error, not a data error.
-- Two broken returns in a row would compare with each other, and neither would be flagged. None occurs in the loaded data.
+- Two broken returns in a row would compare with each other, and neither would be flagged. It happens once among the included groups: HM Land Registry's 2021-22 R1 and R2 have no capital rows, so both count as £0 (£132.7m from R3) and stay in K16 at −100% ([ADR 0037](0037-empty-control-totals-and-k29-under-the-implausible-rule.md)).
 - A dbt unit test covers a spike, a spike's ends, a sustained miss, the £100m floor, a nulled neighbour and R12.
