@@ -143,7 +143,8 @@ models:
       K29 (doc 03 Q3) per departmental group, FY, control budget and month: final-return (R13)
       controllable spend less the month's first-reported value, over |final|. The first report is
       the earliest return whose months of outturn include the month. Null when that return is
-      nulled or the department-year is in arrears.
+      nulled (missing, or implausible for that control budget, ADR 0037) or the department-year is
+      in arrears.
     data_tests:
       - unique:
           column_name: "group_code || '|' || fy || '|' || control_budget || '|' || fiscal_month"
@@ -805,9 +806,9 @@ unit_tests:
     description: >
       The calendar puts April's first actual in R1 and May's in R2. G's April moves from 100m to
       80m (-0.25) and May from 50m to 40m (-0.25); its non-cash N1 stays out. A is in arrears, so
-      neither month has a first-reported value. N's R1 is a null return, so April is null but May
-      (30m to 24m) isn't. Z's final April is zero, so K29 is null, and May has no rows anywhere,
-      so it is zero both times.
+      neither month has a first-reported value. N's R1 RDEL forecast is null (a null or implausible return),
+      so April is null but May (30m to 24m) isn't; G's null R1 CDEL forecast doesn't touch its RDEL.
+      Z's final April is zero, so K29 is null, and May has no rows anywhere, so it is zero both times.
     given:
       - input: ref('int_oscar_status_resolved')
         rows:
@@ -836,18 +837,23 @@ unit_tests:
           - {fy: 2018-19, return_no: 13, months_outturn: 12}
       - input: ref('int_oscar_return_dept')
         rows:
-          - {group_code: G, fy: 2018-19, return_no: 1, is_null_return: false, is_missing: false, is_arrears: false}
-          - {group_code: G, fy: 2018-19, return_no: 2, is_null_return: false, is_missing: false, is_arrears: false}
           - {group_code: G, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
           - {group_code: A, fy: 2018-19, return_no: 1, is_null_return: false, is_missing: false, is_arrears: false}
           - {group_code: A, fy: 2018-19, return_no: 2, is_null_return: false, is_missing: false, is_arrears: true}
           - {group_code: A, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
-          - {group_code: N, fy: 2018-19, return_no: 1, is_null_return: true, is_missing: false, is_arrears: false}
-          - {group_code: N, fy: 2018-19, return_no: 2, is_null_return: false, is_missing: false, is_arrears: false}
           - {group_code: N, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
-          - {group_code: Z, fy: 2018-19, return_no: 1, is_null_return: false, is_missing: false, is_arrears: false}
-          - {group_code: Z, fy: 2018-19, return_no: 2, is_null_return: false, is_missing: false, is_arrears: false}
           - {group_code: Z, fy: 2018-19, return_no: 13, is_null_return: false, is_missing: false, is_arrears: false}
+      - input: ref('mart_forecast_accuracy')
+        rows:
+          - {group_code: G, fy: 2018-19, return_no: 1, control_budget: RDEL, forecast_gbp: 100000000}
+          - {group_code: G, fy: 2018-19, return_no: 1, control_budget: CDEL, forecast_gbp: null}
+          - {group_code: G, fy: 2018-19, return_no: 2, control_budget: RDEL, forecast_gbp: 100000000}
+          - {group_code: A, fy: 2018-19, return_no: 1, control_budget: RDEL, forecast_gbp: 100000000}
+          - {group_code: A, fy: 2018-19, return_no: 2, control_budget: RDEL, forecast_gbp: 100000000}
+          - {group_code: N, fy: 2018-19, return_no: 1, control_budget: RDEL, forecast_gbp: null}
+          - {group_code: N, fy: 2018-19, return_no: 2, control_budget: RDEL, forecast_gbp: 100000000}
+          - {group_code: Z, fy: 2018-19, return_no: 1, control_budget: RDEL, forecast_gbp: 5000000}
+          - {group_code: Z, fy: 2018-19, return_no: 2, control_budget: RDEL, forecast_gbp: 0}
       - input: ref('included_groups')
         rows: []
     expect:

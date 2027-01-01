@@ -5,28 +5,54 @@
 -- returns that survive the null rule; at either end of the year, with the two nearest on the side
 -- that exists, so a spike doesn't also flag its neighbour. The rule needs at least £100m among the
 -- totals compared, so small bodies' swings aren't flagged. It never compares against outturn, so
--- real forecast misses stay in.
-WITH totals AS (
+-- real forecast misses stay in. A surviving return with no rows for a control total counts as zero,
+-- as K14 counts it (ADR 0037).
+WITH return_rows AS (
     SELECT
-        resolved.group_code,
-        resolved.fy,
-        resolved.return_no,
-        resolved.control_budget,
-        SUM(resolved.amount_gbp) AS full_year_gbp
-    FROM {{ ref('int_oscar_status_resolved') }} AS resolved
-    INNER JOIN {{ ref('int_oscar_return_dept') }} AS dept
-        ON resolved.group_code = dept.group_code
-        AND resolved.fy = dept.fy
-        AND resolved.return_no = dept.return_no
-    WHERE resolved.version_kind = 'return'
-        AND resolved.control_budget IN ('RDEL', 'CDEL')
-        AND resolved.fiscal_month BETWEEN 1 AND 12
-        AND NOT dept.is_null_return
+        group_code,
+        fy,
+        return_no,
+        control_budget,
+        SUM(amount_gbp) AS amount_gbp
+    FROM {{ ref('int_oscar_status_resolved') }}
+    WHERE version_kind = 'return'
+        AND control_budget IN ('RDEL', 'CDEL')
+        AND fiscal_month BETWEEN 1 AND 12
     GROUP BY
-        resolved.group_code,
-        resolved.fy,
-        resolved.return_no,
-        resolved.control_budget
+        group_code,
+        fy,
+        return_no,
+        control_budget
+),
+
+-- Every control total a group reported in any return that year
+slices AS (
+    SELECT DISTINCT
+        group_code,
+        fy,
+        control_budget
+    FROM return_rows
+),
+
+totals AS (
+    SELECT
+        slices.group_code,
+        slices.fy,
+        dept.return_no,
+        slices.control_budget,
+        COALESCE(return_rows.amount_gbp, 0) AS full_year_gbp
+    FROM slices
+    INNER JOIN {{ ref('int_oscar_return_dept') }} AS dept
+        ON slices.group_code = dept.group_code
+        AND slices.fy = dept.fy
+    LEFT JOIN return_rows
+        ON slices.group_code = return_rows.group_code
+        AND slices.fy = return_rows.fy
+        AND dept.return_no = return_rows.return_no
+        AND slices.control_budget = return_rows.control_budget
+    WHERE NOT dept.is_null_return
+        -- In-year returns only: the final return (R13) is outturn
+        AND dept.return_no <= 12
 ),
 
 neighbours AS (

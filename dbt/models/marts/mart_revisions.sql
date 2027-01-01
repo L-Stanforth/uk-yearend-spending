@@ -1,9 +1,10 @@
 -- K29 revision to reported actuals (doc 03 Q3) per departmental group, FY, control budget and
 -- month: the final return's (R13) controllable spend less the month's first-reported value, over
 -- |final|. A month is first reported in the earliest return whose release-calendar months of outturn
--- include it. That return must survive the missing-return rule, and the department-year must not be
--- in arrears, because a department a month behind reports each month's actual one return later
--- (ADR 0006 rule 3.2). Otherwise K29 is null.
+-- include it. K14 must not be null for that return and control budget (the missing-return and
+-- implausible-return rules, ADR 0037). The department-year must not be in arrears, because a
+-- department a month behind reports each month's actual one return later (ADR 0006 rule 3.2).
+-- Otherwise K29 is null.
 WITH month_rows AS (
     SELECT
         resolved.group_code,
@@ -78,16 +79,19 @@ months AS (
         first_reported.return_no AS first_reported_return_no,
         COALESCE(arrears.is_arrears, FALSE) AS is_arrears,
         CASE
-            WHEN NOT first_return.is_null_return AND NOT COALESCE(arrears.is_arrears, FALSE)
+            WHEN
+                first_return.forecast_gbp IS NOT NULL
+                AND NOT COALESCE(arrears.is_arrears, FALSE)
                 THEN COALESCE(first_value.amount_gbp, 0)
         END AS first_reported_gbp,
         CASE WHEN NOT final_return.is_missing THEN COALESCE(final_value.amount_gbp, 0) END AS final_gbp
     FROM slices
     INNER JOIN first_reported_returns AS first_reported
         ON slices.fy = first_reported.fy
-    INNER JOIN {{ ref('int_oscar_return_dept') }} AS first_return
+    INNER JOIN {{ ref('mart_forecast_accuracy') }} AS first_return
         ON slices.group_code = first_return.group_code
         AND slices.fy = first_return.fy
+        AND slices.control_budget = first_return.control_budget
         AND first_reported.return_no = first_return.return_no
     LEFT JOIN {{ ref('int_oscar_return_dept') }} AS final_return
         ON slices.group_code = final_return.group_code
