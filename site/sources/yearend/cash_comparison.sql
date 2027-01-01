@@ -1,24 +1,11 @@
 SELECT
     group_code,
     fy,
-    is_named_10,
-    is_covid_regime,
     date_basis,
     coverage_status,
     is_comparable,
-    cash_months,
-    accruals_months,
-    cash_fy_gbp::DOUBLE / 1e6 AS cash_fy_m,
-    accruals_fy_gbp::DOUBLE / 1e6 AS accruals_fy_m,
     k28_coverage,
-    k28_coverage_with_utilisation,
-    cash_march_gbp::DOUBLE / 1e6 AS cash_march_m,
-    cash_run_rate_gbp / 1e6 AS cash_run_rate_m,
-    cash_april_next_gbp::DOUBLE / 1e6 AS cash_april_next_m,
-    accruals_march_gbp::DOUBLE / 1e6 AS accruals_march_m,
-    accruals_run_rate_gbp / 1e6 AS accruals_run_rate_m,
     k07_cash_march_index,
     k08_cash_april_index,
-    k30_accruals_march_index,
-    k30_with_utilisation_march_index
+    k30_accruals_march_index
 FROM READ_PARQUET('${release_dir}/warehouse__mart_cash_comparison.parquet')

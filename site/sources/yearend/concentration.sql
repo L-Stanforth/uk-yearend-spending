@@ -1,8 +1,6 @@
 SELECT
     scope,
     fy,
-    departments,
-    is_covid_regime,
     hhi_march,
     hhi_apr_feb_mean,
     k21_delta_hhi,

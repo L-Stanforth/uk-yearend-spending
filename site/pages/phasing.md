@@ -139,15 +139,11 @@ SELECT
     right(fy, 5) AS fy_short,
     coverage_status,
     is_comparable,
-    is_covid_regime,
     date_basis,
     k28_coverage,
     k07_cash_march_index,
     k08_cash_april_index,
-    k30_accruals_march_index,
-    cash_march_m,
-    cash_run_rate_m,
-    cash_april_next_m
+    k30_accruals_march_index
 FROM yearend.cash_comparison
 WHERE group_code = '${inputs.department.value}'
 ORDER BY fy
