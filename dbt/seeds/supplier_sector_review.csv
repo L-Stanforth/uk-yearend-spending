@@ -18,6 +18,8 @@ ANCALA WATER SERVICES,1900-01-01,2099-12-31,private and third sector,Private com
 AQUILA AIR TRAFFIC MANAGEMENT SERVICES,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
 ARRIVA RAIL NORTH,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
 ASHFORD PRISON SERVICES,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
+ASKHAM BRYAN COLLEGE CO,1900-01-01,2099-12-31,local government and schools,Further education corporation: listed en bloc in the ONS guide
+ASKHAM BRYAN COLLEGE COMPANY,1900-01-01,2099-12-31,local government and schools,Further education corporation: listed en bloc in the ONS guide
 ASPIRE DEFENCE,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
 ATOS HOLDING UK 1,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
 ATOS IT SERVICES,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
@@ -91,10 +93,10 @@ COSTAIN,1900-01-01,2099-12-31,private and third sector,Private company or third-
 CUSHMAN AND WAKEFIELD DEBENHAM TIE LEUNG,1900-01-01,2099-12-31,private and third sector,Private company; DHSC supplier type
 DAC BEACHCROFT LLP CLIENT ACCOUNT,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
 DELOITTE,1900-01-01,2099-12-31,private and third sector,Private company; DHSC supplier type
-DEPARTMENT FOR BUSIN,1900-01-01,2099-12-31,central government,Government body; DHSC supplier type govn
 DEPARTMENT FOR BUSINESS ENERGY AND INDUSTRIAL STRATEGY BEIS,1900-01-01,2099-12-31,central government,Starts with the name of a body in the ONS guide; the file adds a suffix or code
 DEPARTMENT FOR COMMUNITIES AND LOCAL GOVERNMENT,1900-01-01,2099-12-31,central government,ONS guide: Department for Communities and Local Government
 DEPARTMENT FOR COMMUNITIES,1900-01-01,2099-12-31,central government,GOV.UK organisations: Department for Communities (Northern Ireland)
+DEPARTMENT FOR EDUCATION,1900-01-01,2099-12-31,central government,ONS guide: Department for Education
 DEPARTMENT FOR LEVELLING UP HOUSIN,1900-01-01,2099-12-31,central government,"A government department (DLUHC), name cut short in the file"
 DEPARTMENT FOR WORK AND PENSIONS,1900-01-01,2099-12-31,central government,ONS guide: Department for Work and Pensions
 DEPARTMENT OF LEVELLING UP COMMUNITY AND HOUSING,1900-01-01,2099-12-31,central government,Government body; DHSC supplier type govn
@@ -156,7 +158,6 @@ GREEN PARK INTERIM AND EXECUTIVE,1900-01-01,2099-12-31,private and third sector,
 GUYS AND ST THOMAS NHS FOUNDATION TRUST,1900-01-01,2099-12-31,NHS,NHS body by name: NHS trusts and boards are listed en bloc in the ONS guide
 HAMPSHIRE COUNTY COUNCIL,1900-01-01,2099-12-31,local government and schools,ONS guide: Hampshire County Council
 HEALTH AND SOCIAL CARE INFORMATION CENTRE HSCIC,1900-01-01,2099-12-31,central government,Starts with the name of a body in the ONS guide; the file adds a suffix or code
-HEALTH EDUCATION ENG,1900-01-01,2099-12-31,central government,Government body; DHSC supplier type govn
 HEALTH EDUCATION ENGLAND,1900-01-01,2099-12-31,central government,ONS guide: Health Education England
 HERTFORDSHIRE COUNTY COUNCIL,1900-01-01,2099-12-31,local government and schools,ONS guide: Hertfordshire County Council
 HEWLETT PACKARD ENTERPRISE SERVICES,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
@@ -277,6 +278,7 @@ MMG MOBILE MARKETING GROUP,1900-01-01,2099-12-31,private and third sector,Privat
 MODUS SERVICES,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
 MONEY AND PENSIONS SERVICE,1900-01-01,2099-12-31,central government,ONS guide: Money and Pensions Service
 MORETON PRISON SERVICES,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
+MORLEY COLLEGE,1900-01-01,2099-12-31,local government and schools,Further education institution
 MOTOR OIL CORINTH REFINERIES S A,1900-01-01,2099-12-31,private and third sector,Private company (fuel supplier)
 MYCSP,1900-01-01,2099-12-31,private and third sector,ONS guide: MyCSP Ltd
 NATIONAL HIGHWAYS,1900-01-01,2099-12-31,central government,GOV.UK organisations: National Highways
@@ -365,11 +367,13 @@ ROLLS ROYCE,1900-01-01,2099-12-31,private and third sector,ONS guide: Rolls Royc
 ROYAL BANK OF SCOTLAND GROUP,1900-01-01,2099-12-31,other public sector,ONS guide: Royal Bank of Scotland Group plc
 ROYAL BANK OF SCOTLAND,1900-01-01,2024-05-31,other public sector,"ONS guide: The Royal Bank of Scotland plc, a public deposit-taking corporation until June 2024"
 ROYAL BANK OF SCOTLAND,2024-06-01,2099-12-31,private and third sector,"ONS guide: The Royal Bank of Scotland plc, not in the public sector from 1 June 2024"
+ROYAL FREE LONDON NHS FOUNDATION TRUST,1900-01-01,2099-12-31,NHS,NHS body by name: NHS trusts and boards are listed en bloc in the ONS guide
 ROYAL MAIL GROUP,1900-01-01,2013-09-30,other public sector,Starts with the name of a body in the ONS guide; the file adds a suffix or code
 ROYAL MAIL GROUP,2013-10-01,2099-12-31,private and third sector,Starts with the name of a body in the ONS guide; the file adds a suffix or code
 ROYAL MAIL WHOLESALE,1900-01-01,2013-09-30,other public sector,Starts with the name of a body in the ONS guide; the file adds a suffix or code
 ROYAL MAIL WHOLESALE,2013-10-01,2099-12-31,private and third sector,Starts with the name of a body in the ONS guide; the file adds a suffix or code
 ROYAL MINT,1900-01-01,2099-12-31,other public sector,ONS guide: Royal Mint
+SANDWELL AND WEST BIRMINGHAM HOSPTIALS NHS TRUST,1900-01-01,2099-12-31,NHS,NHS body by name: NHS trusts and boards are listed en bloc in the ONS guide
 SAP,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
 SAS SOFTWARE,1900-01-01,2099-12-31,private and third sector,Private company; DHSC supplier type
 SCOTTISH GOVERNMENT,1900-01-01,2099-12-31,central government,ONS guide: Scottish Government
@@ -392,8 +396,8 @@ SSCL SHARED SERVICES CONNECTED,2017-09-29,2099-12-31,private and third sector,"O
 SSCL,1900-01-01,2017-09-28,other public sector,"ONS guide: Shared Services Connected Ltd, a public corporation until 29 September 2017"
 SSCL,2017-09-29,2099-12-31,private and third sector,"ONS guide: Shared Services Connected Ltd, foreign-controlled private corporation from 29 September 2017"
 ST GEORGES UNIVERSITY HOSPITALS NHS FOUNDATION TRUST,1900-01-01,2099-12-31,NHS,NHS body by name: NHS trusts and boards are listed en bloc in the ONS guide
+STUDENT LOANS CO LTD INVEST TO SAVE,1900-01-01,2099-12-31,central government,ONS guide: Student Loans Company Limited
 STUDENT LOANS COMPANY,1900-01-01,2099-12-31,central government,ONS guide: Student Loans Company Limited
-SUPPLY CHAIN COORDIN,1900-01-01,2099-12-31,central government,"ONS guide: Supply Chain Coordination Limited, central government; name cut short in the file"
 SUPPLY CHAIN COORDINATION LIMITED SCCL ONLY,1900-01-01,2099-12-31,central government,Starts with the name of a body in the ONS guide; the file adds a suffix or code
 SUPPLY CHAIN COORDINATION LTD CAPITAL ONLY,1900-01-01,2099-12-31,central government,Starts with the name of a body in the ONS guide; the file adds a suffix or code
 SUPPLY CHAIN COORDINATION LTD CONSUMABLES ONLY,1900-01-01,2099-12-31,central government,Starts with the name of a body in the ONS guide; the file adds a suffix or code
@@ -411,7 +415,6 @@ TRADING STANDARDS INSTITUTE,1900-01-01,2099-12-31,private and third sector,Priva
 TRANSPORT FOR LONDON,1900-01-01,2099-12-31,local government and schools,ONS guide: Transport for London
 TRANSPORT UK EAST MIDLANDS,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
 TRUSTMARQUE SOLUTIONS,1900-01-01,2099-12-31,private and third sector,Private company; DHSC supplier type
-UK HEALTH SECURITY A,1900-01-01,2099-12-31,central government,Government body; DHSC supplier type govn
 UK HEALTH SECURITY AGENCY,1900-01-01,2099-12-31,central government,ONS guide: UK Health Security Agency
 UK MAIL,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
 UKAR CORPORATE SERVICES,1900-01-01,2099-12-31,central government,"ONS guide: UK Asset Resolution Ltd, central government"
@@ -420,6 +423,7 @@ UNITED LINCOLNSHIRE HOSPITALS NHS TRUST,1900-01-01,2099-12-31,NHS,NHS body by na
 UNITED STATES GOVERNMENT,1900-01-01,2099-12-31,other public sector,Foreign government: other public sector (doc 03)
 UNIVERSITY COLLEGE LONDON HOSPITALS NHS FOUNDATION TRUST,1900-01-01,2099-12-31,NHS,NHS body by name: NHS trusts and boards are listed en bloc in the ONS guide
 UNIVERSITY HOSPITALS OF LEICESTER NHS TRUST,1900-01-01,2099-12-31,NHS,NHS body by name: NHS trusts and boards are listed en bloc in the ONS guide
+UNIVERSITY HOSPITALS OF NORTH MIDLANDS NHS TRUST,1900-01-01,2099-12-31,NHS,NHS body by name: NHS trusts and boards are listed en bloc in the ONS guide
 VALE OF GLAMORGAN COUNCIL,1900-01-01,2099-12-31,local government and schools,ONS guide: Vale of Glamorgan Council
 VALUATION OFFICE AGENCY,1900-01-01,2099-12-31,central government,ONS guide: Valuation Office Agency
 VARIOUS,1900-01-01,2099-12-31,unclassified,Placeholder in place of a supplier name

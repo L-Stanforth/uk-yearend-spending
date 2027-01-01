@@ -67,6 +67,7 @@ warehouse,spend_line_raw,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,stg_spend_line,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,stg_spend_file,rebuild,dbt view over bronze
 warehouse,int_spend_line,never,"supplier-level or £25k line-level, ADR 0007"
+warehouse,int_restored_supplier,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,int_supplier_match,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,int_recipient_sector,never,"supplier-level or £25k line-level, ADR 0007"
 warehouse,int_spend_line_sector,never,"supplier-level or £25k line-level, ADR 0007"

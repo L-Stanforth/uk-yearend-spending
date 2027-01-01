@@ -152,7 +152,8 @@ seeds:
       Each named department's £25k expense types (normalised by normalise_expense_type) covering
       95% of its private and third sector value over FY 2016-17 to 2025-26, with a K20 category
       (ADR 0031). source is rule where the expense_category_rules draft was checked and kept,
-      reviewed where I set it by hand. Drafted and reviewed on 28/12/2026; 798 rows.
+      reviewed where I set it by hand. Drafted and reviewed on 28/12/2026, with one row added
+      on 01/01/2027 (ADR 0036); 799 rows.
     config:
       column_types:
         group_code: varchar
@@ -423,8 +424,8 @@ seeds:
   - name: supplier_sector_review
     description: >
       K19 step 1 and K26: the hand-checked recipient sector of each department's 50 largest £25k
-      suppliers by value either way, FY 2016-17 to 2025-26, keyed by normalised supplier name
-      (normalise_supplier_name). A supplier the ONS reclassified has one row per sector, with dates
+      suppliers by value either way, FY 2016-17 to 2025-26, and a few exceptions to the name
+      rules (ADR 0036), keyed by normalised supplier name (normalise_supplier_name). A supplier the ONS reclassified has one row per sector, with dates
       that don't overlap. evidence says where the sector comes from. Never published: it names
       suppliers from the £25k files (ADR 0007).
     config:

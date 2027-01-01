@@ -21,7 +21,7 @@ These looked like gaps and stay in, because the money turns up in the months aro
 | MoD November 2016 | 105% | "Emergency manual payments" only, then £669m "on account" on 21 to 28 December |
 | Home Office July 2018 | 109% | June is high |
 | Cabinet Office November 2023 | 104% | The Government Property Agency's October and December are high |
-| DHSC January 2022 | 144% | That month's total is normal; the suppliers changed |
+| DHSC January 2022 | 144% | That month's total is normal. The suppliers only looked different, because the file cut their names ([ADR 0035](0035-restoring-cut-supplier-names.md)) |
 | DWP April 2020 | 108% | March is high |
 | DWP January 2020 | 86% | December is high. 15% of DWP's ordinary months are lower |
 | MoJ January 2017 | 84% | December is high, and the entity names for the courts, legal aid and headquarters change in January, which may mean a new finance system. 7% of MoJ's ordinary months are lower |
