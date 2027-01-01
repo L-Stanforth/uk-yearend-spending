@@ -1,5 +1,6 @@
 -- £25k lines paid to the private and third sector (K19), with their K20 category and fiscal month:
--- the base for K20, K21 and K22 (ADR 0031). Undated lines and lines outside a month are left out.
+-- the base for K20, K21 and K22 (ADR 0031). Lines with no spend_month (undated, in a file covering
+-- several months) are left out.
 -- Never published (ADR 0007).
 SELECT
     spend_line.file_id,

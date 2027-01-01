@@ -103,8 +103,8 @@ def _column(ref: str) -> int:
 
 def _sheet_rows(stream: IO[bytes], shared: list[str]) -> Iterator[list[str]]:
     """Each row of a worksheet as the text its cells store, gaps filled with ""."""
-    # shortcut: numbers formatted as dates stay as Excel serial numbers; read
-    # xl/styles.xml if a file ever stores a date column.
+    # Dates stay as Excel serial numbers; silver converts them (stg_spend_line,
+    # stg_reference_pscg).
     for _, element in ElementTree.iterparse(stream):
         if element.tag != f"{_MAIN}row":
             continue

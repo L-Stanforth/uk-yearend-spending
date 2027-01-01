@@ -3,7 +3,8 @@
 -- recipient isn't central government or the NHS: OSCAR drops a department's grants to bodies in its
 -- own group and records their spending instead, so that cash has no accruals counterpart. Each
 -- matched organisation sits in one OSCAR group in every year, so it takes that group even in a year
--- OSCAR wasn't published (2023-24); DExEU's lines in Cabinet Office files go to DEU077.
+-- OSCAR wasn't published (2023-24); DExEU's lines in Cabinet Office files go to DEU077. A month with
+-- a known gap counts as missing, so it has no row (spend25k_known_gaps, ADR 0034).
 WITH organisation_group AS (
     SELECT DISTINCT
         organisation_code,
@@ -24,7 +25,11 @@ INNER JOIN {{ ref('int_spend_line_sector') }} AS sector
     AND spend_line.row_number = sector.row_number
 INNER JOIN organisation_group
     ON spend_line.organisation_code = organisation_group.organisation_code
-WHERE spend_line.line_status = 'line'
+LEFT JOIN {{ ref('spend25k_known_gaps') }} AS known_gap
+    ON organisation_group.group_code = known_gap.group_code
+    AND spend_line.spend_month = known_gap.spend_month
+WHERE known_gap.group_code IS NULL
+    AND spend_line.line_status = 'line'
     AND spend_line.spend_month IS NOT NULL
     AND sector.recipient_sector NOT IN ('central government', 'NHS')
 GROUP BY

@@ -181,7 +181,8 @@ models:
           The date, read day first or month first: where only one reading falls within 31 days of
           the file's months, that one; otherwise the reading most of the file's dates fit. Excel
           serials, ISO dates, month names and run-together digits (17102024) are read too. Null
-          when blank, unreadable, after the file's months or over two years before them (a typo).
+          when blank, unreadable, over 31 days after the file's months or over two years before
+          them (a typo).
       - name: amount_text
         description: The amount as published.
       - name: amount_gbp
@@ -228,6 +229,7 @@ unit_tests:
                   ('F1', 6, '', '17032020', '-', '9'),
                   ('F1', 7, '', '22/03/0223', 'XF300-1', '9'),
                   ('F1', 8, '', 'Monday, March 16, 2020', '1,000.00-', '9'),
+                  ('F1', 9, '', '18/03/2020', CHR(160) || '£31,322.88?', '9'),
                   ('F2', 1, '', '03/16/2020', NULL, '5'),
                   ('F2', 2, '', '03/20/2020', NULL, '6'),
                   ('F2', 3, '', '03/02/2020', NULL, '7'),
@@ -254,6 +256,7 @@ unit_tests:
         - {file_id: F1, row_number: 6, payment_date: 2020-03-17, amount_gbp: null, spend_month_source: payment date, fy: 2019-20}
         - {file_id: F1, row_number: 7, payment_date: null, amount_gbp: null, spend_month_source: file, fy: 2019-20}
         - {file_id: F1, row_number: 8, payment_date: 2020-03-16, amount_gbp: -1000.00, spend_month_source: payment date, fy: 2019-20}
+        - {file_id: F1, row_number: 9, payment_date: 2020-03-18, amount_gbp: 31322.88, spend_month_source: payment date, fy: 2019-20}
         - {file_id: F2, row_number: 1, payment_date: 2020-03-16, amount_gbp: 5.00, spend_month_source: payment date, fy: 2019-20}
         - {file_id: F2, row_number: 2, payment_date: 2020-03-20, amount_gbp: 6.00, spend_month_source: payment date, fy: 2019-20}
         - {file_id: F2, row_number: 3, payment_date: 2020-03-02, amount_gbp: 7.00, spend_month_source: payment date, fy: 2019-20}

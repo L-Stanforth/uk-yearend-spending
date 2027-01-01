@@ -10,7 +10,7 @@ keyed by file_id, the sha256 of the member's bytes:
     rejects/<file_id>.parquet      rows whose field count doesn't match the header
     source_file/<file_id>.parquet  one manifest row with lineage and row counts
 
-load_records, which writes those outputs, is shared with the in-year loader (oscar2.py).
+load_records, which writes those outputs, is shared with every other loader.
 """
 
 import argparse

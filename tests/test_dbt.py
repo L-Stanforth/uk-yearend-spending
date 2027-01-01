@@ -217,6 +217,13 @@ def test_recipient_sectors_on_the_fixture(fixture_warehouse: FixtureWarehouse) -
             "SELECT DISTINCT supplier_norm, recipient_sector, sector_source"
             " FROM int_spend_line_sector ORDER BY supplier_norm"
         ).fetchall()
+        private_lines = con.execute(
+            "SELECT fiscal_month, amount_gbp, category FROM int_private_spend_line"
+            " WHERE fiscal_month = 12 ORDER BY amount_gbp"
+        ).fetchall()
+        (public_lines,) = con.execute(
+            "SELECT COUNT(*) FROM mart_transfers WHERE is_public_sector"
+        ).fetchone()
         (k25,) = con.execute(
             "SELECT k25_classified_share FROM mart_data_quality"
             " WHERE group_code = 'DFT004' AND fy = '2019-20'"
@@ -258,6 +265,13 @@ def test_recipient_sectors_on_the_fixture(fixture_warehouse: FixtureWarehouse) -
         ("EXAMPLE CONSULTING", "private and third sector", "company name"),
         ("EXAMPLE IT", "private and third sector", "company name"),
     ]
+    # What's bought leaves out the arm's-length body's £1.2m, which isn't a payment to the public
+    # sector either
+    assert private_lines == [
+        (12, Decimal("-25500.50"), "IT and digital"),
+        (12, Decimal("30000.00"), "professional services"),
+    ]
+    assert public_lines == 0
     # March's two company lines (the credit counted either way) plus the April to February
     # file, all of it to the two companies: £495,000, £770,000 and one £1.5m payment
     april_to_february = 495000 + 770000 + 1500000

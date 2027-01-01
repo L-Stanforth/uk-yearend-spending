@@ -74,7 +74,7 @@ ORDER BY department
 
 ```sql coverage_answer
 SELECT
-    count(*) FILTER (WHERE k23_coverage = 1) || ' of ' || count(*) || ' department-years have £25k files for all twelve months. Classification coverage (K25) is '
+    count(*) FILTER (WHERE k23_coverage = 1) || ' of ' || count(*) || ' department-years have complete £25k files for all twelve months. Classification coverage (K25) is '
     || format('{:.1f}', 100 * sum(spend_value_m * k25_classified_share) / sum(spend_value_m)) || '% of their value.' AS sentence
 FROM yearend.data_quality
 HAVING count(*) > 0
@@ -96,7 +96,7 @@ HAVING count(*) > 0
     <Column id="2025-26" title="2025-26" contentType=html />
 </DataTable>
 
-Each cell shows how many months of the financial year the department's published £25k files cover (K23), with the icon and the words saying the same thing. A missing month is one where no file was published or none could be read. K25 is the share of the year's £25k value with a named supplier and a recipient sector. The cash comparison on [Phasing](/phasing) and everything on [What gets bought](/what-gets-bought) need a full year.
+Each cell shows how many months of the financial year the department's published £25k files cover (K23), with the icon and the words saying the same thing. A missing month is one where no file was published, none could be read, or the files are known to be incomplete or wrong (see Known gaps below). K25 is the share of the year's £25k value with a named supplier and a recipient sector. The cash comparison on [Phasing](/phasing) and everything on [What gets bought](/what-gets-bought) need a full year.
 
 ## Reconciliation to published outturn
 
@@ -528,7 +528,7 @@ Each chart is one department: accruals, non-pay excess over pay in index points,
 
 **Data release.** The site reads one tagged data release rather than the live warehouse. A release is the pipeline's published tables as Parquet files, with no supplier or line-level data, and a tag always means the same files (ADR 0007, ADR 0017). This version of the site reads <Value data={release} column=tag />
 
-**Known gaps.** HM Treasury hasn't published 2023-24 in-year data, so 2023-24 has no monthly figures; its annual outturn is used only for the reconciliation and the pay check. OSCAR Plans stop at 2021-22. The £25k files miss the Ministry of Defence's March 2018. The cash comparison never covers the Ministry of Defence (its files are about a third of comparable accruals) or the Home Office from 2019-20 (its files stop including police grants). The Department of Health and Social Care's files show about £17bn a month paid to NHS bodies until January 2026 and under £2bn a month from February 2026, so payments to public bodies fall in 2025-26 for that reason. The Ministry of Defence and Scotland reconciliation breaches are unexplained so far.
+**Known gaps.** HM Treasury hasn't published 2023-24 in-year data, so 2023-24 has no monthly figures; its annual outturn is used only for the reconciliation and the pay check. OSCAR Plans stop at 2021-22. The £25k files miss the Ministry of Defence's March 2018. Some months are only partly published, so they count as missing: the Department for Work and Pensions' June, July and December 2017, February 2018, and March, May and June 2019, the Ministry of Justice's April 2017 (no prison service file) and the Home Office's October 2020. The Home Office's March 2017 counts as missing too, because its file repeats one amount on every line of a payment. The cash comparison never covers the Ministry of Defence (its files are about a third of comparable accruals) and covers the Home Office only in 2017-18 (its files stop including police grants in December 2018). The Department of Health and Social Care's files show about £17bn a month paid to NHS bodies until January 2026 and under £2bn a month from February 2026, so payments to public bodies fall in 2025-26 for that reason. The Ministry of Defence and Scotland reconciliation breaches are unexplained so far.
 
 **Definitions and decisions.** Every metric is defined by its ID in docs/design/03-kpi-definitions.md. The decisions behind the method are the ADRs in docs/decisions/.
 

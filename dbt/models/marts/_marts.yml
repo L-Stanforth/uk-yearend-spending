@@ -143,7 +143,7 @@ models:
       K29 (doc 03 Q3) per departmental group, FY, control budget and month: final-return (R13)
       controllable spend less the month's first-reported value, over |final|. The first report is
       the earliest return whose months of outturn include the month. Null when that return is
-      nulled or the department-year is in arrears. Its own mart until mart_data_quality is built.
+      nulled or the department-year is in arrears.
     data_tests:
       - unique:
           column_name: "group_code || '|' || fy || '|' || control_budget || '|' || fiscal_month"
@@ -463,7 +463,7 @@ models:
       group's staff costs in its annual report and accounts, per named department and FY in
       pay_accounts_check (2018-19 and 2023-24). A year with a final return (R13) takes it, on that
       year's boundaries; 2023-24, which has none, takes the OSCAR II annual file, on current
-      boundaries. Its own mart, as mart_data_quality isn't built (ADR 0015 keeps one mart per grain).
+      boundaries.
       assert_k35_within_tolerance lists breaches, severity warn; rows with an expected difference
       (DfE's academies, DfT 2018-19's Network Rail) are listed here with their reason but not
       tested (ADR 0016).
@@ -494,7 +494,8 @@ models:
     description: >
       K23 (doc 03 section 4) per named department and FY, 2016-17 to 2025-26: months with a
       loaded £25k file over the 12 expected, with the missing months listed. A nil return counts,
-      and a file covering several months covers each. K25: the share of the year's £25k value,
+      and a file covering several months covers each, but a month spend25k_known_gaps lists as
+      missing payments doesn't count (ADR 0034). K25: the share of the year's £25k value,
       counted either way, with a normalised supplier and a recipient sector other than
       unclassified. K26 is in mart_supplier_review and K29 in mart_revisions, at their own grains.
     data_tests:
@@ -505,7 +506,7 @@ models:
         description: 12, the K23 denominator.
         config: {meta: {kpi: K23}}
       - name: months_covered
-        description: Months with at least one loaded file, the K23 numerator.
+        description: Months with at least one loaded file and no payments known to be missing, the K23 numerator.
         config: {meta: {kpi: K23}}
       - name: k23_coverage
         description: months_covered / months_expected. The target is 1.
@@ -584,7 +585,7 @@ models:
           date is when it paid, not stated otherwise. Flags K07 and K08.
         config: {meta: {kpi: K07}}
       - name: cash_months
-        description: Fiscal months with matched cash. K07 and K28 need 12.
+        description: Fiscal months with matched cash and no known gap (ADR 0034). K07 and K28 need 12.
       - name: accruals_months
         description: Months the group reported in its final return. 0 in 2023-24, which has no OSCAR.
       - name: cash_fy_gbp
@@ -1611,8 +1612,13 @@ unit_tests:
       G1's two files span April 2016 to March 2026 except January 2020, so 2019-20 has 11 months
       and lists 2020-01. G2 isn't one of the named 10. K25 counts value either way: in 2019-20 a
       £300 credit and a £500 line are classified and £200 is unclassified or has no name, so 0.8;
-      a year with no lines has no K25.
+      a year with no lines has no K25. June 2017 has a file but is known to be missing payments, so
+      it isn't covered; December 2018 is missing only grants, so it is.
     given:
+      - input: ref('spend25k_known_gaps')
+        rows:
+          - {group_code: G1, spend_month: 2017-06-01, missing: payments}
+          - {group_code: G1, spend_month: 2018-12-01, missing: grants only}
       - input: ref('included_groups')
         rows:
           - {fy: 2019-20, group_code: G1, is_named_10: true}
@@ -1631,7 +1637,7 @@ unit_tests:
     expect:
       rows:
         - {group_code: G1, fy: 2016-17, months_covered: 12, months_missing: null, k25_classified_share: null}
-        - {group_code: G1, fy: 2017-18, months_covered: 12, months_missing: null, k25_classified_share: null}
+        - {group_code: G1, fy: 2017-18, months_covered: 11, months_missing: 2017-06, k25_classified_share: null}
         - {group_code: G1, fy: 2018-19, months_covered: 12, months_missing: null, k25_classified_share: null}
         - {group_code: G1, fy: 2019-20, months_covered: 11, months_missing: 2020-01, k25_classified_share: 0.8}
         - {group_code: G1, fy: 2020-21, months_covered: 12, months_missing: null, k25_classified_share: null}
@@ -1647,8 +1653,9 @@ unit_tests:
       G1 2019-20 is comparable (K28 0.8125): K07 2, K08 from April 2020-21 1.5, K30 5, and 6 with
       utilisation added back. G2 (K28 exactly 0.5) and G3 (exactly 2.0) are inside the band; G6
       (0.3) and G7 (3.0) are outside, so their indices are null though computable. G4 2025-26 has a
-      negative March and no April 2026-27, so K07 and K08 are null. G5 is missing an accruals month.
-      G1 2020-21 has only an April and no accruals. 2015-16 is outside the period.
+      negative cash March, April 2026-27 and accruals March, so K07, K08 and K30 are null. G5 is
+      missing an accruals month. G1 2020-21 has only an April and no accruals, and included_groups
+      has no row for it, but G1 is still one of the named 10. 2015-16 is outside the period.
     given:
       - input: ref('int_cash_month')
         format: sql
@@ -1665,6 +1672,7 @@ unit_tests:
               UNION ALL SELECT 'G7', '2019-20', range, 30 FROM range(1, 13)
               UNION ALL SELECT 'G4', '2025-26', range, CASE WHEN range = 12 THEN -15 ELSE 15 END
                   FROM range(1, 13)
+              UNION ALL SELECT 'G4', '2026-27', 1, -5
               UNION ALL SELECT 'G5', '2019-20', range, 10 FROM range(1, 13)
           ) AS cash_rows
       - input: ref('int_comparable_accruals_month')
@@ -1680,7 +1688,8 @@ unit_tests:
               UNION ALL SELECT 'G3', '2019-20', range, 10, 0 FROM range(1, 13)
               UNION ALL SELECT 'G6', '2019-20', range, 10, 0 FROM range(1, 13)
               UNION ALL SELECT 'G7', '2019-20', range, 10, 0 FROM range(1, 13)
-              UNION ALL SELECT 'G4', '2025-26', range, 10, 0 FROM range(1, 13)
+              UNION ALL SELECT 'G4', '2025-26', range, CASE WHEN range = 12 THEN -10 ELSE 10 END, 0
+                  FROM range(1, 13)
               UNION ALL SELECT 'G5', '2019-20', range, 10, 0 FROM range(1, 12)
           ) AS accruals_rows
       - input: ref('included_groups')
@@ -1692,12 +1701,12 @@ unit_tests:
     expect:
       rows:
         - {group_code: G1, fy: 2019-20, is_named_10: true, date_basis: payment, coverage_status: comparable, k28_coverage: 0.8125, k07_cash_march_index: 2.0, k08_cash_april_index: 1.5, k30_accruals_march_index: 5.0, k30_with_utilisation_march_index: 6.0}
-        - {group_code: G1, fy: 2020-21, is_named_10: false, date_basis: payment, coverage_status: no accruals, k28_coverage: null, k07_cash_march_index: null, k08_cash_april_index: null, k30_accruals_march_index: null, k30_with_utilisation_march_index: null}
+        - {group_code: G1, fy: 2020-21, is_named_10: true, date_basis: payment, coverage_status: no accruals, k28_coverage: null, k07_cash_march_index: null, k08_cash_april_index: null, k30_accruals_march_index: null, k30_with_utilisation_march_index: null}
         - {group_code: G2, fy: 2019-20, is_named_10: false, date_basis: null, coverage_status: comparable, k28_coverage: 0.5, k07_cash_march_index: 1.0, k08_cash_april_index: null, k30_accruals_march_index: 1.0, k30_with_utilisation_march_index: 1.0}
         - {group_code: G3, fy: 2019-20, is_named_10: false, date_basis: null, coverage_status: comparable, k28_coverage: 2.0, k07_cash_march_index: 1.0, k08_cash_april_index: null, k30_accruals_march_index: 1.0, k30_with_utilisation_march_index: 1.0}
         - {group_code: G6, fy: 2019-20, is_named_10: false, date_basis: null, coverage_status: cash below half of accruals, k28_coverage: 0.3, k07_cash_march_index: null, k08_cash_april_index: null, k30_accruals_march_index: null, k30_with_utilisation_march_index: null}
         - {group_code: G7, fy: 2019-20, is_named_10: false, date_basis: null, coverage_status: cash above twice accruals, k28_coverage: 3.0, k07_cash_march_index: null, k08_cash_april_index: null, k30_accruals_march_index: null, k30_with_utilisation_march_index: null}
-        - {group_code: G4, fy: 2025-26, is_named_10: false, date_basis: null, coverage_status: comparable, k28_coverage: 1.25, k07_cash_march_index: null, k08_cash_april_index: null, k30_accruals_march_index: 1.0, k30_with_utilisation_march_index: 1.0}
+        - {group_code: G4, fy: 2025-26, is_named_10: false, date_basis: null, coverage_status: comparable, k28_coverage: 1.5, k07_cash_march_index: null, k08_cash_april_index: null, k30_accruals_march_index: null, k30_with_utilisation_march_index: null}
         - {group_code: G5, fy: 2019-20, is_named_10: false, date_basis: null, coverage_status: incomplete months, k28_coverage: null, k07_cash_march_index: null, k08_cash_april_index: null, k30_accruals_march_index: null, k30_with_utilisation_march_index: null}
 
   - name: march_detail_index_contribution_and_large_payments

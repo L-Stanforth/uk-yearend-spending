@@ -52,7 +52,7 @@ canonical AS (
         MAX(cells.cell) FILTER (WHERE chosen.canonical_column = 'supplier') AS supplier,
         MAX(cells.cell) FILTER (WHERE chosen.canonical_column = 'transaction_number') AS transaction_number,
         MAX(cells.cell) FILTER (WHERE chosen.canonical_column = 'amount') AS amount_text,
-        REGEXP_REPLACE(amount_text, '[£$€œ,()\s-]|GBP', '', 'g') AS amount_clean,
+        REGEXP_REPLACE(amount_text, '[£$€œ,()\s\x{00A0}?-]|GBP', '', 'g') AS amount_clean,
         MAX(cells.cell) FILTER (WHERE chosen.canonical_column = 'description') AS description,
         MAX(cells.cell) FILTER (WHERE chosen.canonical_column = 'supplier_postcode') AS supplier_postcode,
         MAX(cells.cell) FILTER (WHERE chosen.canonical_column = 'supplier_type') AS supplier_type,
@@ -194,11 +194,12 @@ SELECT
     canonical.expenditure_type,
     canonical.date_text,
     canonical.amount_text,
-    -- A file can't hold a payment made after its months, and none goes back two years (IOPC's
-    -- go back 18 months), so a date outside that is a typo (22/03/0223, 30/07/04 in July 2024)
+    -- A date more than two years before the file's months (IOPC's go back 18 months) or more than
+    -- 31 days after them is a typo (22/03/0223, 30/07/04 in July 2024)
     CASE WHEN dates.date_read BETWEEN dates.earliest_plausible AND dates.window_end THEN dates.date_read END
         AS payment_date,
     -- £, œ (a £ read in the wrong code page), $, € and GBP are display formats: amounts are pounds.
+    -- A stray ? and non-breaking spaces go too (\s doesn't match those).
     -- Brackets and a minus before or after the number make it negative. Anything else that isn't
     -- a number, a bare "-" or a reference in the wrong column, is null.
     CASE WHEN REGEXP_FULL_MATCH(canonical.amount_clean, '\d+(\.\d*)?|\.\d+') THEN

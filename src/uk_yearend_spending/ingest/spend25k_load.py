@@ -14,8 +14,9 @@ XLSX as .csv. XLSX and ODS are read with the standard library, keeping each cell
 stored value (a number as stored, an ODS date as an ISO date, an XLSX date as an
 Excel serial number). Blank rows and the lines above the header aren't records.
 
-£25k lines name suppliers, some of them people, so they go to their own tables, which
-are never published (ADR 0007), written by oscar1.load_records:
+£25k lines name suppliers, some of them people, so the lines and their rejects go to
+their own tables, which are never published (ADR 0007). The manifest names no supplier
+and is published. All are written by oscar1.load_records:
 
     spend_line_raw/<file_id>.parquet  every data row as text, plus file_id, row_number
                                       and sheet ("" for a CSV)

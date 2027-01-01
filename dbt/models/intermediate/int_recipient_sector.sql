@@ -17,10 +17,12 @@ WITH spellings AS (
 ),
 
 published_type AS (
-    -- Only DHSC publishes a supplier type; its most common one per supplier
+    -- Only DHSC publishes a supplier type; its most common one per supplier, and the first by name on a
+    -- tie (MODE alone breaks ties by thread order, so each build could differ)
     SELECT
         spelling.supplier_norm,
-        MODE(LOWER(TRIM(spend_line.supplier_type))) AS supplier_type
+        MODE(LOWER(TRIM(spend_line.supplier_type)) ORDER BY LOWER(TRIM(spend_line.supplier_type)))
+            AS supplier_type
     FROM {{ ref('int_spend_line') }} AS spend_line
     INNER JOIN {{ ref('int_supplier_match') }} AS spelling
         ON COALESCE(spend_line.supplier, '') = spelling.supplier

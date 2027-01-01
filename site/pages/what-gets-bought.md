@@ -39,6 +39,7 @@ SELECT
 FROM yearend.march_detail
 WHERE group_code = '${inputs.department.value}'
     AND fy = '${inputs.fy.value}'
+    AND is_complete_year
 ORDER BY k20_contribution DESC NULLS LAST, display_order
 ```
 
@@ -144,7 +145,7 @@ Large payments are private and third sector lines of £1m or more. Payments to p
 
 ```sql concentration
 SELECT
-    coalesce(departments.department, 'All named departments') AS department,
+    options.department,
     -- Short labels, so the chart's axis can show them; the table has the full names
     CASE concentration.scope
         WHEN 'all' THEN 'All'
@@ -170,9 +171,8 @@ SELECT
     concentration.suppliers_apr_feb_mean,
     concentration.k25_classified_share
 FROM yearend.concentration AS concentration
-LEFT JOIN yearend.departments AS departments
-    ON concentration.scope = departments.group_code
-    AND concentration.fy = departments.fy
+JOIN ${department_options} AS options
+    ON concentration.scope = options.group_code
 WHERE concentration.fy = '${inputs.fy.value}'
 ORDER BY concentration.scope = 'all' DESC, department
 ```
@@ -219,7 +219,7 @@ The HHI is the sum of each supplier's squared share of the month's spend, times 
 
 ## Categories
 
-<DataTable data={categories} rows=20 emptySet=pass emptyMessage="No £25k data for this selection.">
+<DataTable data={categories} rows=20 emptySet=pass emptyMessage="No complete year of £25k files for this selection.">
     <Column id=category title="Category" />
     <Column id=march_m title="March £m" fmt="#,##0.0" />
     <Column id=run_rate_m title="April–February average £m" fmt="#,##0.0" />

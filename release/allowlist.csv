@@ -13,6 +13,7 @@ warehouse,account_flags,publish,dbt seed
 warehouse,explained_rejects,publish,dbt seed
 warehouse,spend25k_header_aliases,publish,dbt seed
 warehouse,spend25k_date_basis,publish,dbt seed
+warehouse,spend25k_known_gaps,publish,dbt seed
 warehouse,dim_expense_category,publish,dbt seed
 warehouse,expense_category_rules,publish,dbt seed
 warehouse,map_expense_type,never,"departments' expense type text, reviewed by hand"

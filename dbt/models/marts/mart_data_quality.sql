@@ -1,6 +1,7 @@
 -- K23 £25k coverage per named department × FY: months with a loaded £25k file ÷ months expected
 -- (all 12), with the missing months listed. A nil return is a loaded file. A file covering several
--- months (Home Office's arm's-length bodies publish by calendar year) covers each of them.
+-- months (Home Office's arm's-length bodies publish by calendar year) covers each of them. A month
+-- spend25k_known_gaps lists as missing payments isn't covered, whatever files it has (ADR 0034).
 -- K25 classification coverage: the share of £25k value (counted either way) with a normalised supplier
 -- and a K19 recipient sector other than unclassified. K26 is in mart_supplier_review, K29 in
 -- mart_revisions.
@@ -22,10 +23,16 @@ expected AS (
 ),
 
 covered AS (
-    SELECT DISTINCT
+    SELECT
         group_code,
         UNNEST(GENERATE_SERIES(period_start, period_end, INTERVAL 1 MONTH))::DATE AS spend_month
     FROM {{ ref('stg_spend_file') }}
+    EXCEPT
+    SELECT
+        group_code,
+        spend_month
+    FROM {{ ref('spend25k_known_gaps') }}
+    WHERE missing = 'payments'
 ),
 
 classified AS (

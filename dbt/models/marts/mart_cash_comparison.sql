@@ -118,7 +118,12 @@ gated AS (
 SELECT
     gated.group_code,
     gated.fy,
-    COALESCE(included.is_named_10, FALSE) AS is_named_10,
+    -- By group alone: 2023-24 has no OSCAR, so included_groups has no rows for it
+    gated.group_code IN (
+        SELECT included.group_code
+        FROM {{ ref('included_groups') }} AS included
+        WHERE included.is_named_10
+    ) AS is_named_10,
     {{ is_covid_regime('gated.fy') }} AS is_covid_regime,
     date_basis.date_basis,
     gated.cash_months,
@@ -169,8 +174,5 @@ SELECT
             THEN gated.accruals_with_utilisation_march_gbp / gated.accruals_with_utilisation_run_rate_gbp
     END AS k30_with_utilisation_march_index
 FROM gated
-LEFT JOIN {{ ref('included_groups') }} AS included
-    ON gated.group_code = included.group_code
-    AND gated.fy = included.fy
 LEFT JOIN {{ ref('spend25k_date_basis') }} AS date_basis
     ON gated.group_code = date_basis.group_code

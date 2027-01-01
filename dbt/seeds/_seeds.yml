@@ -225,6 +225,40 @@ seeds:
           - accepted_values:
               arguments:
                 values: [payment, mixed, not stated]
+  - name: spend25k_known_gaps
+    description: >
+      Months whose published £25k files are known to be incomplete or wrong, one row per named
+      department and month, with the evidence (ADR 0034). The cash comparison (K07, K08, K28) treats
+      every month here as missing. K23 leaves out only those marked payments (missing, or published
+      with the wrong amounts), so K20 to K22 keep a month that is missing grants to public bodies
+      and nothing else.
+    config:
+      column_types:
+        group_code: varchar
+        spend_month: date
+        missing: varchar
+        reason: varchar
+    data_tests:
+      - unique:
+          column_name: "group_code || '|' || spend_month"
+    columns:
+      - name: group_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('included_groups')
+                field: group_code
+      - name: spend_month
+        description: The first of the month.
+        data_tests:
+          - not_null
+      - name: missing
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [payments, grants only]
   - name: spend25k_header_aliases
     description: >
       The £25k files' header names (as ingest.spend25k_load tidies them) that map to a canonical

@@ -244,12 +244,13 @@ models:
         description: >
           line; no amount (counters, nil returns, notes); total row (no date, and no supplier or
           at least 5% of the file's dated value); in a later file (the same line in a later file
-          of the department, which keeps it, as IOPC's files repeat the year so far).
+          of the department, which keeps it, as IOPC's files repeat the year so far); internal
+          transfer (DfE's monthly payment to its own funding agency).
         data_tests:
           - not_null
           - accepted_values:
               arguments:
-                values: [line, no amount, total row, in a later file]
+                values: [line, no amount, total row, in a later file, internal transfer]
       - name: resolved_entity_key
         description: The entity in lower case with spaces collapsed; a blank one takes its file's most common entity.
       - name: is_25k_transaction
@@ -322,7 +323,7 @@ models:
       Matched-scope £25k cash by OSCAR group, FY and fiscal month by payment month (ADR 0030): lines
       whose entity map_source_org maps to an OSCAR organisation, less those paid to central
       government or NHS recipients, which OSCAR records as the recipient's own spending. Each
-      organisation takes its one OSCAR group. Never published (ADR 0007).
+      organisation takes its one OSCAR group. Months in spend25k_known_gaps have no row (ADR 0034).
     data_tests:
       - unique:
           column_name: "group_code || '|' || fy || '|' || fiscal_month"
@@ -900,9 +901,11 @@ unit_tests:
     description: >
       F1 row 5 has no date or supplier and row 6 is undated and large, so both are totals; row 7
       is undated but small, so it stays. T2 is split across two lines that reach £25,000
-      together. F1 row 9 is repeated in the later F2, which keeps it; F2's two identical lines
-      both stay. F1 row 2's blank entity takes the file's. F2's page has its own row for core,
-      the agency's code ends on 15 March, and F2 row 4's entity isn't mapped.
+      together. F1 row 9 is repeated in the later F2 under other labels, and F2 keeps it; F1 row 13
+      has no transaction number, so other labels make it another payment. F2's two identical lines
+      both stay. F1 row 12 is DfE's payment to its own agency. F1 row 2's blank entity takes the
+      file's. F2's page has its own row for core, the agency's code ends on 15 March, and F2 row
+      4's entity isn't mapped.
     given:
       - input: ref('stg_spend_line')
         rows:
@@ -914,13 +917,16 @@ unit_tests:
           - {file_id: F1, row_number: 6, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: E, transaction_number: "", payment_date: null, amount_gbp: 100000}
           - {file_id: F1, row_number: 7, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: F, transaction_number: "", payment_date: null, amount_gbp: 1000}
           - {file_id: F1, row_number: 8, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: G, transaction_number: "", payment_date: 2020-03-08, amount_gbp: null}
-          - {file_id: F1, row_number: 9, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: H, transaction_number: T9, payment_date: 2020-03-09, amount_gbp: 26000}
+          - {file_id: F1, row_number: 9, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: H, transaction_number: T9, expense_type: Civils, payment_date: 2020-03-09, amount_gbp: 26000}
           - {file_id: F1, row_number: 10, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Agency, supplier: I, transaction_number: T10, payment_date: 2020-03-20, amount_gbp: 26000}
           - {file_id: F1, row_number: 11, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Agency, supplier: J, transaction_number: T11, payment_date: 2020-03-10, amount_gbp: 27000}
-          - {file_id: F2, row_number: 1, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: H, transaction_number: T9, payment_date: 2020-03-09, amount_gbp: 26000}
+          - {file_id: F1, row_number: 12, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: Various, transaction_number: "", description: "The total redacted transactions, including funding payment to Education Funding Agency.", payment_date: 2020-03-11, amount_gbp: 90000}
+          - {file_id: F1, row_number: 13, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: M, transaction_number: "", expense_type: Rent, payment_date: 2020-03-12, amount_gbp: 26000}
+          - {file_id: F2, row_number: 1, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Agency, supplier: H, transaction_number: T9, expense_type: Phase One, payment_date: 2020-03-09, amount_gbp: 26000}
           - {file_id: F2, row_number: 2, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: K, transaction_number: T20, payment_date: 2020-04-02, amount_gbp: 40000}
           - {file_id: F2, row_number: 3, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: K, transaction_number: T20, payment_date: 2020-04-02, amount_gbp: 40000}
           - {file_id: F2, row_number: 4, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Unknown, supplier: L, transaction_number: "", payment_date: 2020-04-03, amount_gbp: 30000}
+          - {file_id: F2, row_number: 5, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: M, transaction_number: "", expense_type: Rates, payment_date: 2020-03-12, amount_gbp: 26000}
       - input: ref('stg_spend_file')
         rows:
           - {file_id: F1, group_code: G1, url: u1, period_start: 2020-03-01, period_end: 2020-03-31}
@@ -944,10 +950,13 @@ unit_tests:
         - {file_id: F1, row_number: 9, resolved_entity_key: core, line_status: in a later file, is_25k_transaction: null, organisation_code: ORG1, is_entity_mapped: true}
         - {file_id: F1, row_number: 10, resolved_entity_key: agency, line_status: line, is_25k_transaction: true, organisation_code: null, is_entity_mapped: true}
         - {file_id: F1, row_number: 11, resolved_entity_key: agency, line_status: line, is_25k_transaction: true, organisation_code: ORG3, is_entity_mapped: true}
-        - {file_id: F2, row_number: 1, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG2, is_entity_mapped: true}
+        - {file_id: F1, row_number: 12, resolved_entity_key: core, line_status: internal transfer, is_25k_transaction: null, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 13, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F2, row_number: 1, resolved_entity_key: agency, line_status: line, is_25k_transaction: true, organisation_code: ORG3, is_entity_mapped: true}
         - {file_id: F2, row_number: 2, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG2, is_entity_mapped: true}
         - {file_id: F2, row_number: 3, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG2, is_entity_mapped: true}
         - {file_id: F2, row_number: 4, resolved_entity_key: unknown, line_status: line, is_25k_transaction: true, organisation_code: null, is_entity_mapped: false}
+        - {file_id: F2, row_number: 5, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG2, is_entity_mapped: true}
 
   - name: sector_reference_dates_and_precedence
     model: int_sector_reference
@@ -1030,7 +1039,9 @@ unit_tests:
       A name rule comes before a prefix (BARTS HEALTH is a central government reference). Prefixes
       need a public reference of two words and ten characters or more: ROYAL BROADCASTER NEWS
       matches ROYAL BROADCASTER; BBC NEWS, BIG CO TRADING and PRIVATE FIRM GROUP don't match BBC,
-      BIG CO or a private reference. DHSC's govn is central government and sme private.
+      BIG CO or a private reference. DHSC's govn is central government and sme private. HEALTH
+      AGENCY and SMALL SUPPLIER each tie between six types, and the first by name wins. (An
+      unordered MODE picks one at random, so two types would often pass by luck.)
     given:
       - input: ref('int_supplier_match')
         rows:
@@ -1051,8 +1062,18 @@ unit_tests:
           - {supplier: s15, supplier_norm: NORTH COUNTY PCC, has_company_form: false}
       - input: ref('int_spend_line')
         rows:
+          - {supplier: s10, line_status: line, supplier_type: sme}
+          - {supplier: s10, line_status: line, supplier_type: vcs}
+          - {supplier: s10, line_status: line, supplier_type: private}
+          - {supplier: s10, line_status: line, supplier_type: other uk pub}
+          - {supplier: s10, line_status: line, supplier_type: micro}
           - {supplier: s10, line_status: line, supplier_type: GOVN}
-          - {supplier: s11, line_status: line, supplier_type: sme}
+          - {supplier: s11, line_status: line, supplier_type: large}
+          - {supplier: s11, line_status: line, supplier_type: public}
+          - {supplier: s11, line_status: line, supplier_type: small}
+          - {supplier: s11, line_status: line, supplier_type: medium}
+          - {supplier: s11, line_status: line, supplier_type: vcs}
+          - {supplier: s11, line_status: line, supplier_type: micro}
           - {supplier: s12, line_status: total row, supplier_type: govn}
       - input: ref('supplier_sector_review')
         rows:
@@ -1090,12 +1111,12 @@ unit_tests:
     model: int_spend_line_sector
     description: >
       BANK was reclassified on 1 June 2024: a May payment is other public sector, a June payment
-      private, and an undated line in a June file private. Only lines count.
+      in the same file private, and an undated line in a June file private. Only lines count.
     given:
       - input: ref('int_spend_line')
         rows:
           - {file_id: F1, row_number: 1, supplier: Bank, line_status: line, payment_date: 2024-05-31, period_start: 2024-05-01, amount_gbp: 100}
-          - {file_id: F2, row_number: 1, supplier: Bank, line_status: line, payment_date: 2024-06-03, period_start: 2024-06-01, amount_gbp: 200}
+          - {file_id: F1, row_number: 2, supplier: Bank, line_status: line, payment_date: 2024-06-03, period_start: 2024-05-01, amount_gbp: 200}
           - {file_id: F2, row_number: 2, supplier: Bank, line_status: line, payment_date: null, period_start: 2024-06-01, amount_gbp: 300}
           - {file_id: F2, row_number: 3, supplier: Bank, line_status: total row, payment_date: null, period_start: 2024-06-01, amount_gbp: 600}
       - input: ref('int_supplier_match')
@@ -1108,7 +1129,7 @@ unit_tests:
     expect:
       rows:
         - {file_id: F1, row_number: 1, recipient_sector: other public sector}
-        - {file_id: F2, row_number: 1, recipient_sector: private and third sector}
+        - {file_id: F1, row_number: 2, recipient_sector: private and third sector}
         - {file_id: F2, row_number: 2, recipient_sector: private and third sector}
 
   - name: cash_counts_matched_lines_to_non_central_recipients
@@ -1117,7 +1138,12 @@ unit_tests:
       Org O1 (OSCAR group G1) pays a private supplier in April and March, and a central government
       body and an NHS trust, which leave the cash side. O2's lines sit in G1's files but O2 is in
       OSCAR group G2, so they go to G2. Unmatched lines, non-lines and undated lines don't count.
+      G1's May and June are known gaps of either kind, so they have no row; G2 keeps its May.
     given:
+      - input: ref('spend25k_known_gaps')
+        rows:
+          - {group_code: G1, spend_month: 2019-05-01, missing: payments}
+          - {group_code: G1, spend_month: 2019-06-01, missing: grants only}
       - input: ref('int_oscar_status_resolved')
         rows:
           - {organisation_code: O1, group_code: G1}
@@ -1134,6 +1160,8 @@ unit_tests:
           - {file_id: F1, row_number: 7, line_status: total row, organisation_code: O1, fy: 2019-20, spend_month: 2019-04-01, amount_gbp: 4000}
           - {file_id: F1, row_number: 8, line_status: line, organisation_code: O1, fy: null, spend_month: null, amount_gbp: 5000}
           - {file_id: F1, row_number: 9, line_status: line, organisation_code: O2, fy: 2019-20, spend_month: 2019-05-01, amount_gbp: 9}
+          - {file_id: F1, row_number: 10, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-05-01, amount_gbp: 6000}
+          - {file_id: F1, row_number: 11, line_status: line, organisation_code: O1, fy: 2019-20, spend_month: 2019-06-01, amount_gbp: 7000}
       - input: ref('int_spend_line_sector')
         rows:
           - {file_id: F1, row_number: 1, recipient_sector: private and third sector}
@@ -1145,6 +1173,8 @@ unit_tests:
           - {file_id: F1, row_number: 7, recipient_sector: private and third sector}
           - {file_id: F1, row_number: 8, recipient_sector: private and third sector}
           - {file_id: F1, row_number: 9, recipient_sector: other public sector}
+          - {file_id: F1, row_number: 10, recipient_sector: private and third sector}
+          - {file_id: F1, row_number: 11, recipient_sector: private and third sector}
     expect:
       rows:
         - {group_code: G1, fy: 2019-20, fiscal_month: 1, cash_gbp: 150, line_count: 2}

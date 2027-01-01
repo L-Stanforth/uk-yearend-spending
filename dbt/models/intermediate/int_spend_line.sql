@@ -1,6 +1,6 @@
 -- One row per £25k bronze row with what it is (line_status), whether its transaction reaches
 -- £25,000 and the OSCAR organisation it maps to (ADR 0028). Only line_status = 'line' is spend:
--- the rest is kept so the data quality page can count what was left out and why.
+-- the rest is kept, labelled with why it was left out.
 WITH spend_lines AS (
     SELECT
         file_id,
@@ -40,7 +40,7 @@ file_facts AS (
         file_id,
         SUM(ABS(amount_gbp)) FILTER (WHERE payment_date IS NOT NULL) AS dated_total_gbp,
         -- A row with no entity belongs to whatever the rest of its file names (HMPPS, Cafcass)
-        MODE(entity_key) FILTER (WHERE entity_key <> '') AS file_entity_key
+        MODE(entity_key ORDER BY entity_key) FILTER (WHERE entity_key <> '') AS file_entity_key
     FROM spend_lines
     GROUP BY file_id
 ),
@@ -72,6 +72,9 @@ classified AS (
                     OR ABS(spend_lines.amount_gbp) >= 0.05 * file_facts.dated_total_gbp
                 )
                 THEN 'total row'
+            -- DfE's monthly payment to its own funding agency, whose payments are in the same files
+            WHEN spend_lines.description ILIKE '%including funding payment to education%'
+                THEN 'internal transfer'
         END AS excluded_as
     FROM spend_lines
     INNER JOIN file_facts
@@ -93,8 +96,9 @@ repeats AS (
                 LOWER(TRIM(supplier)),
                 amount_gbp,
                 TRIM(COALESCE(transaction_number, '')),
-                LOWER(TRIM(COALESCE(expense_type, ''))),
-                resolved_entity_key
+                -- A transaction number is enough: a republished batch can carry other labels
+                CASE WHEN COALESCE(TRIM(transaction_number), '') = '' THEN LOWER(TRIM(expense_type)) END,
+                CASE WHEN COALESCE(TRIM(transaction_number), '') = '' THEN resolved_entity_key END
         ) AS is_in_later_file
     FROM classified
     WHERE excluded_as IS NULL AND payment_date IS NOT NULL
