@@ -232,15 +232,18 @@ The line at 100% is the carry-forward limit (K12): the Budget Exchange rate time
 
 ## Underspend by year
 
+```sql selected_series
+SELECT arg_max(department, fy) AS department
+FROM yearend.departments
+WHERE group_code = '${inputs.department.value}'
+```
+
 ```sql underspend_trend
 SELECT
     budget.fy,
-    departments.department AS series,
+    '${selected_series[0]?.department}' AS series,
     budget.underspend_share
 FROM yearend.budget_outturn AS budget
-JOIN yearend.departments AS departments
-    ON budget.group_code = departments.group_code
-    AND budget.fy = departments.fy
 WHERE budget.group_code = '${inputs.department.value}'
     AND budget.control_budget = '${inputs.budget.value}'
 UNION ALL
@@ -251,12 +254,6 @@ SELECT
 FROM yearend.budget_pooled
 WHERE control_budget = '${inputs.budget.value}'
 ORDER BY fy
-```
-
-```sql selected_series
-SELECT arg_max(department, fy) AS department
-FROM yearend.departments
-WHERE group_code = '${inputs.department.value}'
 ```
 
 <LineChart

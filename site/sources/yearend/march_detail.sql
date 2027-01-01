@@ -1,4 +1,5 @@
--- Each named department's categories, plus the pooled rows as group_code 'all'
+-- Each named department's categories, plus the pooled rows as group_code 'all'. A pooled row's March
+-- and run rate are those of the departments where the category's index is defined, so they make up the index
 SELECT
     group_code,
     fy,
@@ -21,8 +22,8 @@ SELECT
     category,
     display_order,
     TRUE AS is_complete_year,
-    march_gbp::DOUBLE / 1e6 AS march_m,
-    run_rate_gbp / 1e6 AS run_rate_m,
+    index_march_gbp::DOUBLE / 1e6 AS march_m,
+    index_run_rate_gbp / 1e6 AS run_rate_m,
     k20_march_index,
     march_excess_gbp / 1e6 AS march_excess_m,
     total_march_excess_gbp / 1e6 AS total_march_excess_m,
