@@ -1,10 +1,10 @@
 -- Cash vs accruals per OSCAR group and FY (doc 03 K07, K08, K28, K30; ADR 0030). K28 is matched
 -- cash over comparable accruals, and it is the gate: the cash and accruals indices are shown only
 -- where 0.5 <= K28 <= 2.0, since cash far above accruals is as much a scope mismatch as cash far
--- below. The band was fixed before any index was compared. Each index follows K03's null rule (null
--- when the run rate or the month is <= 0) and needs all its months: twelve months of cash for K07,
--- April of the next FY for K08, twelve reported months of accruals for K30. Numerators and
--- denominators are kept on every row, so the gate can be read off them.
+-- below. The band was fixed before any index was compared. K28 needs twelve months on both sides, so
+-- every index does too; K08 also needs April of the next FY. Each index follows K03's null rule (null
+-- when the run rate or the month is <= 0). Numerators and denominators are kept on every row, so the
+-- gate can be read off them.
 WITH cash_year AS (
     SELECT
         group_code,

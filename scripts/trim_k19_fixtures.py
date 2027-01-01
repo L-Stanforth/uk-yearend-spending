@@ -2,7 +2,7 @@
 organisations snapshot.
 
 The guide fixture keeps the institutional units sheet's notes, header and the rows for KEPT_BODIES,
-written as inline strings in a workbook with only that sheet; the snapshot keeps the same bodies.
+written as inline strings in a workbook with only that sheet; the snapshot keeps KEPT_SLUGS.
 Between them they cover a disbanded body, a reclassified one, a closed body the guide marks private,
 a public corporation and local government. A fixed timestamp keeps the zip byte-identical between runs.
 

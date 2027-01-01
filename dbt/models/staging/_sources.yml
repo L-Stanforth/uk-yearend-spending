@@ -41,8 +41,9 @@ sources:
           external_location: "read_parquet('{{ var('bronze_dir') }}/spend_line_raw/*.parquet', union_by_name = true)"
       - name: spend_reject
         description: >
-          £25k rows a loader couldn't place (values beyond the header), with row number, raw text and
-          reason (K27). Kept apart from rejects because the text names suppliers; never published.
+          £25k CSV rows the loader couldn't place (values beyond the header, or cut short before its
+          last name), with row number, raw text and reason (K27). Kept apart from rejects because
+          the text names suppliers; never published.
 
   - name: source_list
     description: The committed lists of files to download.

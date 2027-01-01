@@ -1,13 +1,13 @@
 """Load a department's £25k spend file into bronze Parquet, every column as published.
 
 The files come as CSV (UTF-8, Windows-1252 and now and then Latin-1), XLSX and ODS,
-some with title lines above the header, and their headers vary: 177 names across the
-2,815 files. Each file is kept as published, one bronze column per source column,
-named by column_name (lower case, underscores as spaces, spaces collapsed), after the
-sheet it came from. The dbt seed spend25k_header_aliases maps those names to the
-canonical columns in silver. It also finds the header row here: the first of the top
-25 rows that holds three names it knows, one of them an amount. A file published
-without a header row borrows one from sources/spend25k_missing_headers.csv.
+some with title lines above the header, and their headers vary (ADR 0027). Each file is
+kept as published: the sheet a row came from, then one bronze column per source column,
+named by column_name (lower case, underscores as spaces, spaces collapsed). The dbt seed
+spend25k_header_aliases maps those names to the canonical columns in silver. It also
+finds the header row here: the first of the top 25 rows that holds three names it
+knows, one of them an amount. A file published without a header row borrows one from
+sources/spend25k_missing_headers.csv.
 
 A file's format comes from its first bytes, not its name: HM Treasury published one
 XLSX as .csv. XLSX and ODS are read with the standard library, keeping each cell's
@@ -20,7 +20,8 @@ and is published. All are written by oscar1.load_records:
 
     spend_line_raw/<file_id>.parquet  every data row as text, plus file_id, row_number
                                       and sheet ("" for a CSV)
-    spend_reject/<file_id>.parquet    rows with values beyond the header's columns
+    spend_reject/<file_id>.parquet    CSV rows with values beyond the header's columns, or
+                                      that stop before its last name
     source_file/<file_id>.parquet     manifest
 """
 
@@ -99,7 +100,7 @@ def header_columns(
     An unnamed column that no row uses is left out, wherever it sits: HM Treasury's
     July 2019 file has a stray label in Excel's last column, 16,383 columns in. An
     unnamed column a row uses is "column N", and a repeated name gets " 2". rows are
-    the sheet's data rows; one wider than the header (a reject) is ignored here.
+    the sheet's data rows; one not as wide as the header (a reject) is ignored.
     """
     names = [column_name(cell) for cell in cells]
     used = {

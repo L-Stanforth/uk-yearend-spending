@@ -59,7 +59,8 @@ ons_ranges AS (
 ),
 
 ons_named AS (
-    -- A body whose sector is unknown (no previous classification) isn't a reference
+    -- The names where the guide beats GOV.UK. GOV.UK wins for a body the guide has as private with no
+    -- previous classification
     SELECT DISTINCT name_norm
     FROM ons_ranges
     WHERE
