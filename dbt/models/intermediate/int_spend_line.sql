@@ -1,6 +1,6 @@
--- One row per £25k bronze row with what it is (line_status), whether its transaction reaches
--- £25,000 and the OSCAR organisation it maps to (ADR 0028). Only line_status = 'line' is spend:
--- the rest is kept, labelled with why it was left out.
+-- One row per £25k bronze row with what it is (line_status) and the OSCAR organisation it maps to
+-- (ADR 0028). Only line_status = 'line' is spend, whatever its size: the rest is kept, labelled
+-- with why it was left out.
 WITH spend_lines AS (
     SELECT
         file_id,
@@ -117,21 +117,6 @@ statused AS (
         AND classified.row_number = repeats.row_number
 ),
 
-transactions AS (
-    -- The £25k threshold applies per transaction, so a split invoice counts whole and DfT's lines
-    -- over £500 don't; with no transaction number, the line is the transaction
-    SELECT
-        file_id,
-        row_number,
-        ABS(
-            SUM(amount_gbp) OVER (
-                PARTITION BY file_id, COALESCE(NULLIF(TRIM(transaction_number), ''), 'row ' || row_number)
-            )
-        ) >= 25000 AS is_25k_transaction
-    FROM statused
-    WHERE line_status = 'line'
-),
-
 mapped AS (
     SELECT
         statused.file_id,
@@ -182,7 +167,6 @@ SELECT
     statused.spend_month_source,
     statused.fy,
     statused.line_status,
-    transactions.is_25k_transaction,
     mapped.organisation_code,
     mapped.is_entity_mapped
 FROM statused
@@ -190,7 +174,3 @@ INNER JOIN mapped
     ON
     statused.file_id = mapped.file_id
     AND statused.row_number = mapped.row_number
-LEFT JOIN transactions
-    ON
-    statused.file_id = transactions.file_id
-    AND statused.row_number = transactions.row_number

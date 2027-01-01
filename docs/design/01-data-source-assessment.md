@@ -69,7 +69,7 @@ That's 2,824 files and 1.0 GB. Every file downloaded at the size GOV.UK lists. T
 
 **Access.** No published rate limit and no key. I use a generic User-Agent (`uk-yearend-spending/0.1`), one request at a time and a 1.5 s pause. Discovery makes about 1,200 requests and takes 30–90 minutes. GOV.UK reset the connection once in three runs, so each request retries twice (after 30 s and 60 s) on a dropped connection, a 429 or a 5xx. The first full download took 78 minutes. A rerun only fetches files that are new or a different size.
 
-**The £500 files.** DfT's £25k files hold every line over £500 (about 85% of lines but 1–3% of value). The guidance publishes split invoice lines under £25k, so the threshold has to apply to the transaction, not the line. Silver applies one rule to every department.
+**The £500 files.** DfT's £25k files hold every line over £500 (about 85% of lines but 1–3% of value). The guidance also has departments publish the small lines of a split invoice, so a line's size doesn't say whether its payment reached £25,000. Silver has one rule for every department: each published line counts, whatever its size ([ADR 0028](../decisions/0028-spend-lines-in-silver.md)).
 
 **Publishing is inconsistent in ways the ingestion must handle:**
 - **Discovery:** some departments publish one GOV.UK page per month (DfT, HMRC, DHSC). Others publish one page per year with many attachments (Home Office, DfE, MoD), or one page holding every month since 2010 (Cabinet Office, 209 files). Titles vary too ("spending over £25,000", "spend over £25,000", "Transactions over £25000"), and so do organisation slugs (`department-for-work-pensions`). **The source list must be config per department, not one search.**

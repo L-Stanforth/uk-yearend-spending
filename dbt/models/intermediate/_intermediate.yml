@@ -236,9 +236,9 @@ models:
 
   - name: int_spend_line
     description: >
-      One row per £25k bronze row with what it is, whether its transaction reaches £25,000 and its
-      OSCAR organisation (ADR 0028). Never published (ADR 0007). Only line_status = 'line' is
-      spend; the other rows are kept so what's left out can be counted.
+      One row per £25k bronze row with what it is and its OSCAR organisation (ADR 0028). Never
+      published (ADR 0007). Only line_status = 'line' is spend, with no £25,000 threshold; the
+      other rows are kept so what's left out can be counted.
     columns:
       - name: line_status
         description: >
@@ -253,10 +253,6 @@ models:
                 values: [line, no amount, total row, in a later file, internal transfer]
       - name: resolved_entity_key
         description: The entity in lower case with spaces collapsed; a blank one takes its file's most common entity.
-      - name: is_25k_transaction
-        description: >
-          The line's transaction (lines sharing a transaction number in the file; with none, the
-          line alone) totals £25,000 or more either way. Null unless line_status = 'line'.
       - name: organisation_code
         description: >
           The OSCAR organisation from map_source_org, for the payment date (the file's first
@@ -896,12 +892,11 @@ unit_tests:
         - {group_code: T, return_no: 10, control_budget: RDEL, is_implausible: false}
         - {group_code: T, return_no: 11, control_budget: RDEL, is_implausible: false}
 
-  - name: spend_line_status_threshold_and_organisation
+  - name: spend_line_status_and_organisation
     model: int_spend_line
     description: >
       F1 row 5 has no date or supplier and row 6 is undated and large, so both are totals; row 7
-      is undated but small, so it stays. T2 is split across two lines that reach £25,000
-      together. F1 row 9 is repeated in the later F2 under other labels, and F2 keeps it; F1 row 13
+      is undated but small, so it stays. Row 4 is under £25,000 and stays too. F1 row 9 is repeated in the later F2 under other labels, and F2 keeps it; F1 row 13
       has no transaction number, so other labels make it another payment. F2's two identical lines
       both stay. F1 row 12 is DfE's payment to its own agency. F1 row 2's blank entity takes the
       file's. F2's page has its own row for core, the agency's code ends on 15 March, and F2 row
@@ -939,24 +934,24 @@ unit_tests:
           - {group_code: G1, entity: agency, page: null, valid_from: 2020-03-16, valid_to: 2099-03-31, organisation_code: null}
     expect:
       rows:
-        - {file_id: F1, row_number: 1, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG1, is_entity_mapped: true}
-        - {file_id: F1, row_number: 2, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG1, is_entity_mapped: true}
-        - {file_id: F1, row_number: 3, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG1, is_entity_mapped: true}
-        - {file_id: F1, row_number: 4, resolved_entity_key: core, line_status: line, is_25k_transaction: false, organisation_code: ORG1, is_entity_mapped: true}
-        - {file_id: F1, row_number: 5, resolved_entity_key: core, line_status: total row, is_25k_transaction: null, organisation_code: ORG1, is_entity_mapped: true}
-        - {file_id: F1, row_number: 6, resolved_entity_key: core, line_status: total row, is_25k_transaction: null, organisation_code: ORG1, is_entity_mapped: true}
-        - {file_id: F1, row_number: 7, resolved_entity_key: core, line_status: line, is_25k_transaction: false, organisation_code: ORG1, is_entity_mapped: true}
-        - {file_id: F1, row_number: 8, resolved_entity_key: core, line_status: no amount, is_25k_transaction: null, organisation_code: ORG1, is_entity_mapped: true}
-        - {file_id: F1, row_number: 9, resolved_entity_key: core, line_status: in a later file, is_25k_transaction: null, organisation_code: ORG1, is_entity_mapped: true}
-        - {file_id: F1, row_number: 10, resolved_entity_key: agency, line_status: line, is_25k_transaction: true, organisation_code: null, is_entity_mapped: true}
-        - {file_id: F1, row_number: 11, resolved_entity_key: agency, line_status: line, is_25k_transaction: true, organisation_code: ORG3, is_entity_mapped: true}
-        - {file_id: F1, row_number: 12, resolved_entity_key: core, line_status: internal transfer, is_25k_transaction: null, organisation_code: ORG1, is_entity_mapped: true}
-        - {file_id: F1, row_number: 13, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG1, is_entity_mapped: true}
-        - {file_id: F2, row_number: 1, resolved_entity_key: agency, line_status: line, is_25k_transaction: true, organisation_code: ORG3, is_entity_mapped: true}
-        - {file_id: F2, row_number: 2, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG2, is_entity_mapped: true}
-        - {file_id: F2, row_number: 3, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG2, is_entity_mapped: true}
-        - {file_id: F2, row_number: 4, resolved_entity_key: unknown, line_status: line, is_25k_transaction: true, organisation_code: null, is_entity_mapped: false}
-        - {file_id: F2, row_number: 5, resolved_entity_key: core, line_status: line, is_25k_transaction: true, organisation_code: ORG2, is_entity_mapped: true}
+        - {file_id: F1, row_number: 1, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 2, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 3, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 4, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 5, resolved_entity_key: core, line_status: total row, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 6, resolved_entity_key: core, line_status: total row, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 7, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 8, resolved_entity_key: core, line_status: no amount, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 9, resolved_entity_key: core, line_status: in a later file, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 10, resolved_entity_key: agency, line_status: line, organisation_code: null, is_entity_mapped: true}
+        - {file_id: F1, row_number: 11, resolved_entity_key: agency, line_status: line, organisation_code: ORG3, is_entity_mapped: true}
+        - {file_id: F1, row_number: 12, resolved_entity_key: core, line_status: internal transfer, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 13, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F2, row_number: 1, resolved_entity_key: agency, line_status: line, organisation_code: ORG3, is_entity_mapped: true}
+        - {file_id: F2, row_number: 2, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
+        - {file_id: F2, row_number: 3, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
+        - {file_id: F2, row_number: 4, resolved_entity_key: unknown, line_status: line, organisation_code: null, is_entity_mapped: false}
+        - {file_id: F2, row_number: 5, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
 
   - name: sector_reference_dates_and_precedence
     model: int_sector_reference
