@@ -425,7 +425,7 @@ seeds:
     description: >
       K19 step 1 and K26: the hand-checked recipient sector of each department's 50 largest £25k
       suppliers by value either way, FY 2016-17 to 2025-26, and a few exceptions to the name
-      rules (ADR 0036), keyed by normalised supplier name (normalise_supplier_name). A supplier the ONS reclassified has one row per sector, with dates
+      rules (ADR 0036; bodies named a council that aren't one, ADR 0038), keyed by normalised supplier name (normalise_supplier_name). A supplier the ONS reclassified has one row per sector, with dates
       that don't overlap. evidence says where the sector comes from. Never published: it names
       suppliers from the £25k files (ADR 0007).
     config:

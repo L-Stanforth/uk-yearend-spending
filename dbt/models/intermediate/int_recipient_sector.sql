@@ -13,7 +13,8 @@ WITH spellings AS (
     SELECT
         supplier_norm,
         BOOL_OR(has_company_form) AS has_company_form,
-        COALESCE(BOOL_AND(has_legal_form), FALSE) AS is_always_company
+        COALESCE(BOOL_AND(has_legal_form), FALSE) AS is_always_company,
+        COALESCE(BOOL_OR(has_legal_form), FALSE) AS is_ever_company
     FROM {{ ref('int_supplier_match') }}
     GROUP BY supplier_norm
 ),
@@ -57,6 +58,7 @@ named AS (
     SELECT
         spellings.supplier_norm,
         spellings.has_company_form,
+        spellings.is_ever_company,
         published_type.supplier_type,
         prefixed.reference_norm AS prefix_norm,
         CASE
@@ -122,9 +124,11 @@ steps AS (
                     '|VARIOUS|MISC.*|SUNDRY.*|UNKNOWN|NOT APPLICABLE|NOT AVAILABLE|N ?A'
                     || '|REDACT.*|.* REDACTED|WITHHELD.*'
                 ) THEN 2
+            -- A company whose name shrinks to a public body's initials isn't that body (ADR 0038)
             WHEN
                 named.supplier_norm IN (
                     SELECT reference.reference_norm FROM {{ ref('int_sector_reference') }} AS reference
+                    WHERE reference.sector_source <> 'govuk abbreviation' OR NOT named.is_ever_company
                 )
                 THEN 3
             WHEN named.name_rule_sector IS NOT NULL THEN 4

@@ -78,8 +78,10 @@ classified AS (
                     OR ABS(spend_lines.amount_gbp) >= 0.05 * file_facts.dated_total_gbp
                 )
                 THEN 'total row'
-            -- DfE's monthly payment to its own funding agency, whose payments are in the same files
-            WHEN spend_lines.description ILIKE '%including funding payment to education%'
+            -- DfE's monthly payment to its own funding agency, whose payments are in the same files, worded
+            -- "including (any) funding payment" to July 2021. From August 2021 the row "may include" it and
+            -- is about £43m a month, not £4bn: redacted payments, so it stays (ADR 0038).
+            WHEN spend_lines.description ILIKE '%including%funding payment to education%'
                 THEN 'internal transfer'
         END AS excluded_as
     FROM spend_lines

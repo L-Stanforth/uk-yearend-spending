@@ -120,15 +120,37 @@ date_candidates AS (
         CASE WHEN numeric_parts.first <> '' THEN
                 TRY(MAKE_DATE(date_year, numeric_parts.first::INTEGER, numeric_parts.second::INTEGER))
         END AS date_month_first,
+        -- The date when there's only one reading of it
+        COALESCE(
+            date_unambiguous,
+            CASE
+                WHEN date_day_first IS NULL OR date_month_first IS NULL
+                    THEN COALESCE(date_day_first, date_month_first)
+            END
+        ) AS date_single,
         COALESCE(date_day_first BETWEEN window_start AND window_end, FALSE) AS is_day_first_in_window,
         COALESCE(date_month_first BETWEEN window_start AND window_end, FALSE) AS is_month_first_in_window
     FROM date_parts
 ),
 
 file_date_order AS (
-    -- A file is read month first when more of its dates fall in its own months (±31 days) that way
     SELECT
         file_id,
+        -- A file whose dates mostly fall outside its own months (IOPC's repeat the year so far) can't be
+        -- read by its months: dates that only read one way (25/05/2024, 05/25/2024) settle its order
+        -- when they agree (ADR 0038)
+        CASE
+            WHEN COUNT(*) FILTER (WHERE date_single BETWEEN window_start AND window_end)
+                >= 0.5 * COUNT(date_single)
+                THEN NULL
+            WHEN COUNT(*) FILTER (WHERE date_day_first IS NOT NULL AND date_month_first IS NULL) = 0
+                AND COUNT(*) FILTER (WHERE date_month_first IS NOT NULL AND date_day_first IS NULL) > 0
+                THEN TRUE
+            WHEN COUNT(*) FILTER (WHERE date_month_first IS NOT NULL AND date_day_first IS NULL) = 0
+                AND COUNT(*) FILTER (WHERE date_day_first IS NOT NULL AND date_month_first IS NULL) > 0
+                THEN FALSE
+        END AS is_month_first_only,
+        -- Otherwise month first when more of its dates fall in its own months (±31 days) that way
         COUNT(*) FILTER (WHERE is_month_first_in_window)
         > COUNT(*) FILTER (WHERE is_day_first_in_window) AS is_month_first
     FROM date_candidates
@@ -146,8 +168,9 @@ dates AS (
             CASE
                 WHEN date_candidates.date_day_first IS NULL OR date_candidates.date_month_first IS NULL
                     THEN COALESCE(date_candidates.date_day_first, date_candidates.date_month_first)
-                -- Both readings are dates: take the one in the file's months, else the file's order,
-                -- since some files mix the two
+                WHEN file_date_order.is_month_first_only THEN date_candidates.date_month_first
+                WHEN NOT file_date_order.is_month_first_only THEN date_candidates.date_day_first
+                -- A file that mixes the two: take the reading in the file's months, else its majority
                 WHEN date_candidates.is_day_first_in_window <> date_candidates.is_month_first_in_window
                     THEN CASE
                             WHEN date_candidates.is_day_first_in_window THEN date_candidates.date_day_first

@@ -213,7 +213,10 @@ unit_tests:
       F1 is day first and has both amount and total, so amount wins. F2 is month first and its
       amount column is empty, so total stands in. 03/04/20 fits F1's months both ways and takes
       F1's order; F2's 01/04/2020 only fits as 1 April. 22/03/0223 is a typo and falls back to the
-      file's month; F3 covers several months, so its undated row has none.
+      file's month; F3 covers several months, so its undated row has none. F4 is November's file but
+      repeats the year so far (IOPC's do), so most of its dates fall outside its months: its dates that
+      only read one way are day first, so 11/07/2024 is 11 July, not 7 November, and 03/11/2024 is
+      3 November.
     given:
       - input: source('bronze', 'spend_line_raw')
         format: sql
@@ -234,7 +237,11 @@ unit_tests:
                   ('F2', 2, '', '03/20/2020', NULL, '6'),
                   ('F2', 3, '', '03/02/2020', NULL, '7'),
                   ('F2', 4, '', '01/04/2020', NULL, '8'),
-                  ('F3', 1, '', '', '100', '')
+                  ('F3', 1, '', '', '100', ''),
+                  ('F4', 1, '', '25/05/2024', '100', ''),
+                  ('F4', 2, '', '14/06/2024', '200', ''),
+                  ('F4', 3, '', '11/07/2024', '300', ''),
+                  ('F4', 4, '', '03/11/2024', '400', '')
           ) AS bronze (file_id, row_number, sheet, "date", amount, total)
       - input: ref('spend25k_header_aliases')
         rows:
@@ -246,6 +253,7 @@ unit_tests:
           - {file_id: F1, group_code: G1, period_start: 2020-03-01, period_end: 2020-03-31}
           - {file_id: F2, group_code: G1, period_start: 2020-03-01, period_end: 2020-03-31}
           - {file_id: F3, group_code: G1, period_start: 2019-04-01, period_end: 2019-12-31}
+          - {file_id: F4, group_code: G1, period_start: 2024-11-01, period_end: 2024-11-30}
     expect:
       rows:
         - {file_id: F1, row_number: 1, payment_date: 2020-03-15, amount_gbp: 30000.00, spend_month_source: payment date, fy: 2019-20}
@@ -262,3 +270,7 @@ unit_tests:
         - {file_id: F2, row_number: 3, payment_date: 2020-03-02, amount_gbp: 7.00, spend_month_source: payment date, fy: 2019-20}
         - {file_id: F2, row_number: 4, payment_date: 2020-04-01, amount_gbp: 8.00, spend_month_source: payment date, fy: 2020-21}
         - {file_id: F3, row_number: 1, payment_date: null, amount_gbp: 100.00, spend_month_source: null, fy: null}
+        - {file_id: F4, row_number: 1, payment_date: 2024-05-25, amount_gbp: 100.00, spend_month_source: payment date, fy: 2024-25}
+        - {file_id: F4, row_number: 2, payment_date: 2024-06-14, amount_gbp: 200.00, spend_month_source: payment date, fy: 2024-25}
+        - {file_id: F4, row_number: 3, payment_date: 2024-07-11, amount_gbp: 300.00, spend_month_source: payment date, fy: 2024-25}
+        - {file_id: F4, row_number: 4, payment_date: 2024-11-03, amount_gbp: 400.00, spend_month_source: payment date, fy: 2024-25}
