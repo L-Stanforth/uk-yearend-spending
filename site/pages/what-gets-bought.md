@@ -230,7 +230,7 @@ The HHI is the sum of each supplier's squared share of the month's spend, times 
     <Column id=large_payments_apr_feb title="£1m+ payments April–February" fmt="#,##0" />
 </DataTable>
 
-Categories come from each department's own expense types: the ones that make up 95% of its private-sector value were reviewed by hand, and keyword rules sort the rest. *Other* is spending that fits no category; *unmapped* is spending no rule recognised. The March index is n/a when March or the average is zero or less. For all named departments together, March, the average and the index count only the departments where the category's index is defined; the excess and contribution count every department, so they can differ from March less the average.
+Categories come from each department's own expense types: the ones that make up 95% of its private-sector value were reviewed by hand, and keyword rules sort the rest. *Other* is spending that fits no category; *unmapped* is spending no rule recognised. The March index is n/a when March or the average is zero or less. For all named departments together, March, the average and the index count only the departments where the category's index is defined; the excess, the contribution and the £1m+ payments count every department, so the excess can differ from March less the average.
 
 The definitions are in docs/design/03-kpi-definitions.md. How the numbers were checked is on [Data and method](/data-and-method).
 

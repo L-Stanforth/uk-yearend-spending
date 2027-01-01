@@ -233,17 +233,18 @@ The line at 100% is the carry-forward limit (K12): the Budget Exchange rate time
 ## Underspend by year
 
 ```sql selected_series
-SELECT arg_max(department, fy) AS department
-FROM yearend.departments
+SELECT department
+FROM ${department_options}
 WHERE group_code = '${inputs.department.value}'
 ```
 
 ```sql underspend_trend
 SELECT
     budget.fy,
-    '${selected_series[0]?.department}' AS series,
+    selected.department AS series,
     budget.underspend_share
 FROM yearend.budget_outturn AS budget
+CROSS JOIN ${selected_series} AS selected
 WHERE budget.group_code = '${inputs.department.value}'
     AND budget.control_budget = '${inputs.budget.value}'
 UNION ALL
