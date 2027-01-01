@@ -157,7 +157,7 @@ Large reference lists (ONS classification guide, GOV.UK organisations, PESA tabl
 ### Serving
 - **Evidence** reads the metric marts from a pinned data release tag, plus a slim detail table. It never reads `fct_spend_line`. Target: site data under about 50 MB.
 - **MetricFlow** ([ADR 0014](../decisions/0014-metricflow-semantic-layer.md)) defines semantic models over the gold star schema and the metric marts. Every ratio KPI is a ratio metric of its numerator and denominator, so it follows the additivity rules. Fiscal years are mapped to a 1 April date for its time dimension.
-- **Parity** ([ADR 0020](../decisions/0020-metricflow-metrics-and-parity-check.md)): each ratio measure counts only rows where the mart's ratio is defined, and each metric over `mart_phasing` filters on one cost type. `uk_yearend_spending.semantic` queries every KPI metric with `mf query` at the mart's grain and pooled by financial year, and compares both with the mart.
+- **Parity** ([ADR 0020](../decisions/0020-metricflow-metrics-and-parity-check.md)): each ratio measure counts only rows where the mart's ratio is defined, each metric over `mart_phasing` filters on one cost type, and each metric over `mart_phasing` or `mart_budget_outturn` counts only included groups ([ADR 0040](../decisions/0040-metricflow-counts-included-groups-only.md)). `uk_yearend_spending.semantic` queries every KPI metric with `mf query` at the mart's grain and pooled by financial year, and compares both with the mart.
 
 ## 6. Data volumes (estimates, to measure in build)
 

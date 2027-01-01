@@ -1,6 +1,6 @@
 # 0020. MetricFlow metrics and the parity check
 
-Date: 27/12/2026. Status: accepted. Builds [ADR 0014](0014-metricflow-semantic-layer.md) (the semantic layer) and doc 04's semantic layer CI test. Decided in stage 2, chunk 1.
+Date: 27/12/2026. Status: accepted, **amended by [ADR 0040](0040-metricflow-counts-included-groups-only.md)** (metrics on a mart with `is_included` filter on it, and the check requires it). Builds [ADR 0014](0014-metricflow-semantic-layer.md) (the semantic layer) and doc 04's semantic layer CI test. Decided in stage 2, chunk 1.
 
 ## Context
 ADR 0014 put a MetricFlow semantic layer over the metric marts: every ratio KPI a ratio metric of its numerator and denominator, checked against the mart columns in CI. Building it over the stage 1 marts showed two things a plain ratio of sums gets wrong:

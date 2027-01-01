@@ -146,10 +146,21 @@ def check(dbt_dir: Path, target: Path, warehouse: Path, doc04: str) -> list[str]
         )
         for sm in semantic["semantic_models"]
     }
+    # Doc 03's scope is the included groups: a mart that holds others must be filtered (ADR 0040)
+    scoped = {
+        sm["node_relation"]["alias"]
+        for sm in semantic["semantic_models"]
+        if any(d["name"] == "is_included" for d in sm["dimensions"])
+    }
     # One mf call per mart and row set: one call can't mix semantic models
     groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for metric in metrics:
         meta = metric["config"]["meta"]
+        if meta["model"] in scoped and "is_included" not in meta.get("rows", ""):
+            errors.append(
+                f"{metric['name']}: {meta['model']} holds groups outside the scope,"
+                " but the metric's rows don't filter on is_included"
+            )
         groups[(meta["model"], meta.get("rows", "TRUE"))].append(metric)
 
     with tempfile.TemporaryDirectory() as tmp:

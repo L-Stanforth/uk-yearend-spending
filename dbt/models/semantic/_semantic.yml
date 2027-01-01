@@ -396,20 +396,20 @@ metrics:
     type: simple
     type_params:
       measure: march_excess_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K04
         model: mart_phasing
         column: march_excess_gbp
-        rows: "cost_type = 'all'"
+        rows: "cost_type = 'all' AND is_included"
   - name: march_index
     label: March index (K03)
     type: ratio
     type_params:
       numerator: march_index_numerator_gbp
       denominator: march_index_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K03
@@ -417,14 +417,14 @@ metrics:
         column: march_index
         numerator: mar_gbp
         denominator: run_rate_gbp
-        rows: "cost_type = 'all'"
+        rows: "cost_type = 'all' AND is_included"
   - name: march_index_first_reported
     label: First-reported March index (K03b)
     type: ratio
     type_params:
       numerator: march_index_first_reported_numerator_gbp
       denominator: march_index_first_reported_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K03b
@@ -432,14 +432,14 @@ metrics:
         column: march_index_first_reported
         numerator: mar_first_reported_gbp
         denominator: run_rate_first_reported_gbp
-        rows: "cost_type = 'all'"
+        rows: "cost_type = 'all' AND is_included"
   - name: pay_march_index
     label: Pay March index (K31)
     type: ratio
     type_params:
       numerator: march_index_numerator_gbp
       denominator: march_index_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'pay'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'pay' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K31
@@ -447,14 +447,14 @@ metrics:
         column: march_index
         numerator: mar_gbp
         denominator: run_rate_gbp
-        rows: "cost_type = 'pay'"
+        rows: "cost_type = 'pay' AND is_included"
   - name: pay_march_index_first_reported
     label: First-reported pay March index (K31b)
     type: ratio
     type_params:
       numerator: march_index_first_reported_numerator_gbp
       denominator: march_index_first_reported_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'pay'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'pay' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K31b
@@ -462,14 +462,14 @@ metrics:
         column: march_index_first_reported
         numerator: mar_first_reported_gbp
         denominator: run_rate_first_reported_gbp
-        rows: "cost_type = 'pay'"
+        rows: "cost_type = 'pay' AND is_included"
   - name: non_pay_march_index
     label: Non-pay March index (K32)
     type: ratio
     type_params:
       numerator: march_index_numerator_gbp
       denominator: march_index_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'non-pay'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'non-pay' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K32
@@ -477,14 +477,14 @@ metrics:
         column: march_index
         numerator: mar_gbp
         denominator: run_rate_gbp
-        rows: "cost_type = 'non-pay'"
+        rows: "cost_type = 'non-pay' AND is_included"
   - name: non_pay_march_index_first_reported
     label: First-reported non-pay March index (K32b)
     type: ratio
     type_params:
       numerator: march_index_first_reported_numerator_gbp
       denominator: march_index_first_reported_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'non-pay'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'non-pay' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K32b
@@ -492,14 +492,14 @@ metrics:
         column: march_index_first_reported
         numerator: mar_first_reported_gbp
         denominator: run_rate_first_reported_gbp
-        rows: "cost_type = 'non-pay'"
+        rows: "cost_type = 'non-pay' AND is_included"
   - name: march_share
     label: March share of the year (K05)
     type: ratio
     type_params:
       numerator: march_share_numerator_gbp
       denominator: march_share_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K05
@@ -507,14 +507,14 @@ metrics:
         column: march_share
         numerator: mar_gbp
         denominator: apr_to_mar_gbp
-        rows: "cost_type = 'all'"
+        rows: "cost_type = 'all' AND is_included"
   - name: march_revision_share
     label: March revision share (K06)
     type: ratio
     type_params:
       numerator: march_revision_numerator_gbp
       denominator: march_revision_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K06
@@ -522,14 +522,14 @@ metrics:
         column: march_revision_share
         numerator: march_revision_gbp
         denominator: abs_mar_gbp
-        rows: "cost_type = 'all'"
+        rows: "cost_type = 'all' AND is_included"
   - name: period_0_share
     label: Period 0 share of the year (K37)
     type: ratio
     type_params:
       numerator: period_0_numerator_gbp
       denominator: period_0_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K37
@@ -537,14 +537,14 @@ metrics:
         column: period_0_share
         numerator: period_0_gbp
         denominator: apr_to_mar_and_period_0_gbp
-        rows: "cost_type = 'all'"
+        rows: "cost_type = 'all' AND is_included"
   - name: late_spend_up_share
     label: Late spend-up after the December forecast (K18)
     type: ratio
     type_params:
       numerator: late_spend_up_numerator_gbp
       denominator: late_spend_up_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K18
@@ -552,7 +552,7 @@ metrics:
         column: late_spend_up_share
         numerator: late_spend_up_gbp
         denominator: forecast_at_r_se_gbp
-        rows: "cost_type = 'all'"
+        rows: "cost_type = 'all' AND is_included"
   - name: pay_accounts_ratio
     label: OSCAR pay vs annual accounts (K35)
     type: ratio
@@ -572,11 +572,13 @@ metrics:
     type_params:
       numerator: underspend_numerator_gbp
       denominator: underspend_denominator_gbp
+    filter: "{{ Dimension('budget_outturn_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K11
         model: mart_budget_outturn
         column: underspend_share
+        rows: "is_included"
         numerator: underspend_gbp
         denominator: positive_plan_gbp
   - name: limit_used_share
@@ -585,11 +587,13 @@ metrics:
     type_params:
       numerator: limit_used_numerator_gbp
       denominator: limit_used_denominator_gbp
+    filter: "{{ Dimension('budget_outturn_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K13
         model: mart_budget_outturn
         column: limit_used_share
+        rows: "is_included"
         numerator: net_carry_forward_gbp
         denominator: carry_forward_limit_gbp
   - name: coverage

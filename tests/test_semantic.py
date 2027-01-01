@@ -87,6 +87,10 @@ def test_every_kpi_metric_matches_synthetic_marts(
             con.sql("SELECT COUNT(k35_ratio) FROM mart_pay_accounts").fetchall()[0][0]
             > 0
         )
+        # Some rows fall outside the scope, so a metric filter that leaves them in fails
+        for model in ("mart_phasing", "mart_budget_outturn"):
+            key = entities[model]["expr"]
+            con.execute(f"UPDATE {model} SET is_included = HASH({key} || 'in') % 3 > 0")
 
     errors = check(
         REPO / "dbt",
