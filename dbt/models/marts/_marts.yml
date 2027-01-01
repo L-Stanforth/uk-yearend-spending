@@ -448,7 +448,7 @@ models:
         description: Source rows the loader read, the K27 denominator.
         config: {meta: {kpi: K27}}
       - name: rows_rejected
-        description: Rows written to rejects, the K27 numerator.
+        description: Rows written to rejects, or to spend_reject for a £25k file. The K27 numerator.
         config: {meta: {kpi: K27}}
       - name: rows_unexplained
         description: rows_rejected minus the rejects explained in explained_rejects. The target is 0.
@@ -581,8 +581,8 @@ models:
         description: The OSCAR group of the matched organisations, so DEU077 for DExEU's lines in Cabinet Office files.
       - name: date_basis
         description: >
-          From spend25k_date_basis: payment where the department's pages or column names say the
-          date is when it paid, not stated otherwise. Flags K07 and K08.
+          From spend25k_date_basis: payment, mixed (some lines carry another date) or not stated.
+          Flags K07 and K08.
         config: {meta: {kpi: K07}}
       - name: cash_months
         description: Fiscal months with matched cash and no known gap (ADR 0034). K07 and K28 need 12.
@@ -621,7 +621,7 @@ models:
         description: cash_march_gbp / cash_run_rate_gbp where comparable; null when either is <= 0.
         config: {meta: {kpi: K07}}
       - name: cash_april_next_gbp
-        description: Matched cash in April of the next FY, the K08 numerator. Null for 2025-26 until 2026-27's April file.
+        description: Matched cash in April of the next FY, the K08 numerator. Null when that month has no matched cash or a known gap (ADR 0034).
         config: {meta: {kpi: K08}}
       - name: k08_cash_april_index
         description: cash_april_next_gbp / cash_run_rate_gbp where this FY is comparable (the next needn't be); null when either is <= 0.

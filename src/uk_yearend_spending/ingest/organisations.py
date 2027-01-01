@@ -1,10 +1,10 @@
 """Snapshot the GOV.UK organisations list into bronze as reference_govuk_org_raw.
 
-The list (GOV.UK Organisations API, 64 pages of 20, closed bodies included) is one of
-the K19 sector references: a £25k supplier named like a government organisation, or
-like one that has closed or been renamed, is central government. The pages are saved
-as one JSON file sorted by slug, so an unchanged list has the same bytes and isn't
-loaded again; a changed one replaces the last snapshot.
+The list (GOV.UK Organisations API, closed bodies included) is one of the K19 sector
+references: a £25k supplier named like a government organisation, or like one that has
+closed or been renamed, is a public body. The pages are saved as one JSON file sorted
+by slug, so an unchanged list has the same bytes and isn't loaded again; a changed one
+replaces the last snapshot.
 
     uv run python -m uk_yearend_spending.ingest.organisations
 """

@@ -117,7 +117,7 @@ date_candidates AS (
                 )::DATE
         END AS date_unambiguous,
         CASE WHEN numeric_parts.first <> '' THEN
-                -- A two-digit year is 20yy; the year's length picks the format, so 17 is never 0017
+                -- A two-digit year is 20yy
                 CASE
                     WHEN LENGTH(numeric_parts.year) = 2 THEN 2000 + numeric_parts.year::INTEGER
                     ELSE numeric_parts.year::INTEGER

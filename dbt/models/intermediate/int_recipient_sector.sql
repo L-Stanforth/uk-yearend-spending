@@ -36,8 +36,8 @@ published_type AS (
 ),
 
 prefixed AS (
-    -- "NHS ENGLAND CBA033", "NETWORK RAIL INFRASTRUCTURE": the longest reference of two words or more
-    -- and ten characters or more that isn't a private company
+    -- "NETWORK RAIL INFRASTRUCTURE": the longest public sector reference of two words or more and ten
+    -- characters or more
     SELECT
         spellings.supplier_norm,
         ARG_MAX(reference.reference_norm, LENGTH(reference.reference_norm)) AS reference_norm

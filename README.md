@@ -4,7 +4,12 @@ Do UK central government departments rush to spend before 31 March, and do their
 
 This is a finance analytics project, framed the way an FP&A or spend analytics team would approach it. It measures how March spending compares with the rest of the year, tests whether the March spike is behaviour or year-end bookkeeping (using pay, which can't be rushed, as a control), compares outturn with budgets and forecasts, and looks at what gets bought in March.
 
-**Status:** building (Phase 2, stage 1). The download step and bronze loaders for OSCAR I and the in-year returns are in, and so is the start of the dbt project: staging for both eras, the status and null rules, three seeds and the first metric mart, `mart_phasing` (March indices, the pay and non-pay split and the Period 0 share, for 2016-17 to 2025-26; HM Treasury doesn't publish 2023-24 at present). The other marts and the other sources come next.
+**Status:** all three build stages are done and the project runs end to end locally. It isn't published yet. Every metric in the [KPI definitions](docs/design/03-kpi-definitions.md) is built. The data covers 2016-17 to 2025-26, except monthly figures for 2023-24, which HM Treasury hasn't published.
+
+- **Stage 1, done:** HM Treasury's OSCAR data, the March indices, and the test of whether the March spike is behaviour or bookkeeping.
+- **Stage 2, done:** outturn against budgets, and how accurate departments' own forecasts are.
+- **Stage 3, done:** 2,726 departmental spend files, cash against accruals, and what gets bought in March.
+- **Next:** upload the data release, put the site on GitHub Pages and write up the finding.
 
 ## Design
 
@@ -26,7 +31,7 @@ uv sync
 uv run pytest
 ```
 
-Download the files listed in `sources/oscar1.csv` (the OSCAR I extracts) and `sources/oscar2_inyear.csv` (the in-year forecast returns) and load them into bronze:
+Download every file in the source lists and load it into bronze: HM Treasury's OSCAR files (`sources/oscar1.csv`, `sources/oscar2_inyear.csv` and `sources/oscar2_annual.csv`), departments' £25k spend files (`sources/spend25k.csv`), the reference tables and departments' annual reports. **The first run takes over an hour.** It downloads about 3.5 GB in 2,891 files, 2,824 of them £25k files, and pauses for 1.5 seconds before each one to keep to GOV.UK's access rules.
 
 ```zsh
 uv run python -m uk_yearend_spending.ingest.fetch
@@ -34,7 +39,7 @@ uv run python -m uk_yearend_spending.ingest.fetch
 
 Each file lands in its own folder under `data/landing/`, named by source list, year and release (e.g. `oscar1_2019-20_2021-11/`, `oscar2_inyear_2025-26_2026-11/`). It downloads to a temporary file first and is only renamed into place once its size, and its sha256 where the list has one, match, so a broken download never looks complete. The loaders then stream each file into text-only Parquet under `data/bronze/`: the raw rows (`oscar1_raw/` or `oscar2_inyear_raw/`), any rejected rows and a manifest, each named by the sha256 of the extracted file. The in-year returns carry their return number (R00 to R13) only in their file names, so the loader adds it as a `return_code` column and stops on any file name it can't read. Running it again skips anything already downloaded or loaded. To load a single file by hand, use `uv run python -m uk_yearend_spending.ingest.oscar1 <zip> --source-url <url>` or `uv run python -m uk_yearend_spending.ingest.oscar2 <zip or xlsx> --source-url <url>`.
 
-HM Treasury republishes each year in later releases, so the list holds both the November 2021 and November 2022 extracts for 2017-18 to 2020-21. Everything in the list is downloaded and loaded, but its `is_selected` column picks the one file per year that dbt reads ([ADR 0010](docs/decisions/0010-oscar-i-vintage-per-year.md)). dbt tests fail if a year has no selected file, more than one, or a selected file that isn't loaded. 2021-22 is in both eras: dbt takes its Plans and R13 from OSCAR I and R1 to R12 from the in-year returns, and a test checks that the two copies of R13 agree month by month within ±1% or £50m.
+HM Treasury republishes each year in later releases, so `sources/oscar1.csv` holds both the November 2021 and November 2022 extracts for 2017-18 to 2020-21. Everything in it is downloaded and loaded, but its `is_selected` column picks the one file per year that dbt reads ([ADR 0010](docs/decisions/0010-oscar-i-vintage-per-year.md)). dbt tests fail if a year has no selected file, more than one, or a selected file that isn't loaded. 2021-22 is in both eras: dbt takes its Plans and R13 from OSCAR I and R1 to R12 from the in-year returns, and a test checks that the two copies of R13 agree month by month within ±1% or £50m.
 
 The GOV.UK organisations list isn't a file, so it has its own command, which pages through the API and loads a snapshot (the ONS public sector classification guide comes with `fetch`, from `sources/reference_pscg.csv`). Together they give each £25k supplier its recipient sector ([ADR 0029](docs/decisions/0029-recipient-sector.md)):
 
@@ -106,9 +111,9 @@ uv run pytest
 
 The SQL style lives in `.sqlfluff`: DuckDB dialect, UPPERCASE keywords and functions, and qualified columns wherever a select reads more than one table.
 
-## Planned stack
+## Stack
 
-Python (uv, httpx) for ingestion, DuckDB and Parquet for storage, dbt for transformations, tests and the metric layer, an Evidence.dev site on GitHub Pages, and a MetricFlow semantic layer in the dbt project. GitHub Actions for CI. Everything is free and runs locally.
+Python (uv, httpx) for ingestion, DuckDB and Parquet for storage, dbt for transformations and tests, MetricFlow for the semantic layer, Evidence for the site and GitHub Actions for CI. Everything is free and runs locally. GitHub Pages will host the site.
 
 ## Data and licence
 

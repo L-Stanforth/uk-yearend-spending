@@ -274,7 +274,7 @@ def test_spreadsheet_values_beyond_the_header_load_as_an_unnamed_column(
 
 def test_csv_row_split_by_a_bare_line_break_is_rejected(tmp_path: Path) -> None:
     path = tmp_path / "spend.csv"
-    # Column 2 is unnamed and unused, so the kept columns are three, like the halves
+    # Column 2 is unnamed and unused, so three columns are kept, as many as the first half has
     path.write_bytes(b"Date,,Supplier,Amount\r\n01/03/2020,,ACME\rLTD,30000\r\n")
 
     result = load_spend25k(path, tmp_path / "bronze", URL)[0]
