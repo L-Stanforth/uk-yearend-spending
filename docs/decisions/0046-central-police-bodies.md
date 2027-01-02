@@ -1,6 +1,6 @@
 # 0046. Central police bodies the files spell another way
 
-Date: 02/01/2027. Status: proposed. Amends [ADR 0029](0029-recipient-sector.md) (the review seed) and [ADR 0045](0045-police-forces-and-commissioners.md), which listed these names as still unclassified.
+Date: 02/01/2027. Status: accepted (new K07, K08, K28 and K25 figures approved by me on 02/01/2027). Amends [ADR 0029](0029-recipient-sector.md) (the review seed) and [ADR 0045](0045-police-forces-and-commissioners.md), which listed these names as still unclassified.
 
 ## Context
 Most police bodies are local government, and ADR 0045 dealt with those. The ONS guide has a few in central government, and the £25k files spell some of them differently from the guide. Seven of those names were unclassified. So was the Police Digital Service, which is local. Together they have 455 lines worth £110.9m. Amounts here are net of credit notes, as in `mart_transfers`:
