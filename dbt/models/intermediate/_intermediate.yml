@@ -1149,7 +1149,8 @@ unit_tests:
       royal college isn't a college. ABC LTD shrinks to a public body's initials but is a company;
       DEF, with no legal form, is the body. A name ending in BC, CBC, DC, LBC, MBC or MDC is a
       council, even when it starts with a public reference, as GREEN NEWTOWN BC does; MBC WIDGETS is
-      a company.
+      a company. A combined authority or combined county authority can lose the end of its name or a
+      space; COMBINED WIDGETS and COMBINED COUNTERS are companies.
       A name rule comes before a prefix (BARTS HEALTH is a central government reference). Prefixes
       need a public reference of two words and ten characters or more: ROYAL BROADCASTER NEWS
       matches ROYAL BROADCASTER; BBC NEWS, BIG CO TRADING and PRIVATE FIRM GROUP don't match BBC,
@@ -1192,6 +1193,12 @@ unit_tests:
           - {supplier: s31, supplier_norm: HILL TOWN MDC, has_company_form: false}
           - {supplier: s32, supplier_norm: VALLEY TOWN CBC, has_company_form: false}
           - {supplier: s33, supplier_norm: GREEN NEWTOWN BC, has_company_form: false}
+          - {supplier: s34, supplier_norm: NORTH SHIRE COMBINED, has_company_form: false}
+          - {supplier: s35, supplier_norm: SOUTH SHIRE COMBINEDAUTHORITY, has_company_form: false}
+          - {supplier: s36, supplier_norm: EAST SHIRE COMBINED COUNTY AUTHO, has_company_form: false}
+          - {supplier: s37, supplier_norm: WEST SHIRE COMBINED COUNT, has_company_form: false}
+          - {supplier: s38, supplier_norm: COMBINED WIDGETS, has_company_form: true}
+          - {supplier: s39, supplier_norm: COMBINED COUNTERS, has_company_form: true}
       - input: ref('int_spend_line')
         rows:
           - {supplier: s10, line_status: line, supplier_type: sme}
@@ -1259,6 +1266,12 @@ unit_tests:
         - {supplier_norm: HILL TOWN MDC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
         - {supplier_norm: VALLEY TOWN CBC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
         - {supplier_norm: GREEN NEWTOWN BC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: NORTH SHIRE COMBINED, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTH SHIRE COMBINEDAUTHORITY, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: EAST SHIRE COMBINED COUNTY AUTHO, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: WEST SHIRE COMBINED COUNT, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: COMBINED WIDGETS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: COMBINED COUNTERS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
 
   - name: spend_line_takes_the_sector_on_its_date
     model: int_spend_line_sector
