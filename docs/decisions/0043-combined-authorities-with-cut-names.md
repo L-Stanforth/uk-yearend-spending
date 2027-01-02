@@ -1,6 +1,6 @@
 # 0043. Combined authorities whose names are cut short
 
-Date: 02/01/2027. Status: proposed. Amends [ADR 0029](0029-recipient-sector.md) (the name rule and the review seed) and [ADR 0042](0042-councils-with-shortened-names.md), which listed these names as still missed.
+Date: 02/01/2027. Status: proposed, **amended by [ADR 0044](0044-fire-authorities-and-the-mayors-office.md)** (the fire authorities and Mayor's Office names it lists as still missed). Amends [ADR 0029](0029-recipient-sector.md) (the name rule and the review seed) and [ADR 0042](0042-councils-with-shortened-names.md), which listed these names as still missed.
 
 ## Context
 The K19 name rule finds a combined authority by the exact words "Combined Authority". Some files cut the name short or lose a space, and combined county authorities have a word in between. 12 names for nine authorities were unclassified, on 450 lines worth £2.4bn. Amounts here are net of credit notes, as in `mart_transfers`:
