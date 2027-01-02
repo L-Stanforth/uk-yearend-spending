@@ -1,6 +1,6 @@
 # 0045. Police forces, and commissioners under short names
 
-Date: 02/01/2027. Status: proposed. Amends [ADR 0029](0029-recipient-sector.md) (the name rule and the review seed) and [ADR 0044](0044-fire-authorities-and-the-mayors-office.md), which listed these names as still missed.
+Date: 02/01/2027. Status: accepted (new K25 figures approved by me on 02/01/2027). Amends [ADR 0029](0029-recipient-sector.md) (the name rule and the review seed) and [ADR 0044](0044-fire-authorities-and-the-mayors-office.md), which listed these names as still missed.
 
 ## Context
 The K19 name rule finds a police body by "Police and Crime Commissioner" in full, by "PCC" at the end of the name, or by "Policing and Crime", "Constabulary" or "Chief Constable". 120 police names say it another way, and three fire names are cut short or abbreviated. All 123 were unclassified, on 1,289 lines worth £393.9m. Amounts here are net of credit notes, as in `mart_transfers`:
