@@ -1152,7 +1152,10 @@ unit_tests:
       a company. A combined authority or combined county authority can lose the end of its name or a
       space; COMBINED WIDGETS and COMBINED COUNTERS are companies. So can a fire authority or a
       mayor's office for policing and crime; FIRE AUTHORISING ENGINEERS and FIRE AND EMERGENCY
-      PLANNERS are companies.
+      PLANNERS are companies. A police and crime commissioner can be PCC FOR or OPCC, or cut short;
+      PCC WIDGETS, POLICE AND CRIMINAL LAWYERS and POLICE CRIME PREVENTERS are companies. Only the
+      forces of England and Wales are local: NEWLAND POLICE AUTHORITY isn't one, NEW SOUTH EASTSHIRE
+      POLICE only ends like one, and a force's federation isn't the force.
       A name rule comes before a prefix (BARTS HEALTH is a central government reference). Prefixes
       need a public reference of two words and ten characters or more: ROYAL BROADCASTER NEWS
       matches ROYAL BROADCASTER; BBC NEWS, BIG CO TRADING and PRIVATE FIRM GROUP don't match BBC,
@@ -1209,6 +1212,25 @@ unit_tests:
           - {supplier: s45, supplier_norm: FIRE AND EMERGENCY PLANNERS, has_company_form: true}
           - {supplier: s46, supplier_norm: NORTH TOWN MAYORS OFFICE FOR POLICING CRIME, has_company_form: false}
           - {supplier: s47, supplier_norm: SOUTH TOWN MAYOR S OFFICE FOR POL AND CRIME, has_company_form: false}
+          - {supplier: s48, supplier_norm: PCC FOR NORTHSHIRE RB00000001, has_company_form: false}
+          - {supplier: s49, supplier_norm: OPCCN RECEIPTS ACCOUNT, has_company_form: false}
+          - {supplier: s50, supplier_norm: POLICE AND CRIME COMISSIONER FOR EASTSHIRE, has_company_form: false}
+          - {supplier: s51, supplier_norm: OFFICE OF WESTSHIRE POLICE AND CRI, has_company_form: false}
+          - {supplier: s52, supplier_norm: POLICE FIRE AND CRIME COMM FOR NORTHSHIRE, has_company_form: false}
+          - {supplier: s53, supplier_norm: SOUTHSHIRE POLICE CRIME AND VICTIMS COMMISSIONER, has_company_form: false}
+          - {supplier: s54, supplier_norm: NORTHSHIRE POLICE, has_company_form: false}
+          - {supplier: s55, supplier_norm: SOUTH EASTSHIRE MCA POLICE, has_company_form: false}
+          - {supplier: s56, supplier_norm: KENT POLICE AUTHORITY, has_company_form: false}
+          - {supplier: s57, supplier_norm: METROPOLITAN POLICE SERVICE, has_company_form: false}
+          - {supplier: s58, supplier_norm: WESTSHIRE POLICE FIREARMS UNIT, has_company_form: false}
+          - {supplier: s59, supplier_norm: PCC WIDGETS, has_company_form: true}
+          - {supplier: s60, supplier_norm: POLICE AND CRIMINAL LAWYERS, has_company_form: true}
+          - {supplier: s61, supplier_norm: POLICE CRIME PREVENTERS, has_company_form: true}
+          - {supplier: s62, supplier_norm: NEWLAND POLICE AUTHORITY, has_company_form: false}
+          - {supplier: s63, supplier_norm: NEW SOUTH EASTSHIRE POLICE, has_company_form: false}
+          - {supplier: s64, supplier_norm: NORTHSHIRE POLICE FEDERATION, has_company_form: false}
+          - {supplier: s65, supplier_norm: EASTSHIRE POLICE HQ, has_company_form: false}
+          - {supplier: s66, supplier_norm: SOUTHSHIRE POLICE HEADQUARTERS, has_company_form: false}
       - input: ref('int_spend_line')
         rows:
           - {supplier: s10, line_status: line, supplier_type: sme}
@@ -1290,6 +1312,25 @@ unit_tests:
         - {supplier_norm: FIRE AND EMERGENCY PLANNERS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
         - {supplier_norm: NORTH TOWN MAYORS OFFICE FOR POLICING CRIME, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
         - {supplier_norm: SOUTH TOWN MAYOR S OFFICE FOR POL AND CRIME, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: PCC FOR NORTHSHIRE RB00000001, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: OPCCN RECEIPTS ACCOUNT, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: POLICE AND CRIME COMISSIONER FOR EASTSHIRE, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: OFFICE OF WESTSHIRE POLICE AND CRI, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: POLICE FIRE AND CRIME COMM FOR NORTHSHIRE, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTHSHIRE POLICE CRIME AND VICTIMS COMMISSIONER, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: NORTHSHIRE POLICE, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTH EASTSHIRE MCA POLICE, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: KENT POLICE AUTHORITY, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: METROPOLITAN POLICE SERVICE, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: WESTSHIRE POLICE FIREARMS UNIT, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: PCC WIDGETS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: POLICE AND CRIMINAL LAWYERS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: POLICE CRIME PREVENTERS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: NEWLAND POLICE AUTHORITY, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
+        - {supplier_norm: NEW SOUTH EASTSHIRE POLICE, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
+        - {supplier_norm: NORTHSHIRE POLICE FEDERATION, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
+        - {supplier_norm: EASTSHIRE POLICE HQ, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTHSHIRE POLICE HEADQUARTERS, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
 
   - name: spend_line_takes_the_sector_on_its_date
     model: int_spend_line_sector

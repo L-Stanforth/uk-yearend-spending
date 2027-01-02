@@ -90,6 +90,8 @@ named AS (
                     spellings.supplier_norm,
                     'ROYAL COLLEGES? OF |ROYAL COLLEGES\b|COLLEGE (HOSPITAL|HILL|PLACE)|ASSOCIATION'
                 ) THEN 'local government and schools'
+            -- The police forces are a list because the ONS only has those of England and Wales in local
+            -- government: British Transport, MoD, Scottish and overseas police mustn't match
             WHEN
                 REGEXP_MATCHES(
                     spellings.supplier_norm,
@@ -98,7 +100,13 @@ named AS (
                     || '|METROPOLITAN BOROUGH|CITY REGION|PASSENGER TRANSPORT EXECUTIVE'
                     || '|ACADEM(Y|IES) TRUST|SCHOOLS? TRUST|LEARNING TRUST|EDUCATION(AL)? TRUST|MULTI ACADEMY'
                     || '|\bACADEMY$|\bSCHOOL$|SIXTH FORM'
-                    || '|POLICE AND CRIME COMMIS+IONER|\bPCC$|POLICING AND CRIME|CONSTABULARY|CHIEF CONSTABLE'
+                    || '|POLICE( FIRE)? AND CRI(ME)?\b|POLICE CRIME AND|\bPCC$|^PCC FOR |^OPCC'
+                    || '|POLICING AND CRIME|CONSTABULARY|CHIEF CONSTABLE'
+                    || '|^((NORTH |SOUTH |WEST )?\w+SHIRE( MCA)?|AVON AND SOMERSET|CLEVELAND|CUMBRIA'
+                    || '|DEVON AND CORNWALL|DORSET|DURHAM|DYFED POWYS|ESSEX|GREATER MANCHESTER|GWENT'
+                    || '|HUMBERSIDE|KENT|MERSEYSIDE|METROPOLITAN|NORFOLK|NORTHUMBRIA|(NORTH|SOUTH) WALES'
+                    || '|SUFFOLK|SURREY|SUSSEX|THAMES VALLEY|WEST (MERCIA|MIDLANDS)) POLICE'
+                    || '( AUTHORITY| SERVICE|.* (HQ|HEADQUARTERS|UNIT))?$'
                     || '|MAYOR ?S OFFICE FOR POL|FIRE AND RESCUE|NATIONAL PARK AUTHORITY'
                     || '|FIRE (RESCUE |AND EMERGENCY PLAN )?AUTH(ORITY|ORTIY|$)'
                 ) THEN 'local government and schools'
