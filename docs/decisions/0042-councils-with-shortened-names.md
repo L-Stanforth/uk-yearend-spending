@@ -1,6 +1,6 @@
 # 0042. Councils whose names end in BC, DC or another short form
 
-Date: 01/01/2027. Status: proposed. Amends [ADR 0029](0029-recipient-sector.md) (the council name rule). Found while fixing the councils in [ADR 0041](0041-spend-lines-counted-twice-and-councils.md).
+Date: 01/01/2027. Status: accepted (new K25 figures approved by me on 02/01/2027). Amends [ADR 0029](0029-recipient-sector.md) (the council name rule). Found while fixing the councils in [ADR 0041](0041-spend-lines-counted-twice-and-councils.md).
 
 ## Context
 The K19 name rule finds a council by the word "Council" at the end of its name, or "London Borough of" at the start. Some files shorten the ending: "Bradford MBC" (metropolitan borough council), "Ealing LBC" (London borough), "Luton BC" (borough), "Babergh DC" (district), "Wakefield MDC" (metropolitan district) and "Blaenau Gwent CBC" (county borough).
