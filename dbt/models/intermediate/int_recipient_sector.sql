@@ -94,6 +94,7 @@ named AS (
                 REGEXP_MATCHES(
                     spellings.supplier_norm,
                     ' COUNCIL$|^LOCAL AUTHORITY FOR |^LONDON BOROUGH OF |^ROYAL BOROUGH OF '
+                    || '| (BC|CBC|DC|LBC|MBC|MDC)$'
                     || '|METROPOLITAN BOROUGH|COMBINED AUTHORITY|CITY REGION|PASSENGER TRANSPORT EXECUTIVE'
                     || '|ACADEM(Y|IES) TRUST|SCHOOLS? TRUST|LEARNING TRUST|EDUCATION(AL)? TRUST|MULTI ACADEMY'
                     || '|\bACADEMY$|\bSCHOOL$|SIXTH FORM'

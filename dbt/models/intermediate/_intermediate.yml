@@ -1147,7 +1147,9 @@ unit_tests:
       KENT is a college though it doesn't end in one. TOWN COLLEGE is too, as only one of its two
       spellings has a legal form; KENT COLLEGE OF BEAUTY always has one, so it's a company. A
       royal college isn't a college. ABC LTD shrinks to a public body's initials but is a company;
-      DEF, with no legal form, is the body.
+      DEF, with no legal form, is the body. A name ending in BC, CBC, DC, LBC, MBC or MDC is a
+      council, even when it starts with a public reference, as GREEN NEWTOWN BC does; MBC WIDGETS is
+      a company.
       A name rule comes before a prefix (BARTS HEALTH is a central government reference). Prefixes
       need a public reference of two words and ten characters or more: ROYAL BROADCASTER NEWS
       matches ROYAL BROADCASTER; BBC NEWS, BIG CO TRADING and PRIVATE FIRM GROUP don't match BBC,
@@ -1182,6 +1184,14 @@ unit_tests:
           - {supplier: s23, supplier_norm: ROYAL COLLEGE OF MEDICS, has_company_form: false}
           - {supplier: s24, supplier_norm: ABC, has_company_form: true, has_legal_form: true}
           - {supplier: s25, supplier_norm: DEF, has_company_form: false, has_legal_form: false}
+          - {supplier: s26, supplier_norm: NORTH TOWN MBC, has_company_form: false}
+          - {supplier: s27, supplier_norm: SOUTH TOWN LBC, has_company_form: false}
+          - {supplier: s28, supplier_norm: MBC WIDGETS, has_company_form: true}
+          - {supplier: s29, supplier_norm: EAST TOWN BC, has_company_form: false}
+          - {supplier: s30, supplier_norm: WEST TOWN DC, has_company_form: false}
+          - {supplier: s31, supplier_norm: HILL TOWN MDC, has_company_form: false}
+          - {supplier: s32, supplier_norm: VALLEY TOWN CBC, has_company_form: false}
+          - {supplier: s33, supplier_norm: GREEN NEWTOWN BC, has_company_form: false}
       - input: ref('int_spend_line')
         rows:
           - {supplier: s10, line_status: line, supplier_type: sme}
@@ -1213,6 +1223,7 @@ unit_tests:
           - {reference_norm: BIG CO, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: ons guide}
           - {reference_norm: ABC, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: govuk abbreviation}
           - {reference_norm: DEF, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: govuk abbreviation}
+          - {reference_norm: GREEN NEWTOWN, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: ons guide}
     expect:
       rows:
         - {supplier_norm: REVIEWED, valid_from: 1900-01-01, recipient_sector: other public sector, sector_source: reviewed}
@@ -1240,6 +1251,14 @@ unit_tests:
         - {supplier_norm: UNKNOWN PERSON NAME, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
         - {supplier_norm: BIG CO TRADING, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
         - {supplier_norm: NORTH COUNTY PCC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: NORTH TOWN MBC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTH TOWN LBC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: MBC WIDGETS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: EAST TOWN BC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: WEST TOWN DC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: HILL TOWN MDC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: VALLEY TOWN CBC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: GREEN NEWTOWN BC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
 
   - name: spend_line_takes_the_sector_on_its_date
     model: int_spend_line_sector
