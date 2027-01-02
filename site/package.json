@@ -3,12 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "EVIDENCE_VAR__release_dir=${EVIDENCE_VAR__release_dir:-../data/release/data-2026-11-r3} SEND_ANONYMOUS_USAGE_STATS=no evidence build",
-    "build:strict": "EVIDENCE_VAR__release_dir=${EVIDENCE_VAR__release_dir:-../data/release/data-2026-11-r3} SEND_ANONYMOUS_USAGE_STATS=no evidence build:strict",
-    "dev": "EVIDENCE_VAR__release_dir=${EVIDENCE_VAR__release_dir:-../data/release/data-2026-11-r3} SEND_ANONYMOUS_USAGE_STATS=no evidence dev --open /",
-    "sources": "EVIDENCE_VAR__release_dir=${EVIDENCE_VAR__release_dir:-../data/release/data-2026-11-r3} SEND_ANONYMOUS_USAGE_STATS=no evidence sources",
-    "sources:strict": "EVIDENCE_VAR__release_dir=${EVIDENCE_VAR__release_dir:-../data/release/data-2026-11-r3} SEND_ANONYMOUS_USAGE_STATS=no evidence sources --strict",
-    "preview": "EVIDENCE_VAR__release_dir=${EVIDENCE_VAR__release_dir:-../data/release/data-2026-11-r3} SEND_ANONYMOUS_USAGE_STATS=no evidence preview"
+    "build": "EVIDENCE_VAR__release_dir=${EVIDENCE_VAR__release_dir:-../data/release/data-2026-11-r4} SEND_ANONYMOUS_USAGE_STATS=no evidence build",
+    "build:strict": "EVIDENCE_VAR__release_dir=${EVIDENCE_VAR__release_dir:-../data/release/data-2026-11-r4} SEND_ANONYMOUS_USAGE_STATS=no evidence build:strict",
+    "dev": "EVIDENCE_VAR__release_dir=${EVIDENCE_VAR__release_dir:-../data/release/data-2026-11-r4} SEND_ANONYMOUS_USAGE_STATS=no evidence dev --open /",
+    "sources": "EVIDENCE_VAR__release_dir=${EVIDENCE_VAR__release_dir:-../data/release/data-2026-11-r4} SEND_ANONYMOUS_USAGE_STATS=no evidence sources",
+    "sources:strict": "EVIDENCE_VAR__release_dir=${EVIDENCE_VAR__release_dir:-../data/release/data-2026-11-r4} SEND_ANONYMOUS_USAGE_STATS=no evidence sources --strict",
+    "preview": "EVIDENCE_VAR__release_dir=${EVIDENCE_VAR__release_dir:-../data/release/data-2026-11-r4} SEND_ANONYMOUS_USAGE_STATS=no evidence preview"
   },
   "engines": {
     "node": ">=18.0.0"
