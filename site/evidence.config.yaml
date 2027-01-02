@@ -8,20 +8,21 @@ appearance:
   default: light
   switcher: false
 
-# Checked with the dataviz colour validator (colour-blind safety, light and dark)
+# Checked with the dataviz colour validator (colour-blind safety, light and dark). Light mode is the
+# only one shown: series colours reach 3:1 on white and the positive comparison 4.5:1 (WCAG 1.4.11, 1.4.3)
 theme:
   colors:
     pay:
       light: "#257de0"
       dark: "#338ced"
     nonpay:
-      light: "#f47230"
+      light: "#e0601c"
       dark: "#e76624"
     accruals:
       light: "#257de0"
       dark: "#338ced"
     cash:
-      light: "#f47230"
+      light: "#e0601c"
       dark: "#e76624"
     rose:
       light: "#ec4647"
@@ -33,8 +34,11 @@ theme:
       light: "#257de0"
       dark: "#257de0"
     context:
-      light: "#9c9c9c"
+      light: "#8f8f8f"
       dark: "#9c9c9c"
+    positive:
+      light: "#15803d"
+      dark: "#16a34a"
     status-good:
       light: "#0aac23"
       dark: "#0aac23"

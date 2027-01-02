@@ -317,6 +317,14 @@ WHERE is_selected_department
 
 A dot to the right means the department spent more after December than it forecast then; a dot high up means its March was well above its April–February average. The two are partly linked by construction (a March above forecast raises both), so the line shows association, not cause. Colour shows the carry-forward position at December, on RDEL in 2016-17 to 2021-22; later years and CDEL have no comparison. The selected department's years are the small dark points, and the selected year is labelled. <Value data={fit} column=sentence emptySet=pass emptyMessage="" />
 
+<DataTable data={linking} rows=10 emptySet=pass emptyMessage="No department-years with both measures.">
+    <Column id=department title="Department" />
+    <Column id=fy title="FY" />
+    <Column id=late_spend_up_share title="K18 late spend-up" fmt="0%" />
+    <Column id=march_index title="K03 March index" fmt="0.00" />
+    <Column id=position title="Carry-forward position" />
+</DataTable>
+
 ```sql wording_rule
 SELECT
     variant,

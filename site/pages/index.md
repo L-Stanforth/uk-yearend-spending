@@ -21,7 +21,8 @@ SELECT
     march_index,
     march_excess_m,
     departments,
-    is_covid_regime
+    is_covid_regime,
+    CASE WHEN is_covid_regime THEN 'Yes' ELSE 'No' END AS covid_regime
 FROM yearend.phasing_pooled
 WHERE control_budget = '${inputs.budget.value}'
 ORDER BY fy
@@ -111,6 +112,14 @@ The March index is March over the April–February average (1.0 = a normal month
     <ReferenceLine y=1 label="1.0 = run rate" hideValue=true labelPosition=belowStart color=base-content-muted />
     <ReferenceArea xMin="2020-21" xMax="2021-22" label="COVID regime" color=base-content-muted opacity=0.3 />
 </LineChart>
+
+<DataTable data={pooled_march} rows=10 emptySet=pass emptyMessage="No March data.">
+    <Column id=fy title="FY" />
+    <Column id=march_index title="K03 March index" fmt="0.00" />
+    <Column id=march_excess_m title="K04 March excess £m" fmt="#,##0" />
+    <Column id=departments title="Departments with an index" fmt="0" />
+    <Column id=covid_regime title="COVID regime" />
+</DataTable>
 
 The pooled index is the named departments' total March over their total run rate, where each department's index is defined. There's no 2023-24 point: HM Treasury hasn't published that year's monthly returns.
 
