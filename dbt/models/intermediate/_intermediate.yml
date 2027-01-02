@@ -1150,7 +1150,9 @@ unit_tests:
       DEF, with no legal form, is the body. A name ending in BC, CBC, DC, LBC, MBC or MDC is a
       council, even when it starts with a public reference, as GREEN NEWTOWN BC does; MBC WIDGETS is
       a company. A combined authority or combined county authority can lose the end of its name or a
-      space; COMBINED WIDGETS and COMBINED COUNTERS are companies.
+      space; COMBINED WIDGETS and COMBINED COUNTERS are companies. So can a fire authority or a
+      mayor's office for policing and crime; FIRE AUTHORISING ENGINEERS and FIRE AND EMERGENCY
+      PLANNERS are companies.
       A name rule comes before a prefix (BARTS HEALTH is a central government reference). Prefixes
       need a public reference of two words and ten characters or more: ROYAL BROADCASTER NEWS
       matches ROYAL BROADCASTER; BBC NEWS, BIG CO TRADING and PRIVATE FIRM GROUP don't match BBC,
@@ -1199,6 +1201,14 @@ unit_tests:
           - {supplier: s37, supplier_norm: WEST SHIRE COMBINED COUNT, has_company_form: false}
           - {supplier: s38, supplier_norm: COMBINED WIDGETS, has_company_form: true}
           - {supplier: s39, supplier_norm: COMBINED COUNTERS, has_company_form: true}
+          - {supplier: s40, supplier_norm: NORTH SHIRE FIRE AUTHORITY, has_company_form: false}
+          - {supplier: s41, supplier_norm: SOUTH SHIRE FIRE AUTHORTIY, has_company_form: false}
+          - {supplier: s42, supplier_norm: EAST SHIRE FIRE RESCUE AUTHORITY, has_company_form: false}
+          - {supplier: s43, supplier_norm: WEST TOWN FIRE AND EMERGENCY PLAN AUTH, has_company_form: false}
+          - {supplier: s44, supplier_norm: FIRE AUTHORISING ENGINEERS, has_company_form: true}
+          - {supplier: s45, supplier_norm: FIRE AND EMERGENCY PLANNERS, has_company_form: true}
+          - {supplier: s46, supplier_norm: NORTH TOWN MAYORS OFFICE FOR POLICING CRIME, has_company_form: false}
+          - {supplier: s47, supplier_norm: SOUTH TOWN MAYOR S OFFICE FOR POL AND CRIME, has_company_form: false}
       - input: ref('int_spend_line')
         rows:
           - {supplier: s10, line_status: line, supplier_type: sme}
@@ -1272,6 +1282,14 @@ unit_tests:
         - {supplier_norm: WEST SHIRE COMBINED COUNT, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
         - {supplier_norm: COMBINED WIDGETS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
         - {supplier_norm: COMBINED COUNTERS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: NORTH SHIRE FIRE AUTHORITY, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTH SHIRE FIRE AUTHORTIY, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: EAST SHIRE FIRE RESCUE AUTHORITY, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: WEST TOWN FIRE AND EMERGENCY PLAN AUTH, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: FIRE AUTHORISING ENGINEERS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: FIRE AND EMERGENCY PLANNERS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: NORTH TOWN MAYORS OFFICE FOR POLICING CRIME, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTH TOWN MAYOR S OFFICE FOR POL AND CRIME, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
 
   - name: spend_line_takes_the_sector_on_its_date
     model: int_spend_line_sector

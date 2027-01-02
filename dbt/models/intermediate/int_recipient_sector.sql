@@ -99,7 +99,8 @@ named AS (
                     || '|ACADEM(Y|IES) TRUST|SCHOOLS? TRUST|LEARNING TRUST|EDUCATION(AL)? TRUST|MULTI ACADEMY'
                     || '|\bACADEMY$|\bSCHOOL$|SIXTH FORM'
                     || '|POLICE AND CRIME COMMIS+IONER|\bPCC$|POLICING AND CRIME|CONSTABULARY|CHIEF CONSTABLE'
-                    || '|FIRE AND RESCUE|NATIONAL PARK AUTHORITY'
+                    || '|MAYOR ?S OFFICE FOR POL|FIRE AND RESCUE|NATIONAL PARK AUTHORITY'
+                    || '|FIRE (RESCUE |AND EMERGENCY PLAN )?AUTH(ORITY|ORTIY|$)'
                 ) THEN 'local government and schools'
         END AS name_rule_sector
     FROM spellings
