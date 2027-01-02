@@ -8,7 +8,11 @@ SELECT tag FROM yearend.release
 ```
 
 ```sql publication_options
-SELECT DISTINCT publication, is_headline
+-- A short label, so the dropdown fits a 320px screen (WCAG 1.4.10)
+SELECT DISTINCT
+    publication,
+    replace(publication, 'Public Spending Statistics', 'PSS') AS publication_label,
+    is_headline
 FROM yearend.reconciliation
 ```
 
@@ -100,7 +104,7 @@ Each cell shows how many months of the financial year the department's published
 
 ## Reconciliation to published outturn
 
-<Dropdown data={publication_options} name=publication value=publication title="Published figures" order="is_headline desc, publication" />
+<Dropdown data={publication_options} name=publication value=publication label=publication_label title="Published figures" order="is_headline desc, publication" />
 
 ```sql reconciliation
 SELECT
@@ -127,7 +131,7 @@ WHERE publication = '${inputs.publication.value}'
 ORDER BY status_order, department, fy, control_budget
 ```
 
-Our latest-release OSCAR outturn (K24) against HM Treasury's published outturn, by department, year and budget. Public Spending Statistics November 2026 is the headline comparison; PESA 2026 (July) is the earlier one. The tolerance is ±1% or £50m, whichever is larger.
+Our latest-release OSCAR outturn (K24) against HM Treasury's published outturn, by department, year and budget. Public Spending Statistics (PSS) November 2026 is the headline comparison; PESA 2026 (July) is the earlier one. The tolerance is ±1% or £50m, whichever is larger.
 
 K24 is built the way HM Treasury publishes outturn, so it differs from controllable spend in two ways on purpose. It counts only Confirmed and Locked rows, and it leaves out DEL income rows coded neither resource nor capital. Controllable spend keeps both (ADR 0015). Ministry of Defence and Scotland's unexplained breaches are still being looked into.
 

@@ -276,7 +276,23 @@ ORDER BY fy
     <ReferenceArea xMin="2020-21" xMax="2021-22" label="COVID regime" color=base-content-muted opacity=0.3 />
 </LineChart>
 
-The grey line pools the named departments (total underspend over total plan) where each department's underspend is defined. A gap in the selected line is a year whose plan missed its benchmark.
+```sql underspend_by_year
+SELECT
+    fy,
+    max(underspend_share) FILTER (WHERE series <> 'Named departments') AS selected_share,
+    max(underspend_share) FILTER (WHERE series = 'Named departments') AS named_share
+FROM ${underspend_trend}
+GROUP BY fy
+ORDER BY fy
+```
+
+<DataTable data={underspend_by_year} rows=10 emptySet=pass emptyMessage="No underspend for this department.">
+    <Column id=fy title="FY" />
+    <Column id=selected_share title="Selected department K11 %" fmt="0.0%" />
+    <Column id=named_share title="Named departments K11 %" fmt="0.0%" />
+</DataTable>
+
+The grey line pools the named departments (total underspend over total plan) where each department's underspend is defined. A gap in the selected line, or a blank in the table, is a year whose plan missed its benchmark.
 
 ## Budget table
 
