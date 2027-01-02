@@ -13,7 +13,8 @@ WITH spellings AS (
     SELECT
         supplier_norm,
         BOOL_OR(has_company_form) AS has_company_form,
-        COALESCE(BOOL_AND(has_legal_form), FALSE) AS is_always_company
+        COALESCE(BOOL_AND(has_legal_form), FALSE) AS is_always_company,
+        COALESCE(BOOL_OR(has_legal_form), FALSE) AS is_ever_company
     FROM {{ ref('int_supplier_match') }}
     GROUP BY supplier_norm
 ),
@@ -57,6 +58,7 @@ named AS (
     SELECT
         spellings.supplier_norm,
         spellings.has_company_form,
+        spellings.is_ever_company,
         published_type.supplier_type,
         prefixed.reference_norm AS prefix_norm,
         CASE
@@ -88,15 +90,25 @@ named AS (
                     spellings.supplier_norm,
                     'ROYAL COLLEGES? OF |ROYAL COLLEGES\b|COLLEGE (HOSPITAL|HILL|PLACE)|ASSOCIATION'
                 ) THEN 'local government and schools'
+            -- The police forces are a list because the ONS only has those of England and Wales in local
+            -- government: British Transport, MoD, Scottish and overseas police mustn't match
             WHEN
                 REGEXP_MATCHES(
                     spellings.supplier_norm,
                     ' COUNCIL$|^LOCAL AUTHORITY FOR |^LONDON BOROUGH OF |^ROYAL BOROUGH OF '
-                    || '|METROPOLITAN BOROUGH|COMBINED AUTHORITY|CITY REGION|PASSENGER TRANSPORT EXECUTIVE'
+                    || '| (BC|CBC|DC|LBC|MBC|MDC)$|COMBINED( ?AUTHORITY| COUNT(Y|$)|$)'
+                    || '|METROPOLITAN BOROUGH|CITY REGION|PASSENGER TRANSPORT EXECUTIVE'
                     || '|ACADEM(Y|IES) TRUST|SCHOOLS? TRUST|LEARNING TRUST|EDUCATION(AL)? TRUST|MULTI ACADEMY'
                     || '|\bACADEMY$|\bSCHOOL$|SIXTH FORM'
-                    || '|POLICE AND CRIME COMMIS+IONER|\bPCC$|POLICING AND CRIME|CONSTABULARY|CHIEF CONSTABLE'
-                    || '|FIRE AND RESCUE|NATIONAL PARK AUTHORITY'
+                    || '|POLICE( FIRE)? AND CRI(ME)?\b|POLICE CRIME AND|\bPCC$|^PCC FOR |^OPCC'
+                    || '|POLICING AND CRIME|CONSTABULARY|CHIEF CONSTABLE'
+                    || '|^((NORTH |SOUTH |WEST )?\w+SHIRE( MCA)?|AVON AND SOMERSET|CLEVELAND|CUMBRIA'
+                    || '|DEVON AND CORNWALL|DORSET|DURHAM|DYFED POWYS|ESSEX|GREATER MANCHESTER|GWENT'
+                    || '|HUMBERSIDE|KENT|MERSEYSIDE|METROPOLITAN|NORFOLK|NORTHUMBRIA|(NORTH|SOUTH) WALES'
+                    || '|SUFFOLK|SURREY|SUSSEX|THAMES VALLEY|WEST (MERCIA|MIDLANDS)) POLICE'
+                    || '( AUTHORITY| SERVICE|.* (HQ|HEADQUARTERS|UNIT))?$'
+                    || '|MAYOR ?S OFFICE FOR POL|FIRE AND RESCUE|NATIONAL PARK AUTHORITY'
+                    || '|FIRE (RESCUE |AND EMERGENCY PLAN )?AUTH(ORITY|ORTIY|$)'
                 ) THEN 'local government and schools'
         END AS name_rule_sector
     FROM spellings
@@ -122,9 +134,11 @@ steps AS (
                     '|VARIOUS|MISC.*|SUNDRY.*|UNKNOWN|NOT APPLICABLE|NOT AVAILABLE|N ?A'
                     || '|REDACT.*|.* REDACTED|WITHHELD.*'
                 ) THEN 2
+            -- A company whose name shrinks to a public body's initials isn't that body (ADR 0038)
             WHEN
                 named.supplier_norm IN (
                     SELECT reference.reference_norm FROM {{ ref('int_sector_reference') }} AS reference
+                    WHERE reference.sector_source <> 'govuk abbreviation' OR NOT named.is_ever_company
                 )
                 THEN 3
             WHEN named.name_rule_sector IS NOT NULL THEN 4

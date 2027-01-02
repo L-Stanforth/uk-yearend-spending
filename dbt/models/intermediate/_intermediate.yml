@@ -209,7 +209,8 @@ models:
       among the totals, is a data-entry error, and the forecast is null for that return and
       control total. It's compared with the previous and next returns that survive the null rule
       in int_oscar_return_dept, or at either end of the year with the two nearest on one side. R12
-      can be compared with, but isn't flagged.
+      can be compared with, but isn't flagged; the final return (R13) is never compared. A return
+      with no rows for a control total the group reports that year counts as zero (ADR 0037).
     data_tests:
       - unique:
           column_name: "group_code || '|' || fy || '|' || return_no || '|' || control_budget"
@@ -244,8 +245,9 @@ models:
         description: >
           line; no amount (counters, nil returns, notes); total row (no date, and no supplier or
           at least 5% of the file's dated value); in a later file (the same line in a later file
-          of the department, which keeps it, as IOPC's files repeat the year so far); internal
-          transfer (DfE's monthly payment to its own funding agency).
+          of the department, which keeps it, as IOPC's files repeat the year so far; a line with no
+          date needs the same transaction number, ADR 0041); internal transfer (DfE's monthly
+          payment to its own funding agency).
         data_tests:
           - not_null
           - accepted_values:
@@ -302,8 +304,9 @@ models:
     description: >
       K19 recipient sector (doc 03, ADR 0029) per normalised supplier and date range, from the first
       cascade step that names it: the review seed, a placeholder name, the ONS guide or GOV.UK on the
-      exact name, an ONS en-bloc name rule, a public reference the name starts with, DHSC's supplier
-      type, a company form, else unclassified. Never published (ADR 0007).
+      exact name (but not a GOV.UK abbreviation for a name with a legal form, ADR 0038), an ONS
+      en-bloc name rule, a public reference the name starts with, DHSC's supplier type, a company
+      form, else unclassified. Never published (ADR 0007).
     data_tests:
       - unique:
           column_name: "supplier_norm || '|' || valid_from"
@@ -851,7 +854,10 @@ unit_tests:
       R1 and the next return beyond it, and stays in. L forecasts low for two returns, then high: a
       sustained miss, never out of band against both neighbours (kept). F swings 50x below the
       £100m floor (kept). N's R1 is nulled, so R0 and R2 compare with each other, not with its
-      zero (kept). T's R12 is out of band, but R12 isn't a forecast return and R11 has R10 in band.
+      zero (kept). T jumps 1,000x at R11 and R12 agrees, so R11 is kept; R12 isn't a forecast return.
+      E files no capital rows in R1 but £500m either side, so its R1 CDEL counts as zero and is
+      flagged. O's R12 is nulled, so R11 is compared with R10 and R9, never with the outturn (R13),
+      and its 20x jump is flagged even though R13 matches it.
     given:
       - input: ref('int_oscar_status_resolved')
         rows:
@@ -868,9 +874,19 @@ unit_tests:
           - {group_code: N, fy: 2020-21, version_kind: return, return_no: 0, control_budget: RDEL, fiscal_month: 1, amount_gbp: 3000000000}
           - {group_code: N, fy: 2020-21, version_kind: return, return_no: 1, control_budget: RDEL, fiscal_month: 1, amount_gbp: 0}
           - {group_code: N, fy: 2020-21, version_kind: return, return_no: 2, control_budget: RDEL, fiscal_month: 1, amount_gbp: 3000000000}
+          - {group_code: T, fy: 2020-21, version_kind: return, return_no: 9, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
           - {group_code: T, fy: 2020-21, version_kind: return, return_no: 10, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
-          - {group_code: T, fy: 2020-21, version_kind: return, return_no: 11, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
+          - {group_code: T, fy: 2020-21, version_kind: return, return_no: 11, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000000}
           - {group_code: T, fy: 2020-21, version_kind: return, return_no: 12, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000000}
+          - {group_code: E, fy: 2020-21, version_kind: return, return_no: 0, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
+          - {group_code: E, fy: 2020-21, version_kind: return, return_no: 0, control_budget: CDEL, fiscal_month: 1, amount_gbp: 500000000}
+          - {group_code: E, fy: 2020-21, version_kind: return, return_no: 1, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
+          - {group_code: E, fy: 2020-21, version_kind: return, return_no: 2, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
+          - {group_code: E, fy: 2020-21, version_kind: return, return_no: 2, control_budget: CDEL, fiscal_month: 1, amount_gbp: 500000000}
+          - {group_code: O, fy: 2020-21, version_kind: return, return_no: 9, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
+          - {group_code: O, fy: 2020-21, version_kind: return, return_no: 10, control_budget: RDEL, fiscal_month: 1, amount_gbp: 1000000000}
+          - {group_code: O, fy: 2020-21, version_kind: return, return_no: 11, control_budget: RDEL, fiscal_month: 1, amount_gbp: 20000000000}
+          - {group_code: O, fy: 2020-21, version_kind: return, return_no: 13, control_budget: RDEL, fiscal_month: 1, amount_gbp: 20000000000}
       - input: ref('int_oscar_return_dept')
         rows:
           - {group_code: S, fy: 2020-21, return_no: 0, is_null_return: false}
@@ -886,9 +902,18 @@ unit_tests:
           - {group_code: N, fy: 2020-21, return_no: 0, is_null_return: false}
           - {group_code: N, fy: 2020-21, return_no: 1, is_null_return: true}
           - {group_code: N, fy: 2020-21, return_no: 2, is_null_return: false}
+          - {group_code: T, fy: 2020-21, return_no: 9, is_null_return: false}
           - {group_code: T, fy: 2020-21, return_no: 10, is_null_return: false}
           - {group_code: T, fy: 2020-21, return_no: 11, is_null_return: false}
           - {group_code: T, fy: 2020-21, return_no: 12, is_null_return: false}
+          - {group_code: E, fy: 2020-21, return_no: 0, is_null_return: false}
+          - {group_code: E, fy: 2020-21, return_no: 1, is_null_return: false}
+          - {group_code: E, fy: 2020-21, return_no: 2, is_null_return: false}
+          - {group_code: O, fy: 2020-21, return_no: 9, is_null_return: false}
+          - {group_code: O, fy: 2020-21, return_no: 10, is_null_return: false}
+          - {group_code: O, fy: 2020-21, return_no: 11, is_null_return: false}
+          - {group_code: O, fy: 2020-21, return_no: 12, is_null_return: true}
+          - {group_code: O, fy: 2020-21, return_no: 13, is_null_return: false}
     expect:
       rows:
         - {group_code: S, return_no: 0, control_budget: RDEL, is_implausible: false}
@@ -903,8 +928,18 @@ unit_tests:
         - {group_code: F, return_no: 2, control_budget: RDEL, is_implausible: false}
         - {group_code: N, return_no: 0, control_budget: RDEL, is_implausible: false}
         - {group_code: N, return_no: 2, control_budget: RDEL, is_implausible: false}
+        - {group_code: T, return_no: 9, control_budget: RDEL, is_implausible: false}
         - {group_code: T, return_no: 10, control_budget: RDEL, is_implausible: false}
         - {group_code: T, return_no: 11, control_budget: RDEL, is_implausible: false}
+        - {group_code: E, return_no: 0, control_budget: RDEL, is_implausible: false}
+        - {group_code: E, return_no: 1, control_budget: RDEL, is_implausible: false}
+        - {group_code: E, return_no: 2, control_budget: RDEL, is_implausible: false}
+        - {group_code: E, return_no: 0, control_budget: CDEL, is_implausible: false}
+        - {group_code: E, return_no: 1, control_budget: CDEL, is_implausible: true}
+        - {group_code: E, return_no: 2, control_budget: CDEL, is_implausible: false}
+        - {group_code: O, return_no: 9, control_budget: RDEL, is_implausible: false}
+        - {group_code: O, return_no: 10, control_budget: RDEL, is_implausible: false}
+        - {group_code: O, return_no: 11, control_budget: RDEL, is_implausible: true}
 
   - name: spend_line_status_and_organisation
     model: int_spend_line
@@ -913,9 +948,11 @@ unit_tests:
       is undated but small, so it stays. Row 4 is under £25,000 and stays too. F1 row 9, once its cut
       name is restored, is repeated in the later F2 under other labels, and F2 keeps it; F1 row 13
       has no transaction number, so other labels make it another payment. F2's two identical lines
-      both stay. F1 row 12 is DfE's payment to its own agency. F1 row 2's blank entity takes the
+      both stay. F1 rows 12 and 14 are DfE's payment to its own agency, in two wordings; row 15 only
+      "may include" it, so it's a line. F1 row 2's blank entity takes the
       file's. F2's page has its own row for core, the agency's code ends on 15 March, and F2 row
-      4's entity isn't mapped.
+      4's entity isn't mapped. F1 row 16 has no date, and F2 has it with one, so F2 keeps it; F1 row 17
+      has no transaction number to match on, so it stays (ADR 0041).
     given:
       - input: ref('stg_spend_line')
         rows:
@@ -932,11 +969,17 @@ unit_tests:
           - {file_id: F1, row_number: 11, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Agency, supplier: J, transaction_number: T11, payment_date: 2020-03-10, amount_gbp: 27000}
           - {file_id: F1, row_number: 12, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: Various, transaction_number: "", description: "The total redacted transactions, including funding payment to Education Funding Agency.", payment_date: 2020-03-11, amount_gbp: 90000}
           - {file_id: F1, row_number: 13, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: M, transaction_number: "", expense_type: Rent, payment_date: 2020-03-12, amount_gbp: 26000}
+          - {file_id: F1, row_number: 14, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: Various, transaction_number: "", description: "The total redacted transactions including any funding payment to Education and Skills Funding Agency.", payment_date: 2020-03-13, amount_gbp: 80000}
+          - {file_id: F1, row_number: 15, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: Various, transaction_number: "", description: "The total redacted transactions may include any funding payment to Education and Skills Funding Agency.", payment_date: 2020-03-14, amount_gbp: 40000}
+          - {file_id: F1, row_number: 16, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: N, transaction_number: T16, payment_date: null, amount_gbp: -2000}
+          - {file_id: F1, row_number: 17, group_code: G1, page: /p1, period_start: 2020-03-01, entity: Core, supplier: O, transaction_number: "", payment_date: null, amount_gbp: 3000}
           - {file_id: F2, row_number: 1, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Agency, supplier: H, transaction_number: T9, expense_type: Phase One, payment_date: 2020-03-09, amount_gbp: 26000}
           - {file_id: F2, row_number: 2, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: K, transaction_number: T20, payment_date: 2020-04-02, amount_gbp: 40000}
           - {file_id: F2, row_number: 3, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: K, transaction_number: T20, payment_date: 2020-04-02, amount_gbp: 40000}
           - {file_id: F2, row_number: 4, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Unknown, supplier: L, transaction_number: "", payment_date: 2020-04-03, amount_gbp: 30000}
           - {file_id: F2, row_number: 5, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: M, transaction_number: "", expense_type: Rates, payment_date: 2020-03-12, amount_gbp: 26000}
+          - {file_id: F2, row_number: 6, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: N, transaction_number: T16, payment_date: 2020-04-06, amount_gbp: -2000}
+          - {file_id: F2, row_number: 7, group_code: G1, page: /p2, period_start: 2020-04-01, entity: Core, supplier: O, transaction_number: "", payment_date: null, amount_gbp: 3000}
       - input: ref('int_restored_supplier')
         rows:
           - {file_id: F1, row_number: 9, supplier: H}
@@ -965,11 +1008,17 @@ unit_tests:
         - {file_id: F1, row_number: 11, resolved_entity_key: agency, line_status: line, organisation_code: ORG3, is_entity_mapped: true}
         - {file_id: F1, row_number: 12, resolved_entity_key: core, line_status: internal transfer, organisation_code: ORG1, is_entity_mapped: true}
         - {file_id: F1, row_number: 13, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 14, resolved_entity_key: core, line_status: internal transfer, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 15, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 16, resolved_entity_key: core, line_status: in a later file, organisation_code: ORG1, is_entity_mapped: true}
+        - {file_id: F1, row_number: 17, resolved_entity_key: core, line_status: line, organisation_code: ORG1, is_entity_mapped: true}
         - {file_id: F2, row_number: 1, resolved_entity_key: agency, line_status: line, organisation_code: ORG3, is_entity_mapped: true}
         - {file_id: F2, row_number: 2, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
         - {file_id: F2, row_number: 3, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
         - {file_id: F2, row_number: 4, resolved_entity_key: unknown, line_status: line, organisation_code: null, is_entity_mapped: false}
         - {file_id: F2, row_number: 5, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
+        - {file_id: F2, row_number: 6, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
+        - {file_id: F2, row_number: 7, resolved_entity_key: core, line_status: line, organisation_code: ORG2, is_entity_mapped: true}
 
   - name: cut_supplier_names_are_restored
     model: int_restored_supplier
@@ -1097,7 +1146,16 @@ unit_tests:
       or that DHSC calls govn, but its academy is a school and its hospital is NHS. NEW COLLEGE
       KENT is a college though it doesn't end in one. TOWN COLLEGE is too, as only one of its two
       spellings has a legal form; KENT COLLEGE OF BEAUTY always has one, so it's a company. A
-      royal college isn't a college.
+      royal college isn't a college. ABC LTD shrinks to a public body's initials but is a company;
+      DEF, with no legal form, is the body. A name ending in BC, CBC, DC, LBC, MBC or MDC is a
+      council, even when it starts with a public reference, as GREEN NEWTOWN BC does; MBC WIDGETS is
+      a company. A combined authority or combined county authority can lose the end of its name or a
+      space; COMBINED WIDGETS and COMBINED COUNTERS are companies. So can a fire authority or a
+      mayor's office for policing and crime; FIRE AUTHORISING ENGINEERS and FIRE AND EMERGENCY
+      PLANNERS are companies. A police and crime commissioner can be PCC FOR or OPCC, or cut short;
+      PCC WIDGETS, POLICE AND CRIMINAL LAWYERS and POLICE CRIME PREVENTERS are companies. Only the
+      forces of England and Wales are local: NEWLAND POLICE AUTHORITY isn't one, NEW SOUTH EASTSHIRE
+      POLICE only ends like one, and a force's federation isn't the force.
       A name rule comes before a prefix (BARTS HEALTH is a central government reference). Prefixes
       need a public reference of two words and ten characters or more: ROYAL BROADCASTER NEWS
       matches ROYAL BROADCASTER; BBC NEWS, BIG CO TRADING and PRIVATE FIRM GROUP don't match BBC,
@@ -1130,6 +1188,49 @@ unit_tests:
           - {supplier: s21, supplier_norm: TOWN COLLEGE, has_company_form: true, has_legal_form: true}
           - {supplier: s22, supplier_norm: TOWN COLLEGE, has_company_form: false, has_legal_form: false}
           - {supplier: s23, supplier_norm: ROYAL COLLEGE OF MEDICS, has_company_form: false}
+          - {supplier: s24, supplier_norm: ABC, has_company_form: true, has_legal_form: true}
+          - {supplier: s25, supplier_norm: DEF, has_company_form: false, has_legal_form: false}
+          - {supplier: s26, supplier_norm: NORTH TOWN MBC, has_company_form: false}
+          - {supplier: s27, supplier_norm: SOUTH TOWN LBC, has_company_form: false}
+          - {supplier: s28, supplier_norm: MBC WIDGETS, has_company_form: true}
+          - {supplier: s29, supplier_norm: EAST TOWN BC, has_company_form: false}
+          - {supplier: s30, supplier_norm: WEST TOWN DC, has_company_form: false}
+          - {supplier: s31, supplier_norm: HILL TOWN MDC, has_company_form: false}
+          - {supplier: s32, supplier_norm: VALLEY TOWN CBC, has_company_form: false}
+          - {supplier: s33, supplier_norm: GREEN NEWTOWN BC, has_company_form: false}
+          - {supplier: s34, supplier_norm: NORTH SHIRE COMBINED, has_company_form: false}
+          - {supplier: s35, supplier_norm: SOUTH SHIRE COMBINEDAUTHORITY, has_company_form: false}
+          - {supplier: s36, supplier_norm: EAST SHIRE COMBINED COUNTY AUTHO, has_company_form: false}
+          - {supplier: s37, supplier_norm: WEST SHIRE COMBINED COUNT, has_company_form: false}
+          - {supplier: s38, supplier_norm: COMBINED WIDGETS, has_company_form: true}
+          - {supplier: s39, supplier_norm: COMBINED COUNTERS, has_company_form: true}
+          - {supplier: s40, supplier_norm: NORTH SHIRE FIRE AUTHORITY, has_company_form: false}
+          - {supplier: s41, supplier_norm: SOUTH SHIRE FIRE AUTHORTIY, has_company_form: false}
+          - {supplier: s42, supplier_norm: EAST SHIRE FIRE RESCUE AUTHORITY, has_company_form: false}
+          - {supplier: s43, supplier_norm: WEST TOWN FIRE AND EMERGENCY PLAN AUTH, has_company_form: false}
+          - {supplier: s44, supplier_norm: FIRE AUTHORISING ENGINEERS, has_company_form: true}
+          - {supplier: s45, supplier_norm: FIRE AND EMERGENCY PLANNERS, has_company_form: true}
+          - {supplier: s46, supplier_norm: NORTH TOWN MAYORS OFFICE FOR POLICING CRIME, has_company_form: false}
+          - {supplier: s47, supplier_norm: SOUTH TOWN MAYOR S OFFICE FOR POL AND CRIME, has_company_form: false}
+          - {supplier: s48, supplier_norm: PCC FOR NORTHSHIRE RB00000001, has_company_form: false}
+          - {supplier: s49, supplier_norm: OPCCN RECEIPTS ACCOUNT, has_company_form: false}
+          - {supplier: s50, supplier_norm: POLICE AND CRIME COMISSIONER FOR EASTSHIRE, has_company_form: false}
+          - {supplier: s51, supplier_norm: OFFICE OF WESTSHIRE POLICE AND CRI, has_company_form: false}
+          - {supplier: s52, supplier_norm: POLICE FIRE AND CRIME COMM FOR NORTHSHIRE, has_company_form: false}
+          - {supplier: s53, supplier_norm: SOUTHSHIRE POLICE CRIME AND VICTIMS COMMISSIONER, has_company_form: false}
+          - {supplier: s54, supplier_norm: NORTHSHIRE POLICE, has_company_form: false}
+          - {supplier: s55, supplier_norm: SOUTH EASTSHIRE MCA POLICE, has_company_form: false}
+          - {supplier: s56, supplier_norm: KENT POLICE AUTHORITY, has_company_form: false}
+          - {supplier: s57, supplier_norm: METROPOLITAN POLICE SERVICE, has_company_form: false}
+          - {supplier: s58, supplier_norm: WESTSHIRE POLICE FIREARMS UNIT, has_company_form: false}
+          - {supplier: s59, supplier_norm: PCC WIDGETS, has_company_form: true}
+          - {supplier: s60, supplier_norm: POLICE AND CRIMINAL LAWYERS, has_company_form: true}
+          - {supplier: s61, supplier_norm: POLICE CRIME PREVENTERS, has_company_form: true}
+          - {supplier: s62, supplier_norm: NEWLAND POLICE AUTHORITY, has_company_form: false}
+          - {supplier: s63, supplier_norm: NEW SOUTH EASTSHIRE POLICE, has_company_form: false}
+          - {supplier: s64, supplier_norm: NORTHSHIRE POLICE FEDERATION, has_company_form: false}
+          - {supplier: s65, supplier_norm: EASTSHIRE POLICE HQ, has_company_form: false}
+          - {supplier: s66, supplier_norm: SOUTHSHIRE POLICE HEADQUARTERS, has_company_form: false}
       - input: ref('int_spend_line')
         rows:
           - {supplier: s10, line_status: line, supplier_type: sme}
@@ -1159,6 +1260,9 @@ unit_tests:
           - {reference_norm: PRIVATE FIRM, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: private and third sector, sector_source: ons guide}
           - {reference_norm: BARTS HEALTH, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: ons guide}
           - {reference_norm: BIG CO, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: ons guide}
+          - {reference_norm: ABC, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: govuk abbreviation}
+          - {reference_norm: DEF, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: govuk abbreviation}
+          - {reference_norm: GREEN NEWTOWN, valid_from: 1900-01-01, valid_to: 2099-12-31, recipient_sector: central government, sector_source: ons guide}
     expect:
       rows:
         - {supplier_norm: REVIEWED, valid_from: 1900-01-01, recipient_sector: other public sector, sector_source: reviewed}
@@ -1178,12 +1282,55 @@ unit_tests:
         - {supplier_norm: ROYAL BROADCASTER NEWS, valid_from: 1900-01-01, recipient_sector: other public sector, sector_source: prefix of govuk organisations}
         - {supplier_norm: BBC NEWS, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
         - {supplier_norm: PRIVATE FIRM GROUP, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
+        - {supplier_norm: ABC, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: DEF, valid_from: 1900-01-01, recipient_sector: central government, sector_source: govuk abbreviation}
         - {supplier_norm: HEALTH AGENCY, valid_from: 1900-01-01, recipient_sector: central government, sector_source: supplier type}
         - {supplier_norm: SMALL SUPPLIER, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: supplier type}
         - {supplier_norm: WIDGETS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
         - {supplier_norm: UNKNOWN PERSON NAME, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
         - {supplier_norm: BIG CO TRADING, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
         - {supplier_norm: NORTH COUNTY PCC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: NORTH TOWN MBC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTH TOWN LBC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: MBC WIDGETS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: EAST TOWN BC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: WEST TOWN DC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: HILL TOWN MDC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: VALLEY TOWN CBC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: GREEN NEWTOWN BC, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: NORTH SHIRE COMBINED, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTH SHIRE COMBINEDAUTHORITY, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: EAST SHIRE COMBINED COUNTY AUTHO, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: WEST SHIRE COMBINED COUNT, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: COMBINED WIDGETS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: COMBINED COUNTERS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: NORTH SHIRE FIRE AUTHORITY, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTH SHIRE FIRE AUTHORTIY, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: EAST SHIRE FIRE RESCUE AUTHORITY, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: WEST TOWN FIRE AND EMERGENCY PLAN AUTH, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: FIRE AUTHORISING ENGINEERS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: FIRE AND EMERGENCY PLANNERS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: NORTH TOWN MAYORS OFFICE FOR POLICING CRIME, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTH TOWN MAYOR S OFFICE FOR POL AND CRIME, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: PCC FOR NORTHSHIRE RB00000001, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: OPCCN RECEIPTS ACCOUNT, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: POLICE AND CRIME COMISSIONER FOR EASTSHIRE, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: OFFICE OF WESTSHIRE POLICE AND CRI, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: POLICE FIRE AND CRIME COMM FOR NORTHSHIRE, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTHSHIRE POLICE CRIME AND VICTIMS COMMISSIONER, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: NORTHSHIRE POLICE, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTH EASTSHIRE MCA POLICE, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: KENT POLICE AUTHORITY, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: METROPOLITAN POLICE SERVICE, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: WESTSHIRE POLICE FIREARMS UNIT, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: PCC WIDGETS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: POLICE AND CRIMINAL LAWYERS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: POLICE CRIME PREVENTERS, valid_from: 1900-01-01, recipient_sector: private and third sector, sector_source: company name}
+        - {supplier_norm: NEWLAND POLICE AUTHORITY, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
+        - {supplier_norm: NEW SOUTH EASTSHIRE POLICE, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
+        - {supplier_norm: NORTHSHIRE POLICE FEDERATION, valid_from: 1900-01-01, recipient_sector: unclassified, sector_source: unmatched}
+        - {supplier_norm: EASTSHIRE POLICE HQ, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
+        - {supplier_norm: SOUTHSHIRE POLICE HEADQUARTERS, valid_from: 1900-01-01, recipient_sector: local government and schools, sector_source: name rule}
 
   - name: spend_line_takes_the_sector_on_its_date
     model: int_spend_line_sector

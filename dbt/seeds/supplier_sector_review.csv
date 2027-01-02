@@ -40,6 +40,7 @@ BANK OF ENGLAND,1900-01-01,2099-12-31,other public sector,ONS guide: Bank of Eng
 BARCLAYS BANK,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
 BARTS HEALTH NHS TRUST,1900-01-01,2099-12-31,NHS,NHS body by name: NHS trusts and boards are listed en bloc in the ONS guide
 BBC,1900-01-01,2099-12-31,other public sector,GOV.UK organisations: BBC
+BCS,1900-01-01,2099-12-31,private and third sector,The British Computer Society; not the Boundary Commission for Scotland
 BEIS DEPARTMENT FOR BUSINESS INNOVATION AND SKILLS,1900-01-01,2099-12-31,central government,A government department (BEIS / BIS)
 BIG LOTTERY FUND,1900-01-01,2099-12-31,central government,ONS guide: BIG Lottery Fund
 BIRMINGHAM CITY COUNCIL,1900-01-01,2099-12-31,local government and schools,ONS guide: Birmingham City Council
@@ -448,3 +449,55 @@ WORCESTERSHIRE ACUTE HOSPITALS NHS TRUST,1900-01-01,2099-12-31,NHS,NHS body by n
 WORKMAN HOLDING ACCOUNT,1900-01-01,2099-12-31,private and third sector,Private property managing agent's holding account
 XC TRAINS,1900-01-01,2099-12-31,private and third sector,Private company or third-sector body; not in the ONS guide or GOV.UK list
 XMA,1900-01-01,2099-12-31,private and third sector,Private company; DHSC supplier type
+BIRMINGHAM VOLUNTARY SERVICE COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+BRITISH REFUGEE COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+BRITISH SAFETY COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+BRITISH YOUTH COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+CIVIL SERVICE SPORTS COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+E SKILLS UK SECTOR SKILLS COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+FAMILY MEDIATION COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+GENERAL MEDICAL COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+ISLAMIC FINANCE COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+LEWISHAM DISTRICT SCOUT COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+MEDICAL SCHOOLS COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+NORTH WEST TRAINING COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+RAIL PASSENGER COUNCIL,1900-01-01,2099-12-31,central government,"The Rail Passengers Council, now Transport Focus; ONS guide and GOV.UK list"
+REFUGEE COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+RESTORATIVE JUSTICE COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+SCOTTISH FUNDING COUNCIL,1900-01-01,2099-12-31,central government,The Scottish Further and Higher Education Funding Council; ONS guide
+SCOTTISH REFUGEE COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+TREE COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+UKRI NATURAL ENVIRONMENT RESEARCH COUNCIL,1900-01-01,2099-12-31,central government,Natural Environment Research Council; ONS guide
+VAUXHALL NEIGHBOURHOOD COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+WELSH REFUGEE COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+WOLVERHAMPTON VOLUNTARY SECTOR COUNCIL,1900-01-01,2099-12-31,private and third sector,Charity or membership body named a council; not in the ONS guide or GOV.UK list
+BOROUGH COUNCIL OF KINGS LYNN AND WEST NORFOLK,1900-01-01,2099-12-31,local government and schools,ONS guide: King's Lynn and West Norfolk Borough Council
+CENTRAL BEDFORDSHIRE UNITARY AUTHORITY,1900-01-01,2099-12-31,local government and schools,ONS guide: Central Bedfordshire Council
+CHESHIRE EAST UNITARY AUTHORITY,1900-01-01,2099-12-31,local government and schools,ONS guide: Cheshire East Council
+CROYDON COUNCIL PPE ONLY,1900-01-01,2099-12-31,local government and schools,ONS guide: London Borough of Croydon
+EALING COUNCIL PPE ONLY,1900-01-01,2099-12-31,local government and schools,ONS guide: London Borough of Ealing
+ISLES OF SCILLY COUNCIL OF THE,1900-01-01,2099-12-31,local government and schools,ONS guide: Council of the Isles of Scilly
+KENSINGTON AND CHELSEA COUNCIL ROYAL BOROUGH OF,1900-01-01,2099-12-31,local government and schools,ONS guide: Royal Borough of Kensington and Chelsea
+KINGSTON UPON THAMES COUNCIL ROYAL BOROUGH OF,1900-01-01,2099-12-31,local government and schools,ONS guide: Royal Borough of Kingston upon Thames
+LAMBETH LONDON BOROUGH COUNCIL GRANTS,1900-01-01,2099-12-31,local government and schools,ONS guide: London Borough of Lambeth
+LAMBETH LONDON BOROUGH COUNCIL RESTRICTED USE,1900-01-01,2099-12-31,local government and schools,ONS guide: London Borough of Lambeth
+POOLE BOROUGH OF,1900-01-01,2099-12-31,local government and schools,ONS guide: Borough of Poole
+TELFORD AND WREKIN BOROUGH OF,1900-01-01,2099-12-31,local government and schools,ONS guide: Telford and Wrekin Council
+WESTMORLAND AND FURNESS UA,1900-01-01,2099-12-31,local government and schools,ONS guide: Westmorland and Furness Council
+WINDSOR AND MAIDENHEAD ROYAL BOROUGH OF,1900-01-01,2099-12-31,local government and schools,ONS guide: Royal Borough of Windsor and Maidenhead
+YORK COUNCIL CITY OF,1900-01-01,2099-12-31,local government and schools,ONS guide: City of York Council
+CAMBRIDGESHIRE AND PETERBOROUGH,1900-01-01,2099-12-31,local government and schools,"ONS guide: Cambridgeshire and Peterborough Combined Authority, cut short in DfT's files; DfT's road grants to the county and city councils moved to this name in 2017-18, when the authority started"
+SOUTH YORKSHIRE MAYORAL,1900-01-01,2099-12-31,local government and schools,"ONS guide: South Yorkshire Mayoral Combined Authority, cut short in DfT's files; the address is the authority's"
+KENT AND MEDWAY TOWNS FIRE,1900-01-01,2099-12-31,local government and schools,"ONS guide: fire and rescue authorities, en bloc; the Kent and Medway Towns Fire Authority, cut short in DfT's files; the postcode is its headquarters'"
+LONDON FIRE AND EPA,1900-01-01,2099-12-31,local government and schools,"ONS guide: the London Fire and Emergency Planning Authority, local government"
+MID AND WEST WALES FIRE AND,1900-01-01,2099-12-31,local government and schools,"ONS guide: fire and rescue authorities, en bloc; Mid and West Wales Fire and Rescue, cut short in DfT's files; the postcode is its headquarters'"
+PCC DEVON AND CORNWALL,1900-01-01,2099-12-31,local government and schools,"ONS guide: police and crime commissioners, en bloc; MoJ's descriptions say grants to police and crime commissioners"
+SSCL MPS POLICE SERVICE,1900-01-01,2099-12-31,local government and schools,"ONS guide: police forces, en bloc; the Metropolitan Police Service, paid through SSCL; MoJ's lines include its police cells and a Metropolitan Police conference"
+INDEPENDENT POLICE COMPLAINTS COMISSION,1900-01-01,2099-12-31,central government,"ONS guide: Independent Police Complaints Commission, central government, misspelt in the Home Office's files; the same monthly grant carries on to the Independent Office for Police Conduct"
+BRITISH TRANSPORT POLICE,1900-01-01,2099-12-31,central government,"ONS guide: British Transport Police Authority, central government; DfT pays the authority's grant in aid under the force's name"
+BRITISH TRANSPORT POLICE GRANT,1900-01-01,2099-12-31,central government,"ONS guide: British Transport Police Authority, central government; DfT's files add Grant to the force's name, and the postcode is the authority's"
+BRITISH TRANSPORT POLICEGRANT,1900-01-01,2099-12-31,central government,"ONS guide: British Transport Police Authority, central government; DfT's files add Grant to the force's name, and the postcode is the authority's"
+B T POLICE WW00010801,1900-01-01,2099-12-31,central government,"ONS guide: British Transport Police Authority, central government; HMCTS's file shortens the force's name and adds a supplier number"
+SCOTTISH POLICE AUTHORITY,1900-01-01,2099-12-31,central government,"ONS guide: Scottish Policing Authority, central government, which is the Scottish Police Authority's name in the guide"
+POLICE SCOTLAND,1900-01-01,2099-12-31,central government,"ONS guide: Police Service of Scotland, central government, which calls itself Police Scotland"
+POLICE DIGITAL SERVICE,1900-01-01,2099-12-31,local government and schools,"ONS guide: Police ICT Company, local government; Companies House has it as the same company (08113293), renamed in February 2021"

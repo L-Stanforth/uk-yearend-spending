@@ -49,7 +49,8 @@ def test_every_kpi_metric_matches_synthetic_marts(
 ) -> None:
     """The fixtures leave some ratios null on every row, so this fills each metric's
     numerator and denominator with made-up values and defines its ratio on about two
-    rows in three: every metric then meets defined and undefined rows of every cost type."""
+    rows in three, and puts about one row in three of the marts with is_included outside the
+    scope: every metric then meets defined, undefined and excluded rows of every cost type."""
     assert fixture_warehouse.dbt_success
     # MetricFlow names tables "warehouse"."main"..., and DuckDB names a catalogue after its file
     warehouse = tmp_path / "warehouse.duckdb"
@@ -87,6 +88,10 @@ def test_every_kpi_metric_matches_synthetic_marts(
             con.sql("SELECT COUNT(k35_ratio) FROM mart_pay_accounts").fetchall()[0][0]
             > 0
         )
+        # Some rows fall outside the scope, so a metric filter that leaves them in fails
+        for model in ("mart_phasing", "mart_budget_outturn"):
+            key = entities[model]["expr"]
+            con.execute(f"UPDATE {model} SET is_included = HASH({key} || 'in') % 3 > 0")
 
     errors = check(
         REPO / "dbt",

@@ -1,6 +1,6 @@
 # 0025. Late spend-up, revisions and the wording rule result
 
-Date: 27/12/2026. Status: accepted (wording rule result approved by me on 27/12/2026). Builds K18 and K29 and runs the K36 wording rule (ADR 0006 section 4) once. Decided in stage 2, chunk 5.
+Date: 27/12/2026. Status: accepted (wording rule result approved by me on 27/12/2026). Builds K18 and K29 and runs the K36 wording rule (ADR 0006 section 4) once. Decided in stage 2, chunk 5. **K29 amended by [ADR 0037](0037-empty-control-totals-and-k29-under-the-implausible-rule.md)**: it's also null when the first-reporting return is implausible (ADR 0022).
 
 ## Context
 ADR 0013 found Bookkeeping, not robust, for the spike test, and held back any "behaviour" wording until the wording rule was evaluated. The rule needs K17 at the December return against K12, which stage 2 built in chunks 3 and 4. K18 (late spend-up) and K29 (revisions) are context for the forecast questions.

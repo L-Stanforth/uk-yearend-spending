@@ -30,11 +30,15 @@ SELECT
     non_pay_specific_march_excess_first_reported,
     period_0_share,
     late_spend_up_share,
-    -- Why an index is null, in the order doc 03 applies the rules (pay and non-pay floors before the March sign)
+    -- Why an index is null. A pay or non-pay slice under the floor says so, whatever the sign of its March.
+    -- The floor is mart_phasing's: the larger of £2m a month and 5% of the group's RDEL run rate (ADR 0012)
     CASE
         WHEN march_index IS NOT NULL THEN NULL
         WHEN run_rate_gbp IS NULL OR mar_gbp IS NULL THEN 'n/a: months missing'
-        WHEN cost_type <> 'all' AND (run_rate_gbp <= 0 OR mar_gbp > 0)
+        WHEN cost_type <> 'all' AND run_rate_gbp <= 0 THEN 'n/a: run rate ≤ 0'
+        WHEN cost_type <> 'all' AND run_rate_gbp < GREATEST(
+                2000000, 0.05 * MAX(CASE WHEN cost_type = 'all' THEN run_rate_gbp END) OVER group_year
+            )
             THEN 'n/a: ' || cost_type || ' too small'
         WHEN mar_gbp <= 0 THEN 'n/a: net credit in March'
         ELSE 'n/a: run rate ≤ 0'
@@ -43,10 +47,15 @@ SELECT
         WHEN march_index_first_reported IS NOT NULL THEN NULL
         WHEN is_arrears THEN 'n/a: in arrears'
         WHEN run_rate_first_reported_gbp IS NULL OR mar_first_reported_gbp IS NULL THEN 'n/a: no usable R12'
-        WHEN cost_type <> 'all' AND (run_rate_first_reported_gbp <= 0 OR mar_first_reported_gbp > 0)
+        WHEN cost_type <> 'all' AND run_rate_first_reported_gbp <= 0 THEN 'n/a: run rate ≤ 0'
+        WHEN cost_type <> 'all' AND run_rate_first_reported_gbp < GREATEST(
+                2000000,
+                0.05 * MAX(CASE WHEN cost_type = 'all' THEN run_rate_first_reported_gbp END) OVER group_year
+            )
             THEN 'n/a: ' || cost_type || ' too small'
         WHEN mar_first_reported_gbp <= 0 THEN 'n/a: net credit in March'
         ELSE 'n/a: run rate ≤ 0'
     END AS march_index_first_reported_note
 FROM READ_PARQUET('${release_dir}/warehouse__mart_phasing.parquet')
 WHERE is_included
+WINDOW group_year AS (PARTITION BY group_code, fy, control_budget)

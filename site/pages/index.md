@@ -45,7 +45,11 @@ WHERE fy = '${inputs.fy.value}'
 SELECT
     fy_start,
     march_index,
-    march_index - lag(march_index) OVER (ORDER BY fy) AS change
+    -- Only against the year just before: 2023-24 has no monthly returns, so 2024-25 has no comparison
+    CASE
+        WHEN lag(fy_start) OVER (ORDER BY fy) = fy_start - INTERVAL 1 YEAR
+            THEN march_index - lag(march_index) OVER (ORDER BY fy)
+    END AS change
 FROM ${pooled_march}
 ORDER BY fy = '${inputs.fy.value}' DESC, fy
 ```

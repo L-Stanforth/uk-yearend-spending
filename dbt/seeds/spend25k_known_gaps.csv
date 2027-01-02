@@ -1,5 +1,6 @@
 group_code,spend_month,missing,reason
 MOJ047,2017-04-01,payments,"No prison and probation service (HMPPS) file on GOV.UK: £1.5m of its payments against £184.4m in March and £39.1m in May"
+MOJ047,2018-04-01,payments,"HMCTS's April file repeats its March file with new dates: all 496 lines match on transaction, supplier, amount and day (£101.9m both months), and 281 fall on a weekend"
 DWP032,2017-06-01,payments,"58 lines of £25,000 or more against 1,041 in May and 429 in August"
 DWP032,2017-07-01,payments,"66 lines of £25,000 or more against 1,041 in May and 429 in August"
 DWP032,2017-12-01,payments,"The published file is cut off: 10 lines (£13.6m) dated after the 13th"
@@ -7,6 +8,7 @@ DWP032,2018-02-01,payments,"The published file is cut off: 10 lines (£11.8m) da
 DWP032,2019-03-01,payments,"The published file is cut off: 14 lines dated before the 27th"
 DWP032,2019-05-01,payments,"63 lines of £25,000 or more against 414 in April and 844 in July"
 DWP032,2019-06-01,payments,"38 lines of £25,000 or more against 414 in April and 844 in July"
+DWP032,2025-01-01,payments,"The January file repeats most of 19 to 31 December: 4,056 lines (£140.9m) match December on transaction, supplier and amount, all dated 2 January"
 HOF034,2017-03-01,payments,"Wrong amounts: all 171 transactions of three or more lines repeat one amount on every line, in both the CSV and ODS files"
 HOF034,2018-12-01,grants only,"Police and council grants stop: £0.2m to local government against £1,373.8m in November"
 HOF034,2019-01-01,grants only,"Police and council grants still missing: £0.3m to local government"

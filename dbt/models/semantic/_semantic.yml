@@ -245,8 +245,9 @@ semantic_models:
         expr: "CASE WHEN k20_march_index IS NOT NULL THEN run_rate_gbp END"
 
 metrics:
-  # Numerators and denominators. A phasing row is one of three cost types, so every phasing
-  # metric below filters on cost_type: summing across them would count the slice three times.
+  # Numerators and denominators, unfiltered. A phasing row is one of three cost types and may be
+  # outside the scope, so the KPI metrics below filter on cost_type and is_included (ADR 0040);
+  # one of these queried on its own needs both filters too.
   - name: march_index_numerator_gbp
     label: March, where the March index is defined (£)
     type: simple
@@ -396,7 +397,7 @@ metrics:
     type: simple
     type_params:
       measure: march_excess_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K04
@@ -409,7 +410,7 @@ metrics:
     type_params:
       numerator: march_index_numerator_gbp
       denominator: march_index_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K03
@@ -424,7 +425,7 @@ metrics:
     type_params:
       numerator: march_index_first_reported_numerator_gbp
       denominator: march_index_first_reported_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K03b
@@ -439,7 +440,7 @@ metrics:
     type_params:
       numerator: march_index_numerator_gbp
       denominator: march_index_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'pay'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'pay' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K31
@@ -454,7 +455,7 @@ metrics:
     type_params:
       numerator: march_index_first_reported_numerator_gbp
       denominator: march_index_first_reported_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'pay'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'pay' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K31b
@@ -469,7 +470,7 @@ metrics:
     type_params:
       numerator: march_index_numerator_gbp
       denominator: march_index_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'non-pay'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'non-pay' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K32
@@ -484,7 +485,7 @@ metrics:
     type_params:
       numerator: march_index_first_reported_numerator_gbp
       denominator: march_index_first_reported_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'non-pay'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'non-pay' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K32b
@@ -499,7 +500,7 @@ metrics:
     type_params:
       numerator: march_share_numerator_gbp
       denominator: march_share_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K05
@@ -514,7 +515,7 @@ metrics:
     type_params:
       numerator: march_revision_numerator_gbp
       denominator: march_revision_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K06
@@ -529,7 +530,7 @@ metrics:
     type_params:
       numerator: period_0_numerator_gbp
       denominator: period_0_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K37
@@ -544,7 +545,7 @@ metrics:
     type_params:
       numerator: late_spend_up_numerator_gbp
       denominator: late_spend_up_denominator_gbp
-    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all'"
+    filter: "{{ Dimension('phasing_row__cost_type') }} = 'all' AND {{ Dimension('phasing_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K18
@@ -572,6 +573,7 @@ metrics:
     type_params:
       numerator: underspend_numerator_gbp
       denominator: underspend_denominator_gbp
+    filter: "{{ Dimension('budget_outturn_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K11
@@ -585,6 +587,7 @@ metrics:
     type_params:
       numerator: limit_used_numerator_gbp
       denominator: limit_used_denominator_gbp
+    filter: "{{ Dimension('budget_outturn_row__is_included') }} = TRUE"
     config:
       meta:
         kpi: K13
