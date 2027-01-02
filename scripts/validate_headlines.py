@@ -429,8 +429,8 @@ def budget_forecast_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
     checks.append(
         Check(
             "K14: implausible forecast returns nulled",
-            "ADR 0022",
-            "13",
+            "ADR 0037",
+            "17",
             sum(bool(r["is_implausible"]) for r in imp),
             recomputed,
         )
@@ -465,7 +465,7 @@ def budget_forecast_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
         ("CDEL", 0, "mape"): "1.6%",
     }
     mismatched = 0
-    for key, errors in points.items():
+    for key, errors in sorted(points.items()):
         bias, mape = statistics.fmean(errors), statistics.fmean(abs(e) for e in errors)
         f = funnel.get(key)
         if (
@@ -581,22 +581,22 @@ def cash_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
     return [
         Check(
             "K28: department-years with matched cash",
-            "ADR 0030",
+            "ADR 0041",
             "101",
             len(mart),
             sum("2016-17" <= fy <= "2025-26" for _, fy in cash),
         ),
         Check(
             "K28: comparable department-years",
-            "ADR 0030",
-            "59",
+            "ADR 0041",
+            "57",
             sum(bool(r["is_comparable"]) for r in mart.values()),
             len(comp),
         ),
         Check(
             "K28: DHSC 2021-22 coverage",
             "ADR 0035",
-            "0.501",
+            None,
             mart[dhsc]["k28_coverage"],
             out[dhsc]["k28"],
             dp(3),
@@ -610,30 +610,30 @@ def cash_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
         ),
         Check(
             "K30 > K07: rows",
-            "ADR 0030",
-            "46",
+            "ADR 0041",
+            "45",
             NO_MART,
             sum(v["k30"] > v["k07"] for v in both),
         ),
-        Check("K30 > K07: out of", "ADR 0030", "56", NO_MART, len(both)),
+        Check("K30 > K07: out of", "ADR 0041", "54", NO_MART, len(both)),
         Check(
-            "K08 > 1: rows", "ADR 0030", "44", NO_MART, sum(v["k08"] > 1 for v in k08s)
+            "K08 > 1: rows", "ADR 0041", "43", NO_MART, sum(v["k08"] > 1 for v in k08s)
         ),
-        Check("K08: rows with a value", "ADR 0030", "58", NO_MART, len(k08s)),
-        Check("K07 median", "ADR 0030", "1.24", NO_MART, median("k07"), dp(2)),
-        Check("K08 median", "ADR 0030", "1.23", NO_MART, median("k08"), dp(2)),
-        Check("K30 median", "ADR 0030", "1.49", NO_MART, median("k30"), dp(2)),
+        Check("K08: rows with a value", "ADR 0041", "56", NO_MART, len(k08s)),
+        Check("K07 median", "ADR 0041", "1.25", NO_MART, median("k07"), dp(2)),
+        Check("K08 median", "ADR 0041", "1.23", NO_MART, median("k08"), dp(2)),
+        Check("K30 median", "ADR 0041", "1.49", NO_MART, median("k30"), dp(2)),
         Check(
             "K07 median without COVID years",
-            "ADR 0030",
-            "1.19",
+            "ADR 0041",
+            "1.20",
             NO_MART,
             median("k07", True),
             dp(2),
         ),
         Check(
             "K08 median without COVID years",
-            "ADR 0030",
+            "ADR 0041",
             "1.25",
             NO_MART,
             median("k08", True),
@@ -641,7 +641,7 @@ def cash_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
         ),
         Check(
             "K30 median without COVID years",
-            "ADR 0030",
+            "ADR 0041",
             "1.46",
             NO_MART,
             median("k30", True),
@@ -649,24 +649,24 @@ def cash_checks(con: duckdb.DuckDBPyConnection) -> list[Check]:
         ),
         Check(
             "K07 pooled",
-            "ADR 0030",
-            "1.16",
+            "ADR 0041",
+            "1.14",
             NO_MART,
             pooled("k07", "cash_mar", "cash_rr"),
             dp(2),
         ),
         Check(
             "K08 pooled",
-            "ADR 0030",
-            "1.31",
+            "ADR 0041",
+            "1.32",
             NO_MART,
             pooled("k08", "cash_apr_next", "cash_rr"),
             dp(2),
         ),
         Check(
             "K30 pooled",
-            "ADR 0030",
-            "1.27",
+            "ADR 0041",
+            "1.26",
             NO_MART,
             pooled("k30", "acc_mar", "acc_rr"),
             dp(2),
@@ -734,10 +734,10 @@ def march_checks(
         if march is not None and None not in monthly:
             delta[group, fy] = march - statistics.fmean(monthly)
             delta_pooled[group, fy] = march - hhi(pooled)
-    mart_delta = {
-        (r["scope"], r["fy"]): r["k21_delta_hhi"]
-        for r in rows(con, "SELECT * FROM mart_concentration")
+    mart_hhi = {
+        (r["scope"], r["fy"]): r for r in rows(con, "SELECT * FROM mart_concentration")
     }
+    mart_delta = {key: r["k21_delta_hhi"] for key, r in mart_hhi.items()}
     conc_diff = sum(
         not (
             (mart_delta.get(key) is None and key not in delta)
@@ -782,26 +782,26 @@ def march_checks(
     ).fetchone()
     return [
         Check(
-            "K20: complete department-years", "ADR 0031", "93", NO_MART, len(complete)
+            "K20: complete department-years", "ADR 0041", "91", NO_MART, len(complete)
         ),
         Check(
             "K20: with a March excess to share",
-            "ADR 0031",
-            "80",
+            "ADR 0041",
+            "78",
             NO_MART,
             sum(e > 0 for e in dept_excess.values()),
         ),
         Check(
             "K20: March excess, private-sector cash",
-            "ADR 0031",
-            "£11.0bn",
+            "ADR 0041",
+            "£10.9bn",
             sum(mart_excess.values()),
             sum(excess.values()),
             bn,
         ),
         Check(
             "K20: transport services excess",
-            "ADR 0031",
+            "ADR 0041",
             "£1.9bn",
             mart_excess["transport services"],
             by_cat["transport services"],
@@ -809,7 +809,7 @@ def march_checks(
         ),
         Check(
             "K20: construction and capital works excess",
-            "ADR 0031",
+            "ADR 0041",
             "£1.8bn",
             mart_excess["construction and capital works"],
             by_cat["construction and capital works"],
@@ -817,7 +817,7 @@ def march_checks(
         ),
         Check(
             "K20: IT and digital excess",
-            "ADR 0031",
+            "ADR 0041",
             "£1.1bn",
             mart_excess["IT and digital"],
             by_cat["IT and digital"],
@@ -825,32 +825,32 @@ def march_checks(
         ),
         Check(
             "K20: highest index",
-            "ADR 0036",
+            "ADR 0041",
             "research and development 2.67",
             NO_MART,
             f"{top_index[0][1]} {top_index[0][0]:.2f}",
         ),
         Check(
             "K20: second highest index",
-            "ADR 0031",
-            "supplies and inventory 2.21",
+            "ADR 0041",
+            "supplies and inventory 2.20",
             NO_MART,
             f"{top_index[1][1]} {top_index[1][0]:.2f}",
         ),
         Check("K21: rows differing from the recompute", "doc 03", "0", 0, conc_diff),
         Check(
             "K21: department-years less concentrated in March",
-            "ADR 0031",
-            "73",
+            "ADR 0041",
+            "71",
             NO_MART,
             sum(delta[k] < 0 for k in depts),
         ),
         Check(
-            "K21: department-years with a ΔHHI", "ADR 0031", "93", NO_MART, len(depts)
+            "K21: department-years with a ΔHHI", "ADR 0041", "91", NO_MART, len(depts)
         ),
         Check(
             "K21: median ΔHHI",
-            "ADR 0031",
+            "ADR 0041",
             "−88",
             NO_MART,
             statistics.median(delta[k] for k in depts),
@@ -859,8 +859,11 @@ def march_checks(
         Check(
             "K21: median March − pooled HHI",
             "ADR 0031",
-            "+14",
-            NO_MART,
+            None,
+            statistics.median(
+                mart_hhi[k]["hhi_march"] - mart_hhi[k]["hhi_apr_feb_pooled"]
+                for k in depts
+            ),
             statistics.median(delta_pooled[k] for k in depts),
             lambda x: f"{x:+.0f}",
         ),
@@ -874,24 +877,24 @@ def march_checks(
         ),
         Check(
             "K25: classified share, all departments and years",
-            "ADR 0036",
-            "0.979",
+            "ADR 0043",
+            "0.982",
             k25_mart,
             k25,
             dp(3),
         ),
         Check(
             "K22: March lines of £1m or more",
-            "ADR 0031",
-            "6,116",
+            "ADR 0041",
+            "5,998",
             mart_large[0],
             large[1],
             lambda x: f"{x:,}",
         ),
         Check(
             "K22: April–February lines ÷ 11",
-            "ADR 0031",
-            "4,706",
+            "ADR 0041",
+            "4,603",
             mart_large[1] / 11,
             large[0] / 11,
             lambda x: f"{x:,.0f}",
@@ -902,7 +905,7 @@ def march_checks(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
-        "--release-dir", type=Path, default=Path("data/release/data-2026-11-r3")
+        "--release-dir", type=Path, default=Path("data/release/data-2026-11-r4")
     )
     parser.add_argument("--warehouse", type=Path, default=Path("data/warehouse.duckdb"))
     args = parser.parse_args()

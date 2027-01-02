@@ -107,5 +107,17 @@ The `mart_phasing` and `mart_budget_outturn` metrics filter on cost type but nev
 - `mf query` against the real warehouse: one reviewer ran it on a copy.
 - Sector assignments one by one beyond the cases above, and XLSX edge cases the real files don't contain.
 
-## What happens next
-Groups 1 and 2 change published numbers, so after they merge the release is rebuilt as `data-2026-11-r4` (ADR 0026), `scripts/validate_headlines.py` is rerun, and the figures ADRs 0022, 0030, 0031 and 0036 quote are updated from it. Groups 3 to 5 don't change the data.
+## What happened next
+The five groups merged on 01/01/2027 and fixed 16 of the 17 findings:
+
+| Group | PR | Decision |
+|---|---|---|
+| 1. Forecast accuracy and revisions | [#10](https://github.com/L-Stanforth/uk-yearend-spending/pull/10) | [ADR 0037](../decisions/0037-empty-control-totals-and-k29-under-the-implausible-rule.md) |
+| 2. The £25k files | [#11](https://github.com/L-Stanforth/uk-yearend-spending/pull/11) | [ADR 0038](../decisions/0038-spend-file-review-fixes.md) |
+| 3. The release scan | [#12](https://github.com/L-Stanforth/uk-yearend-spending/pull/12) | [ADR 0039](../decisions/0039-release-scan-reads-every-header.md) |
+| 4. The site | [#13](https://github.com/L-Stanforth/uk-yearend-spending/pull/13) | none needed |
+| 5. The semantic layer | [#14](https://github.com/L-Stanforth/uk-yearend-spending/pull/14) | [ADR 0040](../decisions/0040-metricflow-counts-included-groups-only.md) |
+
+Finding 2.6 stays as a known limit, as it changes no KPI. For 2.5, I decided DfE's row is the transfer up to July 2021 and payments from August 2021.
+
+Groups 1 and 2 changed published numbers, and so did later fixes to the £25k files (ADRs 0041 to 0046). Release `data-2026-11-r4` has them all, and the headline figures are checked against it in [phase-3-number-validation.md](phase-3-number-validation.md).

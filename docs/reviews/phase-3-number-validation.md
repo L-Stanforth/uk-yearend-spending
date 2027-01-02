@@ -1,9 +1,9 @@
 # Phase 3 review, chunk 1: headline number validation
 
-Date: 01/01/2027. Data: release `data-2026-11-r3`, with the £25k lines from the local warehouse (they are never released, ADR 0007).
+Date: 01/01/2027 on release `data-2026-11-r3`, rerun on 02/01/2027 on `data-2026-11-r4`. The £25k lines come from the local warehouse (they are never released, ADR 0007).
 
 ## What I checked
-Every number the written finding will lead with: the spike test and its variants (K31 to K36), the wording rule, the budget benchmark, the implausible forecast returns, forecast bias and MAPE (K16), cash vs accruals (K07, K08, K28, K30), what gets bought in March (K20 to K22) and classification coverage (K25). They are the figures ADRs 0013, 0015, 0022 to 0025, 0030, 0031, 0035 and 0036 quote, plus the K21 tile on the site's first page.
+Every number the written finding will lead with: the spike test and its variants (K31 to K36), the wording rule, the budget benchmark, the implausible forecast returns, forecast bias and MAPE (K16), cash vs accruals (K07, K08, K28, K30), what gets bought in March (K20 to K22) and classification coverage (K25). They are the figures ADRs 0013, 0015, 0023 to 0025, 0037, 0041 and 0043 quote, plus the K21 tile on the site's first page.
 
 `scripts/validate_headlines.py` recomputes each one in plain Python from the tables below, following doc 03's definitions rather than the dbt SQL. It then compares each with two things: the mart as published in the release, and the figure the ADR quotes, at the ADR's own precision. The full table is in [phase-3-headline-checks.md](phase-3-headline-checks.md). To rerun it:
 
@@ -24,13 +24,17 @@ uv run python scripts/validate_headlines.py > docs/reviews/phase-3-headline-chec
 | K25 | `int_spend_line_sector` | 1 |
 
 ## Result
-All 89 checks match: every recomputed value with a mart figure equals it (67 of them), and every quoted figure equals the recompute. Getting there found two wrong figures in the ADRs, both from the same slip:
+All 89 checks match on r4: every recomputed value with a mart figure equals it (68 of them), and every quoted figure equals the recompute.
+
+The fixes merged since r3 moved 22 of the figures. Before I updated the quotes, every mart still matched its recompute, so the differences were all old quotes. The new ones are in [ADR 0037](../decisions/0037-empty-control-totals-and-k29-under-the-implausible-rule.md) (17 implausible returns, not 13), [ADR 0041](../decisions/0041-spend-lines-counted-twice-and-councils.md) (cash vs accruals and March) and [ADR 0043](../decisions/0043-combined-authorities-with-cut-names.md) (K25 is 0.982, not 0.979). No ADR quotes the new value of the other two, so they're checked against the mart only: DHSC 2021-22's K28 is 0.505 (0.501 on r3) and still the closest to the gate, and the median gap between March's HHI and the pooled one is +13 (+14 on r3).
+
+The first run, on r3, found two wrong figures in the ADRs, both from the same slip:
 - **ADR 0030 quoted the pooled K30 as 1.25. It is 1.27.** 1.25 pools all 59 comparable rows, including three where March or the run rate is zero or negative, so the index isn't defined. ADR 0004 and ADR 0020 pool only where the ratio is defined, as the mart does. K07 and K08's pooled figures were already right.
 - **ADR 0031 quoted supplies and inventory's March index as 2.20. It is 2.21**, for the same reason: 2.20 pools rows whose index isn't defined. `mart_march_detail_pooled` gives 2.208. Research and development stays the highest at 2.67.
 
-I corrected both ADRs. Neither changes a conclusion.
+I corrected both ADRs. Neither changes a conclusion. On r4 the two figures are 1.26 and 2.20, pooled the right way, as ADR 0041 quotes them.
 
-The checks can fail. Raising the floor of the cash gate to 0.55, letting a department pass on 9 placebo months instead of 10, or letting a negative supplier count in the HHI each makes between 2 and 10 checks fail.
+The checks can fail. Raising the floor of the cash gate to 0.55, letting a department pass on 9 placebo months instead of 10, or letting a negative supplier count in the HHI each makes between 3 and 9 checks fail on r4.
 
 ## What this doesn't cover
 - **Inputs taken as given.** K23 coverage and the known gaps seed (ADR 0034), each supplier's K19 sector (K25 is checked only as a share), and the pay and non-pay split behind the spike test's monthly inputs (ADRs 0008, 0009, 0012). Only the headline's March values are checked one layer further down.
