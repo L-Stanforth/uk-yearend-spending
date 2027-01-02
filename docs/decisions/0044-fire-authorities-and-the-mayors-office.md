@@ -1,6 +1,6 @@
 # 0044. Fire authorities and the Mayor's Office for Policing and Crime
 
-Date: 02/01/2027. Status: accepted (new K25 figures approved by me on 02/01/2027). Amends [ADR 0029](0029-recipient-sector.md) (the name rule) and [ADR 0043](0043-combined-authorities-with-cut-names.md), which listed these names as still missed.
+Date: 02/01/2027. Status: accepted (new K25 figures approved by me on 02/01/2027), **amended by [ADR 0045](0045-police-forces-and-commissioners.md)** (the police and cut fire names it lists as still missed). Amends [ADR 0029](0029-recipient-sector.md) (the name rule) and [ADR 0043](0043-combined-authorities-with-cut-names.md), which listed these names as still missed.
 
 ## Context
 The K19 name rule finds a fire authority by the exact words "Fire and Rescue", and the Mayor's Office by "Policing and Crime". 17 names say it another way and were unclassified, on 307 lines worth £368.3m. Amounts here are net of credit notes, as in `mart_transfers`:
